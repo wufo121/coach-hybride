@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+sqlmodel
+pyjwt
+# Tests
+pytest
+httpx
+# PostgreSQL (production)
+psycopg[binary]

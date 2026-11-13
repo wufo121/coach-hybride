@@ -1,0 +1,288 @@
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+
+import { api, ENV, ErreurApi } from '@/api/client';
+import {
+  adapterSeance, apresCheckIn, blocage as calculerBlocage, casesParSemaine, donneesDemo, effortsRestants, etapeDeLaCase, jourDeLaSemaine,
+  libelleCourse, SEANCES, apresSeance, calculerFeu, GOUTS_PAR_DEFAUT, joursAvantCourse, lendemain, maxEstime,
+  ajusterSeance, apresCase, peutSauter, rangMonte, rangPour, bilanSemaines, commencerPause, conseilFeuRouge, JOURS_REPRISE, prochainObjectif, RECUP, reprendre, type Format,
+  nouveauSuivi, placerObjectif, pointsEffort, ratioDuSuivi,
+  type CheckIn, type Etape, type Feu, type Gouts, type IdSeance, type ObjectifCarte, type Profil, type Seance, type Suivi,
+} from '@/core';
+
+// L'état de l'app, en mémoire. Les écrans le lisent avec useApp() et le modifient par les actions.
+// Quand un compte est connecté, chaque action importante est aussi envoyée au backend.
+
+export type EntreeHistorique = { jour: string; nom: string; dureeMin: number; difficulte: number; points: number; detail: string };
+export type SerieFaite = { exercice: string; reps: number; chargeKg: number; cle?: 'squat' | 'couche' };
+
+type Etat = {
+  profil: Profil | null;
+  checkin: CheckIn | null;
+  caseActuelle: number;
+  objectifs: ObjectifCarte[];
+  /** La séance affichée (adaptée au feu) et l'effort du plan qu'elle remplace. */
+  seanceEnCours: IdSeance | null;
+  effortEnCours: IdSeance | null;
+  /** Efforts déjà faits dans la case actuelle (une case double en demande 2). */
+  effortsCase: IdSeance[];
+  /** Efforts faits aujourd'hui (au plus 2, voir src/core/rythme.ts). */
+  faitsAujourdhui: { id: IdSeance; points: number }[];
+  /** « Pas envie » aujourd'hui : rien ne bouge, la case attend. */
+  repos: boolean;
+  /** Format de la séance en cours (version courte, reprise) ; `recupEnCours` : une récup, qui ne fait pas avancer la carte. */
+  format: Format;
+  recupEnCours: boolean;
+  /** Une récup faite aujourd'hui valide la journée. */
+  recupDuJour: boolean;
+  /** Semaine du plan dont le bilan a déjà été vu (il ne s'affiche qu'une fois). */
+  bilanVu: number | null;
+  /** Total des points d'effort : ils font monter de rang (src/core/rang.ts) et ne se perdent jamais. */
+  points: number;
+  /** Cases sautées (pas de séance, pas de points) : grises sur la carte. */
+  casesSautees: number[];
+  /** Série de jours, effort de la semaine et charge passée (voir src/core/journee.ts). */
+  suivi: Suivi;
+  historique: EntreeHistorique[];
+  records: { squat: number; couche: number };
+  gouts: Gouts | null;
+  decalages: Record<string, number>;
+  manges: Record<string, boolean>;
+  coches: Record<string, boolean>;
+  jeton: string | null;
+  email: string | null;
+  messageSync: string | null;
+};
+
+const DEPART: Etat = {
+  profil: null, checkin: null, caseActuelle: 0, objectifs: [], seanceEnCours: null, effortEnCours: null, effortsCase: [], faitsAujourdhui: [], repos: false,
+  format: 'normal', recupEnCours: false, recupDuJour: false, bilanVu: null, points: 0, casesSautees: [],
+  suivi: nouveauSuivi(), historique: [], records: { squat: 0, couche: 0 },
+  gouts: null, decalages: {}, manges: {}, coches: {}, jeton: null, email: null, messageSync: null,
+};
+
+export type FinDeSeance = { dureeMin: number; difficulte: number; km?: number; denivele?: number; series?: SerieFaite[] };
+
+function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
+  const { profil, checkin, caseActuelle } = etat;
+  /** `null` tant qu'il n'y a pas une semaine complète d'historique. */
+  const ratio = ratioDuSuivi(etat.suivi);
+  const feu: Feu | null = checkin ? calculerFeu(checkin, { ratio: ratio ?? 1 }) : null;
+  // La case actuelle : 1 ou 2 efforts, et ce qu'il en reste à faire.
+  const etape: Etape | null = profil ? etapeDeLaCase(profil, caseActuelle) : null;
+  const restants: IdSeance[] = etape ? effortsRestants(etape, etat.effortsCase) : [];
+  const nParSemaine = profil ? casesParSemaine(profil) : 1;
+  const modeDev = ENV === 'dev';
+  /** Pourquoi on ne peut pas faire d'effort maintenant (`null` si on peut). Le mode dev l'ignore. */
+  const blocage = profil && !modeDev
+    ? calculerBlocage({ caseActuelle, casesParSemaine: nParSemaine, semaine: etat.suivi.semaine, effortsDuJour: etat.faitsAujourdhui.length })
+    : null;
+  const adapter = (id: IdSeance) => (feu ? adapterSeance(id, feu.niveau) ?? SEANCES[id] : SEANCES[id]);
+  // Les aléas : pause (rien à faire), reprise (séances à 70 %), feu rouge (récup ou repos, la case attend).
+  const enPause = etat.suivi.pause > 0;
+  const enReprise = etat.suivi.reprise > 0;
+  const formatNormal: Format = enReprise ? 'reprise' : 'normal';
+  const feuRouge = feu?.niveau === 'rouge' ? conseilFeuRouge(checkin?.douleur ?? 0) : null;
+  const seancePrevue: Seance | null = restants[0] ? SEANCES[restants[0]] : null;
+  const seanceDuJour: Seance | null = blocage || enPause || feuRouge || !restants[0] ? null : ajusterSeance(adapter(restants[0]), formatNormal);
+  // Le bilan des semaines passées : une fois par semaine, et seulement s'il a quelque chose à dire.
+  const objectifCourse = etat.objectifs.find((o) => o.id === 'course') ?? null;
+  const bilan = profil && etat.bilanVu !== etat.suivi.semaine
+    ? bilanSemaines({
+      casesPassees: etat.suivi.casesPassees, casesParSemaine: nParSemaine, seancesParSemaine: profil.seancesParSemaine,
+      casesAvantCourse: objectifCourse ? objectifCourse.caseCible - caseActuelle : null,
+      joursAvantCourse: profil.course ? joursAvantCourse(profil.course.date) : null,
+    })
+    : null;
+
+  // Envoi au backend en arrière-plan : l'app ne bloque jamais sur le réseau.
+  const envoyer = (action: (jeton: string) => Promise<unknown>) => {
+    if (!etat.jeton) return;
+    action(etat.jeton)
+      .then(() => maj((e) => ({ ...e, messageSync: 'Synchronisé' })))
+      .catch((err: unknown) => maj((e) => ({ ...e, messageSync: err instanceof ErreurApi ? err.message : 'Erreur de synchronisation' })));
+  };
+
+  const profilPourApi = (p: Profil) => ({
+    prenom: p.prenom, age: p.age, sexe: p.sexe, taille_cm: p.tailleCm, poids_kg: p.poidsKg, poids_cible_kg: p.poidsCibleKg,
+    seances_par_semaine: p.seancesParSemaine, lieu: p.lieu, materiel_maison: p.materielMaison,
+    zones_sensibles: p.zonesSensibles, en_parallele: p.enParallele, consentement_sante: true,
+  });
+
+  return {
+    etat, ratio, feu, seancePrevue, seanceDuJour, etape, restants, blocage, casesParSemaine: nParSemaine,
+    enPause, enReprise, feuRouge, bilan,
+    rang: rangPour(etat.points),
+    /** On peut sauter la case actuelle (pas pour prendre de l'avance sur la semaine). */
+    peutSauter: !!profil && !enPause && (modeDev || peutSauter({ caseActuelle, casesParSemaine: nParSemaine, semaine: etat.suivi.semaine, effortsDuJour: 0 })),
+    /** Pas la forme, pas pu s'entraîner : on passe à la case suivante, sans points. */
+    sauterCase() {
+      if (!profil || enPause || (!modeDev && !peutSauter({ caseActuelle, casesParSemaine: nParSemaine, semaine: etat.suivi.semaine, effortsDuJour: 0 }))) return;
+      maj((e) => ({ ...e, caseActuelle: e.caseActuelle + 1, effortsCase: [], casesSautees: [...e.casesSautees, e.caseActuelle], repos: false }));
+    },
+    /** Le prochain objectif devant soi (rond jaune de la carte). */
+    prochain: prochainObjectif(etat.objectifs, caseActuelle),
+    /** Mode dev : toutes les cases visibles, cases enchaînées sans attendre, données de démo. */
+    modeDev,
+    /** Vrai quand la séance du jour a été changée à cause du feu. */
+    adaptee: !!(seancePrevue && seanceDuJour && seancePrevue.id !== seanceDuJour.id),
+    journeeValidee: !!checkin && (etat.faitsAujourdhui.length > 0 || etat.repos || etat.recupDuJour),
+
+    creerProfil(p: Profil) {
+      const objectifs = p.course
+        ? [placerObjectif(libelleCourse(p.course), joursAvantCourse(p.course.date), 0, p.seancesParSemaine, 'course')]
+        : [];
+      maj((e) => ({ ...e, profil: p, objectifs, suivi: nouveauSuivi() }));
+      envoyer((j) => api.majProfil(j, profilPourApi(p)));
+    },
+    majProfil(partiel: Partial<Profil>) {
+      if (!profil) return;
+      const p = { ...profil, ...partiel };
+      maj((e) => ({ ...e, profil: p }));
+      envoyer((j) => api.majProfil(j, profilPourApi(p)));
+    },
+    validerCheckIn(c: CheckIn) {
+      const f = calculerFeu(c, { ratio: ratio ?? 1 });
+      maj((e) => ({ ...e, checkin: c, suivi: apresCheckIn(e.suivi) }));
+      envoyer((j) => api.envoyerCheckIn(j, { sommeil: c.sommeil, courbatures: c.courbatures, douleur: c.douleur, stress: c.stress, zone_douleur: c.zoneDouleur ?? null, feu: f.niveau, raison: f.raison }));
+    },
+    refaireCheckIn: () => maj((e) => ({ ...e, checkin: null })),
+    /**
+     * Lance un effort de la case (par défaut le premier qui reste ; dans une case double, on choisit l'ordre).
+     * Pas de séance sans check-in : c'est lui qui adapte la séance au feu du jour.
+     */
+    demarrerSeance(id: IdSeance = restants[0], courte = false) {
+      if (!feu || blocage || enPause || feuRouge || !id || !restants.includes(id)) return;
+      maj((e) => ({ ...e, repos: false, seanceEnCours: adapter(id).id, effortEnCours: id, format: courte ? 'courte' : formatNormal, recupEnCours: false }));
+    },
+    /** Fatigué ou feu rouge : une récup de 20 min. Elle valide la journée, la case attend. */
+    faireRecup: () => maj((e) => ({ ...e, seanceEnCours: RECUP, effortEnCours: null, format: 'normal', recupEnCours: true })),
+    /** « Pas envie » : on le note, sans reproche. */
+    pasEnvie: () => maj((e) => ({ ...e, repos: true })),
+    /** Malade, blessé, en voyage : le plan et la série sont gelés quelques jours. */
+    mettreEnPause: (jours: number) => maj((e) => ({ ...e, repos: false, suivi: commencerPause(e.suivi, jours) })),
+    /** Reprendre avant la fin de la pause : une semaine de reprise allégée commence. */
+    reprendre: () => maj((e) => ({ ...e, checkin: null, suivi: reprendre(e.suivi, JOURS_REPRISE) })),
+    /** Bilan : accepter la proposition (un jour de moins) ou la laisser. */
+    accepterBilan(jours: number) {
+      if (!profil) return;
+      const p = { ...profil, seancesParSemaine: jours };
+      maj((e) => ({ ...e, profil: p, bilanVu: e.suivi.semaine }));
+      envoyer((j) => api.majProfil(j, profilPourApi(p)));
+    },
+    ignorerBilan: () => maj((e) => ({ ...e, bilanVu: e.suivi.semaine })),
+    /** Dev : lance tout de suite l'effort suivant de la case, sans check-in ni limite du jour ou de la semaine. */
+    demarrerCaseDev(id: IdSeance = restants[0]) {
+      if (!profil || !modeDev || !id) return;
+      maj((e) => ({ ...e, repos: false, seanceEnCours: adapter(id).id, effortEnCours: id, format: formatNormal, recupEnCours: false }));
+    },
+    /**
+     * Dev : 8 semaines de fausses données pour voir l'écran Progrès rempli.
+     * Rien n'est enregistré : la vraie progression (carte, points) n'est pas touchée.
+     */
+    progresDemo() {
+      if (!profil || !modeDev) return null;
+      const { suivi, seances } = donneesDemo(profil, jourDeLaSemaine());
+      const historique: EntreeHistorique[] = [...seances].reverse().map((d) => ({
+        jour: new Date(Date.now() - d.joursAvant * 86_400_000).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }),
+        nom: SEANCES[d.id].nom, dureeMin: d.dureeMin, difficulte: d.difficulte, points: d.points,
+        detail: SEANCES[d.id].km ? `${String(SEANCES[d.id].km).replace('.', ',')} km` : '',
+      }));
+      return { suivi, historique, records: { squat: 112, couche: 84 }, points: seances.reduce((a, d) => a + d.points, 0), caseActuelle: seances.length };
+    },
+    /** Ferme l'écran de séance (après l'enregistrement, ou pour quitter sans enregistrer). */
+    abandonnerSeance: () => maj((e) => ({ ...e, seanceEnCours: null, effortEnCours: null, format: 'normal', recupEnCours: false })),
+    basculerRepos: () => maj((e) => ({ ...e, repos: !e.repos })),
+    /** Enregistre un effort. La case n'est finie (et on avance) que quand tous ses efforts sont faits. */
+    terminerSeance(seance: Seance, fin: FinDeSeance): { points: number; record: string | null; caseFinie: boolean; reste: Seance | null; recup: boolean; nouveauRang: string | null } {
+      const points = pointsEffort(fin.dureeMin, fin.difficulte);
+      let record: string | null = null;
+      const records = { ...etat.records };
+      for (const s of fin.series ?? []) {
+        if (!s.cle || s.chargeKg <= 0) continue;
+        const estime = maxEstime(s.chargeKg, s.reps);
+        if (estime > records[s.cle]) {
+          records[s.cle] = estime;
+          record = `${s.exercice} : ${estime} kg`;
+        }
+      }
+      const detail = seance.type === 'course' && fin.km ? `${String(fin.km).replace('.', ',')} km${fin.denivele ? ` · D+ ${fin.denivele} m` : ''}` : '';
+      const nouveauRang = rangMonte(etat.points, etat.points + points);
+      const entree = { jour: new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }), nom: seance.nom, dureeMin: fin.dureeMin, difficulte: fin.difficulte, points, detail };
+      // Une récup compte dans l'effort et valide la journée, mais ne fait pas avancer la carte.
+      if (etat.recupEnCours) {
+        maj((e) => ({ ...e, recupEnCours: false, recupDuJour: true, points: e.points + points, suivi: apresSeance(e.suivi, points), historique: [entree, ...e.historique] }));
+        envoyer((j) => api.envoyerSeance(j, { seance_prevue: null, seance_faite: seance.id, type: seance.type, duree_min: fin.dureeMin, difficulte: fin.difficulte, km: fin.km ?? null, denivele_m: null, series: [] }));
+        return { points, record: null, caseFinie: false, reste: null, recup: true, nouveauRang };
+      }
+      const prevu = etat.effortEnCours ?? restants[0] ?? seance.id;
+      const effortsCase = [...etat.effortsCase, prevu];
+      const reste = etape ? effortsRestants(etape, effortsCase) : [];
+      const caseFinie = reste.length === 0;
+      maj((e) => ({
+        ...e, records, repos: false, effortEnCours: null, format: 'normal', points: e.points + points,
+        faitsAujourdhui: [...e.faitsAujourdhui, { id: seance.id, points }],
+        effortsCase: caseFinie ? [] : effortsCase,
+        caseActuelle: caseFinie ? e.caseActuelle + 1 : e.caseActuelle,
+        suivi: caseFinie ? apresCase(apresSeance(e.suivi, points)) : apresSeance(e.suivi, points),
+        historique: [entree, ...e.historique],
+      }));
+      envoyer((j) => api.envoyerSeance(j, {
+        seance_prevue: prevu, seance_faite: seance.id, type: seance.type, duree_min: fin.dureeMin,
+        difficulte: fin.difficulte, km: fin.km ?? null, denivele_m: fin.denivele ?? null,
+        series: (fin.series ?? []).map((s) => ({ exercice: s.exercice, reps: s.reps, charge_kg: s.chargeKg })),
+      }));
+      return { points, record, caseFinie, reste: reste[0] ? SEANCES[reste[0]] : null, recup: false, nouveauRang };
+    },
+    /** Démo : simule le lendemain pour pouvoir enchaîner les cases. */
+    jourSuivant: () => maj((e) => ({ ...e, checkin: null, faitsAujourdhui: [], repos: false, recupDuJour: false, manges: {}, suivi: lendemain(e.suivi, JOURS_REPRISE) })),
+    ajouterObjectif(libelle: string, type: string, jours: number) {
+      if (!profil) return;
+      const objectif = placerObjectif(libelle, jours, caseActuelle, profil.seancesParSemaine);
+      maj((e) => ({ ...e, objectifs: [...e.objectifs, objectif] }));
+      // On garde l'id donné par le serveur pour pouvoir supprimer l'objectif plus tard.
+      envoyer((j) => api.creerObjectif(j, { libelle, type, jours }).then(({ id }) =>
+        maj((e) => ({ ...e, objectifs: e.objectifs.map((o) => (o.id === objectif.id ? { ...o, idServeur: id } : o)) }))));
+    },
+    supprimerObjectif(id: string) {
+      const idServeur = etat.objectifs.find((o) => o.id === id)?.idServeur;
+      maj((e) => ({ ...e, objectifs: e.objectifs.filter((o) => o.id !== id) }));
+      if (idServeur !== undefined) envoyer((j) => api.supprimerObjectif(j, idServeur));
+    },
+    definirGouts: (g: Gouts) => maj((e) => ({ ...e, gouts: g, decalages: {}, manges: {}, coches: {} })),
+    modifierGouts: () => maj((e) => ({ ...e, gouts: null })),
+    goutsOuDefaut: etat.gouts ?? GOUTS_PAR_DEFAUT,
+    autrePlat: (cle: string) => maj((e) => ({ ...e, decalages: { ...e.decalages, [cle]: (e.decalages[cle] ?? 0) + 1 } })),
+    basculerMange: (cle: string) => maj((e) => ({ ...e, manges: { ...e.manges, [cle]: !e.manges[cle] } })),
+    basculerCoche: (nom: string) => maj((e) => ({ ...e, coches: { ...e.coches, [nom]: !e.coches[nom] } })),
+    async seConnecter(email: string, motDePasse: string, nouveau: boolean): Promise<string | null> {
+      try {
+        const { jeton } = nouveau ? await api.inscription(email, motDePasse) : await api.connexion(email, motDePasse);
+        maj((e) => ({ ...e, jeton, email, messageSync: 'Connecté' }));
+        if (profil) api.majProfil(jeton, profilPourApi(profil)).catch(() => undefined);
+        return null;
+      } catch (err) {
+        return err instanceof ErreurApi ? err.message : 'Connexion impossible';
+      }
+    },
+    seDeconnecter: () => maj((e) => ({ ...e, jeton: null, email: null, messageSync: null })),
+    async toutEffacer() {
+      if (etat.jeton) await api.supprimerCompte(etat.jeton).catch(() => undefined);
+      maj(() => DEPART);
+    },
+  };
+}
+
+type App = ReturnType<typeof fabriquer>;
+const Contexte = createContext<App | null>(null);
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [etat, setEtat] = useState<Etat>(DEPART);
+  const app = useMemo(() => fabriquer(etat, setEtat), [etat]);
+  return <Contexte.Provider value={app}>{children}</Contexte.Provider>;
+}
+
+export function useApp(): App {
+  const app = useContext(Contexte);
+  if (!app) throw new Error('useApp doit être utilisé dans <AppProvider>');
+  return app;
+}

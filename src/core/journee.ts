@@ -1,0 +1,95 @@
+import { ratioCharge } from './effort';
+
+// Le fil des jours : série de check-ins, effort de la semaine, charge des dernières semaines.
+// Tout passe par ces fonctions pures ; le store ne fait que les appeler.
+
+export type Suivi = {
+  /** 0 = lundi … 6 = dimanche. */
+  jourSemaine: number;
+  /** Semaine du calendrier en cours (affichage). */
+  pointsSemaine: number;
+  seancesSemaine: number;
+  /** Total de chaque semaine terminée, la plus récente à la fin (graphique). */
+  chargesPassees: number[];
+  /** Points de chaque jour, aujourd'hui à la fin (calcul du ratio sur 7 jours glissants). */
+  pointsParJour: number[];
+  serieJours: number;
+  /** Vrai dès qu'un check-in a été validé aujourd'hui. */
+  checkinDuJour: boolean;
+  /** Semaines commencées depuis le début du plan (0 = la première) : sert au rythme (rythme.ts). */
+  semaine: number;
+  /** Cases finies cette semaine, et celles des semaines passées (bilan du dimanche, voir aleas.ts). */
+  casesSemaine: number;
+  casesPassees: number[];
+  /** Jours de pause restants (malade, blessé, voyage) : le plan et la série sont gelés. */
+  pause: number;
+  /** Jours de reprise restants après une pause : séances allégées. */
+  reprise: number;
+};
+
+export const SEMAINES_GARDEES = 8;
+const JOURS_GARDES = 35; // 7 jours + 4 semaines de référence
+
+export const jourDeLaSemaine = (d: Date = new Date()) => (d.getDay() + 6) % 7;
+
+export function nouveauSuivi(jourSemaine: number = jourDeLaSemaine()): Suivi {
+  return { jourSemaine, pointsSemaine: 0, seancesSemaine: 0, chargesPassees: [], pointsParJour: [0], serieJours: 0, checkinDuJour: false, semaine: 0,
+    casesSemaine: 0, casesPassees: [], pause: 0, reprise: 0 };
+}
+
+/** Refaire le check-in le même jour ne rallonge pas la série. */
+export function apresCheckIn(s: Suivi): Suivi {
+  return s.checkinDuJour ? s : { ...s, checkinDuJour: true, serieJours: s.serieJours + 1 };
+}
+
+export function apresSeance(s: Suivi, points: number): Suivi {
+  const pointsParJour = [...s.pointsParJour];
+  pointsParJour[pointsParJour.length - 1] += points;
+  return { ...s, pointsSemaine: s.pointsSemaine + points, seancesSemaine: s.seancesSemaine + 1, pointsParJour };
+}
+
+export const apresCase = (s: Suivi): Suivi => ({ ...s, casesSemaine: s.casesSemaine + 1 });
+
+/** Met le plan en pause pour quelques jours. */
+export const commencerPause = (s: Suivi, jours: number): Suivi => ({ ...s, pause: Math.max(1, jours), reprise: 0 });
+
+/** Reprendre avant la fin de la pause : la semaine de reprise commence. */
+export const reprendre = (s: Suivi, joursReprise = 7): Suivi => ({ ...s, pause: 0, reprise: joursReprise });
+
+/**
+ * Passe au lendemain. Un jour sans check-in casse la série (sauf en pause) ; le dimanche soir, la semaine est archivée.
+ * En pause, le plan est gelé : la semaine du plan n'avance pas et ne compte pas dans le bilan.
+ */
+export function lendemain(s: Suivi, joursReprise = 7): Suivi {
+  const enPause = s.pause > 0;
+  const base = {
+    ...s,
+    serieJours: s.checkinDuJour || enPause ? s.serieJours : 0,
+    checkinDuJour: false,
+    pointsParJour: [...s.pointsParJour, 0].slice(-JOURS_GARDES),
+    pause: Math.max(0, s.pause - 1),
+    reprise: s.pause === 1 ? joursReprise : Math.max(0, s.reprise - 1),
+  };
+  if (s.jourSemaine < 6) return { ...base, jourSemaine: s.jourSemaine + 1 };
+  return {
+    ...base, jourSemaine: 0, pointsSemaine: 0, seancesSemaine: 0, casesSemaine: 0,
+    semaine: enPause ? s.semaine : s.semaine + 1,
+    casesPassees: enPause ? s.casesPassees : [...s.casesPassees, s.casesSemaine].slice(-SEMAINES_GARDEES),
+    chargesPassees: [...s.chargesPassees, s.pointsSemaine].slice(-SEMAINES_GARDEES),
+  };
+}
+
+/**
+ * Ratio des 7 derniers jours sur la moyenne des 4 semaines d'avant (mêmes règles que le backend).
+ * `null` tant qu'aucune semaine complète d'historique n'existe : on ne peut rien conclure.
+ */
+export function ratioDuSuivi(s: Suivi): number | null {
+  const jours = s.pointsParJour;
+  if (jours.length < 14) return null;
+  const somme = (a: number[]) => a.reduce((x, y) => x + y, 0);
+  const aigue = somme(jours.slice(-7));
+  const semaines: number[] = [];
+  for (let fin = jours.length - 7; fin - 7 >= 0 && semaines.length < 4; fin -= 7) semaines.push(somme(jours.slice(fin - 7, fin)));
+  const connues = semaines.filter((c) => c > 0);
+  return ratioCharge(aigue, connues);
+}

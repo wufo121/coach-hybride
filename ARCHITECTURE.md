@@ -1,0 +1,91 @@
+# Architecture
+
+Deux programmes dans un seul dépôt : l'app mobile (à la racine) et le backend (`backend/`).
+
+```
+coach-hybride/
+├─ src/
+│  ├─ app/              Les routes. Un fichier = une adresse. Ils réexportent juste un écran.
+│  │  ├─ _layout.tsx    Choisit quoi afficher : démarrage, séance en cours, ou les onglets
+│  │  ├─ index.tsx      Aujourd'hui      ├─ carte.tsx    Carte
+│  │  ├─ repas.tsx      Repas            ├─ progres.tsx  Progrès      └─ profil.tsx  Profil
+│  ├─ features/         Les écrans, un dossier par fonctionnalité
+│  │  ├─ demarrage/     Profil, objectifs, rythme (3 étapes)
+│  │  ├─ checkin/       Les 4 questions du matin
+│  │  ├─ aujourdhui/    Feu du jour, phrase de Kilo, séance, raccourcis
+│  │  ├─ seance/        Force guidée (séries, chrono de repos), course, fin de séance
+│  │  ├─ carte/         La carte infinie, son décor, le formulaire d'objectif
+│  │  ├─ repas/         Goûts, repas de la semaine, liste de courses
+│  │  ├─ progression/   Effort, rythme, records, trophées, historique
+│  │  └─ profil/        Réglages, matériel, compte, suppression des données
+│  ├─ core/             Le moteur de règles : TypeScript pur, testé, sans React
+│  │  ├─ feu.ts         Feu vert, orange, rouge
+│  │  ├─ effort.ts      Points d'effort, ratio de charge, max estimé
+│  │  ├─ plan.ts        Semaine type par objectif, adaptation au feu
+│  │  ├─ carte.ts       Cases, zones, placement des objectifs
+│  │  ├─ exercices.ts   Exercices selon le matériel
+│  │  ├─ nutrition.ts   Calories et macros du jour
+│  │  ├─ repas.ts       Plats, goûts, plan de la semaine, courses
+│  │  └─ *.test.ts      23 tests
+│  ├─ state/store.tsx   L'état de l'app et toutes les actions (useApp)
+│  ├─ api/client.ts     Toutes les requêtes vers le backend
+│  ├─ components/ui/    Boutons, puces, compteurs, barres, Kilo
+│  └─ constants/        Couleurs
+└─ backend/
+   ├─ app/
+   │  ├─ main.py        Point d'entrée FastAPI
+   │  ├─ config.py      Réglages (.env)
+   │  ├─ db.py          Connexion à la base
+   │  ├─ models.py      Les 6 tables
+   │  ├─ schemas.py     Ce que l'API reçoit et renvoie
+   │  ├─ security.py    Mots de passe et jetons de connexion
+   │  ├─ routers/       auth, profil, suivi (objectifs, check-ins, séances), risque
+   │  └─ services/      Calculs partagés (points d'effort, ratio)
+   └─ tests/            8 tests
+```
+
+## Qui parle à qui
+
+```
+Écran (features/)  →  useApp() (state/)  →  moteur (core/)      calculs, sur le téléphone
+                              │
+                              └→ api/client.ts  →  backend FastAPI  →  base de données
+```
+
+- Un écran n'appelle jamais le backend directement : il appelle une action de `useApp()`.
+- Une action met à jour l'écran tout de suite, puis envoie au backend en arrière-plan. L'app marche donc sans réseau.
+- Le moteur ne connaît ni React ni le réseau. On peut le tester seul, en une seconde.
+
+## La base de données
+
+| Environnement | Base | Pourquoi |
+| --- | --- | --- |
+| Sur ton ordinateur | SQLite, un fichier `backend/coach.db` | Rien à installer, se crée tout seul au démarrage |
+| En production | PostgreSQL hébergé (Neon, Supabase, Railway) | Fiable, sauvegardé, région Union européenne |
+
+Le code est le même dans les deux cas : seule la ligne `DATABASE_URL` de `backend/.env` change. C'est SQLModel qui traduit.
+
+| Table | Contenu |
+| --- | --- |
+| `utilisateur` | E-mail et mot de passe haché |
+| `profil` | Profil, matériel, goûts, case actuelle sur la carte, date du consentement santé |
+| `objectif` | Libellé, délai, case de départ et case cible |
+| `checkin` | Les 4 réponses du jour, le feu et sa raison (un par jour) |
+| `seance` | Séance faite, durée, difficulté, points d'effort, séries |
+| `douleurhebdo` | Question hebdomadaire sur les blessures : les étiquettes du futur modèle de risque |
+
+## Les routes du backend
+
+| Route | Rôle |
+| --- | --- |
+| `POST /auth/inscription`, `POST /auth/connexion` | Créer un compte, se connecter (renvoie un jeton) |
+| `GET /moi`, `PATCH /moi` | Lire et modifier le profil |
+| `GET /moi/export`, `DELETE /moi` | RGPD : exporter ses données, supprimer son compte |
+| `GET /objectifs`, `POST /objectifs`, `DELETE /objectifs/{id}` | Objectifs, placés sur la carte par le serveur |
+| `PUT /checkins`, `GET /checkins` | Check-in du jour |
+| `POST /seances`, `GET /seances` | Enregistrer une séance (calcule les points, avance d'une case) |
+| `GET /progression` | Points des 7 derniers jours, ratio, rythme, case actuelle |
+| `GET /risque` | Niveau de risque (règle du ratio pour l'instant) |
+| `PUT /douleurs` | Réponse hebdomadaire sur les blessures |
+
+Toutes les routes sauf `/auth` et `/sante` exigent le jeton. La documentation interactive est sur `http://localhost:8000/docs`.

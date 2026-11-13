@@ -1,0 +1,149 @@
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { Barre, Bouton, Discret, Ecran, Ligne, Puce, Puces, Section, Texte, Titre } from '@/components/ui';
+import { KiloDit } from '@/components/ui/Kilo';
+import { C } from '@/constants/couleurs';
+import {
+  besoinsDuJour, besoinsMoyens, CRENEAUX, GOUTS_PAR_DEFAUT, listeDeCourses, nomPlat, planDuJour, quantiteLisible, RAYONS,
+  remplacer, SEANCES, type Gouts,
+} from '@/core';
+import { useApp } from '@/state/store';
+
+const JOURS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const AIME = ['Poulet', 'Bœuf haché 5 %', 'Saumon', 'Œufs', 'Riz basmati', 'Pâtes complètes', 'Patate douce', 'Avocat', 'Skyr', 'Beurre de cacahuète'];
+const AIME_PAS = ['Brocolis', 'Épinards', 'Courgettes', 'Poivrons', 'Carottes', 'Saumon', 'Thon', 'Tofu', 'Œufs', 'Lentilles', 'Pois chiches', 'Avocat', 'Banane', 'Feta'];
+const basculer = (liste: string[], x: string) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
+
+/** Onglet Repas : d'abord les goûts, puis la semaine de repas et la liste de courses. */
+export function Repas() {
+  const app = useApp();
+  if (!app.etat.gouts) return <ChoixDesGouts />;
+  return <Semaine gouts={app.etat.gouts} />;
+}
+
+function ChoixDesGouts() {
+  const { definirGouts } = useApp();
+  const [g, setG] = useState<Gouts>(GOUTS_PAR_DEFAUT);
+  return (
+    <Ecran>
+      <Discret>Repas · étape 1 sur 2</Discret>
+      <Titre>Tes goûts</Titre>
+      <KiloDit texte="Dis-moi ce que tu aimes, je m'occupe du menu et des courses." />
+      <Texte style={{ fontWeight: '700', fontSize: 18 }}>Régime</Texte>
+      <Puces>
+        <Puce libelle="Omnivore" actif={!g.vegetarien} onPress={() => setG({ ...g, vegetarien: false })} />
+        <Puce libelle="Végétarien" actif={g.vegetarien} onPress={() => setG({ ...g, vegetarien: true })} />
+      </Puces>
+      <Texte style={{ fontWeight: '700', fontSize: 18 }}>J'adore</Texte>
+      <Puces>{AIME.map((x) => <Puce key={x} libelle={x} actif={g.adore.includes(x)} onPress={() => setG({ ...g, adore: basculer(g.adore, x), aimePas: g.aimePas.filter((y) => y !== x) })} />)}</Puces>
+      <Texte style={{ fontWeight: '700', fontSize: 18 }}>Je n'aime pas</Texte>
+      <Puces>{AIME_PAS.map((x) => <Puce key={x} libelle={x} actif={g.aimePas.includes(x)} onPress={() => setG({ ...g, aimePas: basculer(g.aimePas, x), adore: g.adore.filter((y) => y !== x) })} />)}</Puces>
+      <Texte style={{ fontWeight: '700', fontSize: 18 }}>Sans</Texte>
+      <Puces>{['lactose', 'gluten', 'fruits à coque', 'poisson'].map((x) => <Puce key={x} libelle={x.charAt(0).toUpperCase() + x.slice(1)} actif={g.sans.includes(x)} onPress={() => setG({ ...g, sans: basculer(g.sans, x) })} />)}</Puces>
+      <Texte style={{ fontWeight: '700', fontSize: 18 }}>Temps en cuisine</Texte>
+      <Puces>{[15, 30, 45].map((x) => <Puce key={x} libelle={`${x} min max`} actif={g.tempsMaxMin === x} onPress={() => setG({ ...g, tempsMaxMin: x })} />)}</Puces>
+      <Texte style={{ fontWeight: '700', fontSize: 18 }}>Budget</Texte>
+      <Puces>{[1, 2, 3].map((x) => <Puce key={x} libelle={'€'.repeat(x)} actif={g.budget === x} onPress={() => setG({ ...g, budget: x })} />)}</Puces>
+      <Bouton titre="Générer ma semaine" onPress={() => definirGouts(g)} />
+    </Ecran>
+  );
+}
+
+function Semaine({ gouts }: { gouts: Gouts }) {
+  const app = useApp();
+  const { etat, seanceDuJour } = app;
+  const profil = etat.profil!;
+  const [onglet, setOnglet] = useState<'repas' | 'courses'>('repas');
+  const [semaine, setSemaine] = useState(0);
+  const aujourdhui = (new Date().getDay() + 6) % 7;
+  const [jour, setJour] = useState(aujourdhui);
+  const [ouvert, setOuvert] = useState<string | null>(null);
+
+  // Calories : le jour même suit la séance réelle ; les autres jours, une moyenne selon le rythme choisi.
+  const moyen = besoinsMoyens(profil);
+  const derniere = etat.faitsAujourdhui[etat.faitsAujourdhui.length - 1];
+  const seanceReelle = derniere ? SEANCES[derniere.id] : etat.repos ? null : seanceDuJour;
+  const duJour = besoinsDuJour(profil, seanceReelle);
+  const kcalDe = (j: number) => (semaine === 0 && j === aujourdhui ? duJour.kcal : moyen.kcal);
+  const besoins = semaine === 0 && jour === aujourdhui ? duJour : moyen;
+  const { plats, facteur } = planDuJour(besoins.kcal, jour, semaine, gouts, etat.decalages);
+  const cle = (c: number) => `${semaine}-${jour}-${c}`;
+  const mange = plats.reduce((a, p, c) => a + (etat.manges[cle(c)] ? Math.round((p.kcal * facteur) / 10) * 10 : 0), 0);
+  const courses = listeDeCourses([0, 1, 2, 3, 4, 5, 6].map(kcalDe), semaine, gouts, etat.decalages);
+
+  return (
+    <Ecran>
+      <View style={{ backgroundColor: C.accent, marginHorizontal: -20, marginTop: -20, padding: 20, gap: 8, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
+        <Text style={{ color: C.blanc, fontWeight: '600' }}>{['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'][jour]} · {semaine ? 'semaine prochaine' : 'cette semaine'}</Text>
+        <Titre taille={72} style={{ color: C.blanc }}>{besoins.kcal} <Text style={{ fontSize: 24 }}>kcal</Text></Titre>
+        <View style={{ height: 12, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.3)', overflow: 'hidden' }}>
+          <View style={{ width: `${Math.min(100, (mange / besoins.kcal) * 100)}%`, height: 12, backgroundColor: C.blanc }} />
+        </View>
+        <Text style={{ color: C.blanc, fontWeight: '600' }}>{mange} kcal mangées · protéines {besoins.proteinesG} g · glucides {besoins.glucidesG} g · lipides {besoins.lipidesG} g</Text>
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Puce etire libelle="Repas" actif={onglet === 'repas'} onPress={() => setOnglet('repas')} />
+        <Puce etire libelle="Courses" actif={onglet === 'courses'} onPress={() => setOnglet('courses')} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Puce etire libelle="Cette semaine" actif={semaine === 0} onPress={() => setSemaine(0)} />
+        <Puce etire libelle="Semaine prochaine" actif={semaine === 1} onPress={() => setSemaine(1)} />
+      </View>
+
+      {onglet === 'repas' ? (
+        <>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {JOURS.map((j, i) => <Puce key={i} etire libelle={j} actif={jour === i} onPress={() => { setJour(i); setOuvert(null); }} />)}
+          </View>
+          {plats.map((plat, c) => {
+            const k = cle(c);
+            const fait = !!etat.manges[k];
+            return (
+              <View key={k} style={{ borderBottomWidth: 1, borderColor: C.encre3, paddingBottom: 10, gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: fait }} accessibilityLabel={`${CRENEAUX[c]} mangé`} onPress={() => app.basculerMange(k)}
+                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: fait ? C.accent : C.encre2, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: C.blanc, fontWeight: '900' }}>{fait ? '✓' : ''}</Text>
+                  </Pressable>
+                  <Pressable style={{ flex: 1 }} onPress={() => setOuvert(ouvert === k ? null : k)}>
+                    <Discret>{CRENEAUX[c]} · {plat.minutes} min</Discret>
+                    <Texte style={{ fontWeight: '700', textDecorationLine: fait ? 'line-through' : 'none' }}>{nomPlat(plat, gouts)}</Texte>
+                    <Discret>{Math.round((plat.kcal * facteur) / 10) * 10} kcal · {Math.round(plat.proteines * facteur)} g prot.</Discret>
+                  </Pressable>
+                  <Puce libelle="↻" onPress={() => app.autrePlat(k)} />
+                </View>
+                {ouvert === k ? plat.ingredients.map((i) => (
+                  <View key={i.nom} style={{ flexDirection: 'row', justifyContent: 'space-between', marginLeft: 56 }}>
+                    <Texte>{remplacer(i.nom, gouts)}</Texte>
+                    <Discret>{quantiteLisible(i.quantite * facteur, i.unite)}</Discret>
+                  </View>
+                )) : null}
+              </View>
+            );
+          })}
+        </>
+      ) : (
+        RAYONS.map((rayon, ri) => (
+          <View key={rayon}>
+            <Section>{rayon}</Section>
+            {courses.filter((l) => l.rayon === ri).map((l) => {
+              const coche = !!etat.coches[l.nom];
+              return (
+                <Pressable key={`${l.nom}${l.unite}`} accessibilityRole="checkbox" accessibilityState={{ checked: coche }} onPress={() => app.basculerCoche(l.nom)}>
+                  <Ligne>
+                    <Texte style={{ flex: 1, fontWeight: '600', textDecorationLine: coche ? 'line-through' : 'none', color: coche ? C.discretSombre : C.ivoire }}>{coche ? '✓ ' : ''}{l.nom}</Texte>
+                    <Discret>{quantiteLisible(l.quantite, l.unite, true)}</Discret>
+                  </Ligne>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))
+      )}
+      <Barre ratio={0} hauteur={1} />
+      <Bouton titre="Modifier mes goûts" variante="contour" onPress={app.modifierGouts} />
+    </Ecran>
+  );
+}
