@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CheckInApi, ProfilApi, SeanceApi } from '../api/client';
-import { apresCase, AVATAR_DEPART, apresCheckIn, apresSeance, nouveauSuivi, placerObjectif, type Profil } from '../core';
+import { apresEtape, AVATAR_DEPART, apresCheckIn, apresSeance, nouveauSuivi, placerObjectif, type Profil } from '../core';
 import { cartePourApi, versEtat, type EtatCarte } from './relecture';
 
 const MIDI = new Date(2026, 10, 12, 12); // jeudi 12 novembre 2026
@@ -20,13 +20,13 @@ const checkin = (jour: string): CheckInApi => ({ jour, sommeil: 2, courbatures: 
 const vide = { objectifs: [], checkins: [], seances: [] };
 
 const ETAT: EtatCarte = {
-  jour: '2026-11-12', profil: PROFIL, caseActuelle: 6, effortsCase: ['ef45'], casesSautees: [2], points: 1200, bilanVu: 1,
-  objectifs: [placerObjectif('Trail du lac 40 km', 109, 0, 4, 'course'), { ...placerObjectif('Squat', 28, 3, 4, 's9'), idServeur: 9 }],
-  suivi: { ...apresCase(apresSeance(apresCheckIn(nouveauSuivi(3)), 180)), semaine: 1, pause: 2 }, records: { squat: 110, couche: 80 },
+  jour: '2026-11-12', profil: PROFIL, bornes: 137.5, etapeActuelle: 6, effortsEtape: ['ef45'], points: 1200, bilanVu: 1,
+  objectifs: [placerObjectif('Trail du lac 40 km', 109, 0, 'course'), { ...placerObjectif('Squat', 28, 60, 's9'), idServeur: 9 }],
+  suivi: { ...apresEtape(apresSeance(apresCheckIn(nouveauSuivi(3)), 180)), semaine: 1, pause: 2 }, records: { squat: 110, couche: 80 },
   avatar: { ...AVATAR_DEPART, peau: 'ebene', haut: 'veste' },
 };
 
-describe('la carte survit à un aller-retour par le serveur', () => {
+describe('la route survit à un aller-retour par le serveur', () => {
   // JSON : exactement ce que le réseau transporte.
   const carte = JSON.parse(JSON.stringify(cartePourApi(ETAT)));
   const relu = versEtat({ ...vide, profil: profilApi, carte, objectifs: [{ id: 9, libelle: 'Squat', jours: 28, case_depart: 3, case_cible: 19 }] }, MIDI);
@@ -36,6 +36,21 @@ describe('la carte survit à un aller-retour par le serveur', () => {
   });
   it('donne l\'avatar de départ à une carte enregistrée avant l\'avatar', () => {
     expect(versEtat({ ...vide, profil: profilApi, carte: { ...carte, suivi: ETAT.suivi } }, MIDI).avatar).toEqual(AVATAR_DEPART);
+  });
+  it('convertit une progression du temps des cases, sans rien perdre', () => {
+    const { route: _, etapesSemaine, etapesPassees: __, sauteesSemaine: ___, ...reste } = carte.suivi;
+    const ancienne = {
+      ...carte, efforts_case: [], cases_sautees: [2], suivi: { ...reste, casesSemaine: etapesSemaine, casesPassees: [4] },
+      objectif_course: { libelle: 'Trail du lac 40 km', jours: 109, caseDepart: 0, caseCible: 62 },
+    };
+    const lu = versEtat({ ...vide, profil: profilApi, carte: { ...ancienne, case_actuelle: 8 }, objectifs: [{ id: 9, libelle: 'Squat', jours: 28, case_depart: 4, case_cible: 20 }] }, MIDI);
+    expect(lu).toMatchObject({ bornes: 200, etapeActuelle: 8, points: 1200, suivi: { etapesSemaine: 1, etapesPassees: [4], sauteesSemaine: 0 } });
+    expect(lu.objectifs[0]).toMatchObject({ id: 'course', borneDepart: 0 });
+    expect(lu.objectifs[0].borneCible).toBeGreaterThan(1500);
+    expect(lu.objectifs[1]).toMatchObject({ borneDepart: 100, borneCible: 500 });
+    // Une fois enregistrée en bornes, elle ne bouge plus.
+    const apres = JSON.parse(JSON.stringify(cartePourApi(lu)));
+    expect(versEtat({ ...vide, profil: { ...profilApi, seances_par_semaine: 6 }, carte: apres }, MIDI).bornes).toBe(200);
   });
   it('garde l\'absence de course', () => {
     const sans = cartePourApi({ ...ETAT, profil: { ...PROFIL, course: null }, objectifs: [] });
@@ -59,10 +74,10 @@ describe('les données du jour', () => {
   });
 });
 
-it('retrouve la case d\'un compte créé avant l\'enregistrement de la carte', () => {
+it('retrouve la position d\'un compte créé avant l\'enregistrement de la carte', () => {
   const seances = [seance({}), seance({ jour: '2026-11-08', seance_faite: 'Footing' })]; // dimanche : semaine d'avant
   const relu = versEtat({ ...vide, profil: profilApi, carte: null, seances }, MIDI);
-  expect(relu).toMatchObject({ caseActuelle: 6, points: 360, jour: '2026-11-12' });
+  expect(relu).toMatchObject({ etapeActuelle: 6, points: 360, jour: '2026-11-12' });
   expect(relu.suivi).toMatchObject({ semaine: 1, pointsSemaine: 180, seancesSemaine: 1, pointsParJour: [180, 0, 0, 0, 180] });
   expect(relu.historique[1].nom).toBe('Footing');
 });

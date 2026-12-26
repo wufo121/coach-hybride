@@ -26,7 +26,7 @@ def lire_carte(user: Utilisateur = Depends(utilisateur_courant), session: Sessio
 
 @router.put("/carte", response_model=Carte)
 def enregistrer_carte(donnees: CarteMaj, user: Utilisateur = Depends(utilisateur_courant), session: Session = Depends(get_session)):
-    """L'app connaît les règles (cases doubles, cases sautées, récups) : c'est elle qui dit où on en est."""
+    """L'app connaît les règles : c'est elle qui dit où on en est. `case_actuelle` est l'étape du plan ; la route (bornes, villes-étapes) est dans `suivi.route`."""
     carte = session.get(Carte, user.id) or Carte(user_id=user.id, jour=donnees.jour)
     for cle, valeur in donnees.model_dump().items():
         setattr(carte, cle, valeur)

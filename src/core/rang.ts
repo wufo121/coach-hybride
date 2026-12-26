@@ -1,6 +1,6 @@
 // Les rangs : les points d'effort changent la matière du disque, de la gomme à l'or. Seuils provisoires.
 // Les points ne se perdent jamais : arrêter quelques jours ne fait pas redescendre.
-// Une case sautée ne rapporte rien ; une récup, si (c'est un effort).
+// Une séance sautée ne rapporte rien ; une récup, si (c'est un effort).
 
 export const PALIERS = ['Gomme', 'Fonte', 'Acier', 'Bronze', 'Argent', 'Or'] as const;
 export const DIVISIONS = ['I', 'II', 'III'] as const;

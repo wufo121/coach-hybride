@@ -8,7 +8,7 @@ App mobile de coaching hybride (force + course). Réponses en français simple e
 - `AGENTS.md` : règles Expo. Doc Expo à consulter seulement pour une API Expo/RN incertaine (version dans `package.json`).
 
 ## Structure
-- `src/core/` : tout le métier (feu, plan en étapes 1-2 efforts, rythme, aléas, rangs, montre .FIT, carte, sentier (ravitos, décors), avatar, effort, repas), TS pur sans React/Expo. Chaque règle testée dans `src/core/*.test.ts`.
+- `src/core/` : tout le métier (feu, plan en étapes 1-2 efforts, rythme, aléas, rangs, montre .FIT, carte, voyage (route en bornes, ravitos, décors, villes-étapes), avatar, effort, repas), TS pur sans React/Expo. Chaque règle testée dans `src/core/*.test.ts`.
 - `src/features/<ecran>/` : un dossier par écran, aucun calcul métier. `src/app/` ne fait que réexporter (Expo Router).
 - 3 onglets : Parcours (`features/sentier`, accueil), Repas, Moi (`features/moi`, avec Progrès et Profil).
 - État : `useApp()` (`src/state/store.tsx`). Réseau : `src/api/client.ts`.
@@ -28,5 +28,5 @@ App mobile de coaching hybride (force + course). Réponses en français simple e
 - `npm test` · `npm run typecheck`
 - `cd backend && pytest`
 - `npm run backend` (dev, SQLite `backend/coach-dev.db`, routes `/dev/*`) · `npm run dev` / `npm run prod` (copie `.env.dev`/`.env.prod` dans `.env` puis lance Expo)
-- `npm run mobile` : fenêtre Chrome taille iPhone sur le front web (`npm run dev -- --web`). Mode dev (`modeDev` dans le store) : carte entière, cases enchaînées, données de démo.
+- `npm run mobile` : fenêtre Chrome taille iPhone sur le front web (`npm run dev -- --web`). Mode dev (`modeDev` dans le store) : route sans nuages, séances enchaînées, données de démo.
 - Prod : base Neon `coach-hybride` (eu-central-1), réglages dans `backend/.env.prod` (secret, ignoré par git). `npm run backend:prod` = backend local branché sur Neon ; `/dev/*` absent.

@@ -27,6 +27,8 @@ export const FEU = {
 
 /** Le sol de chaque paysage : il remplit les côtés sur un grand écran. Mêmes teintes que studio/mondes.cjs. */
 export const SOLS = ['#A6E88F', '#D9D6F4', '#FFE3A6', '#5FC79A', '#EFF5FF', '#3A2F9C'] as const;
+/** La lumière posée sur un décor quand on le retrouve plus loin (même ordre que decrireDecor dans src/core/voyage.ts). `null` : plein jour. */
+export const LUMIERES = [null, { teinte: '#FF7A3C', force: 0.26 }, { teinte: '#1B1A6B', force: 0.42 }, { teinte: '#FF8FC7', force: 0.24 }] as const;
 /** Le ciel au bout du parcours. */
 export const CIEL = '#BFE4FF';
 

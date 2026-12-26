@@ -22,12 +22,10 @@ describe('avatar', () => {
     expect(recompensesGagnees(1, 3)).toHaveLength(2);
   });
   it('place les pièces à gagner sur les ravitos à venir', () => {
-    expect(recompenseDuRavito(0, 4, 0, [])?.choix).toBe('soleil');
-    expect(recompenseDuRavito(1, 4, 0, [])?.choix).toBe('maillot');
-    expect(recompenseDuRavito(0, 4, 4, [])).toBeNull(); // déjà passé
-    expect(recompenseDuRavito(0, 4, 2, [1])).toBeNull(); // case sautée : ce ravito restera éteint
-    expect(recompenseDuRavito(1, 4, 2, [1])?.choix).toBe('soleil'); // la pièce attend au suivant
-    expect(recompenseDuRavito(6, 4, 0, [])).toBeNull(); // 7e ravito : rien de prévu
+    expect(recompenseDuRavito(1, 0)?.choix).toBe('soleil');
+    expect(recompenseDuRavito(2, 0)?.choix).toBe('maillot');
+    expect(recompenseDuRavito(1, 100)).toBeNull(); // déjà passé
+    expect(recompenseDuRavito(7, 0)).toBeNull(); // 7e ravito : rien de prévu
   });
   it('relit un avatar enregistré, même abîmé ou incomplet', () => {
     expect(lireAvatar(undefined)).toEqual(AVATAR_DEPART);

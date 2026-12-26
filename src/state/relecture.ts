@@ -1,10 +1,10 @@
 import type { CarteApi, CheckInApi, ObjectifApi, ProfilApi, SeanceApi } from '../api/client';
 import {
-  casesParSemaine, dateLocale, jourDeLaSemaine, lireAvatar, nouveauSuivi, RECUP, SEANCES, semaineDeLaCase,
+  borneDeLEtape, dateLocale, etapesParSemaine, jourDeLaSemaine, lireAvatar, nouveauSuivi, RECUP, SEANCES,
   type Avatar, type CheckIn, type IdSeance, type ObjectifCarte, type Profil, type Suivi,
 } from '../core';
 
-// Traduit les données du backend vers l'état de l'app, et la position sur la carte dans l'autre sens.
+// Traduit les données du backend vers l'état de l'app, et la position sur la route dans l'autre sens.
 // Fonctions pures, testées dans relecture.test.ts.
 
 export type EntreeHistorique = { jour: string; nom: string; dureeMin: number; difficulte: number; points: number; detail: string };
@@ -13,9 +13,9 @@ export type EntreeHistorique = { jour: string; nom: string; dureeMin: number; di
 export type EtatCarte = {
   jour: string;
   profil: Profil | null;
-  caseActuelle: number;
-  effortsCase: IdSeance[];
-  casesSautees: number[];
+  bornes: number;
+  etapeActuelle: number;
+  effortsEtape: IdSeance[];
   points: number;
   bilanVu: number | null;
   objectifs: ObjectifCarte[];
@@ -42,13 +42,15 @@ export const detailCourse = (km?: number | null, denivele?: number | null) =>
   km ? `${String(km).replace('.', ',')} km${denivele ? ` · D+ ${denivele} m` : ''}` : '';
 
 export function cartePourApi(e: EtatCarte): CarteApi {
+  // Où sont les villes des autres objectifs : le serveur ne connaît que leur libellé et leur délai.
+  const villes = Object.fromEntries(e.objectifs.flatMap((o) => (o.idServeur === undefined ? [] : [[o.idServeur, [o.borneDepart, o.borneCible]]])));
   const { id: _, ...objectif } = e.objectifs.find((o) => o.id === 'course') ?? { id: null };
   return {
-    jour: e.jour, case_actuelle: e.caseActuelle, efforts_case: e.effortsCase, cases_sautees: e.casesSautees,
+    jour: e.jour, case_actuelle: e.etapeActuelle, efforts_case: e.effortsEtape,
     points: e.points, bilan_vu: e.bilanVu, course: e.profil?.course ?? null,
     objectif_course: 'libelle' in objectif ? objectif : null, records: e.records,
-    // L'avatar voyage avec le suivi, qui est un objet libre côté serveur : pas de colonne en plus dans la base.
-    suivi: { ...e.suivi, avatar: e.avatar },
+    // L'avatar et la route voyagent avec le suivi, qui est un objet libre côté serveur : pas de colonne en plus dans la base.
+    suivi: { ...e.suivi, avatar: e.avatar, route: { bornes: e.bornes, villes } },
   };
 }
 
@@ -64,8 +66,8 @@ function lireProfil(p: ProfilApi, carte: CarteApi | null): Profil {
   };
 }
 
-/** Compte sans carte enregistrée : on retrouve la semaine du plan par la case, et la charge par les séances. */
-function reconstruireSuivi(profil: Profil, caseActuelle: number, seances: SeanceApi[], aujourdhui: Date): Suivi {
+/** Compte sans carte enregistrée : on retrouve la semaine du plan par l'étape, et la charge par les séances. */
+function reconstruireSuivi(profil: Profil, etapeActuelle: number, seances: SeanceApi[], aujourdhui: Date): Suivi {
   const suivi = nouveauSuivi(jourDeLaSemaine(aujourdhui));
   const joursAvant = (jour: string) => {
     const minuit = new Date(aujourdhui.getFullYear(), aujourdhui.getMonth(), aujourdhui.getDate());
@@ -76,33 +78,43 @@ function reconstruireSuivi(profil: Profil, caseActuelle: number, seances: Seance
   for (const s of recentes) pointsParJour[pointsParJour.length - 1 - s.avant] += s.points;
   const semaine = recentes.filter((s) => s.avant <= suivi.jourSemaine);
   return {
-    ...suivi, pointsParJour, semaine: semaineDeLaCase(caseActuelle, casesParSemaine(profil)),
+    ...suivi, pointsParJour, semaine: Math.floor(etapeActuelle / etapesParSemaine(profil)),
     pointsSemaine: semaine.reduce((a, s) => a + s.points, 0), seancesSemaine: semaine.length,
   };
 }
 
+type RouteEnregistree = { bornes: number; villes?: Record<string, [number, number]> };
+/** Un suivi enregistré, y compris par une version de l'app où l'on avançait de case en case. */
+type SuiviEnregistre = Partial<Suivi> & { avatar?: unknown; route?: RouteEnregistree; casesSemaine?: number; casesPassees?: number[] };
+type CourseEnregistree = Omit<ObjectifCarte, 'id'> & { caseDepart?: number; caseCible?: number };
+
 export function versEtat({ profil: p, carte, objectifs, checkins, seances }: DonneesServeur, maintenant: Date = new Date()): EtatRelu {
   const profil = lireProfil(p, carte);
   const jour = dateLocale(maintenant);
-  const caseActuelle = carte?.case_actuelle ?? p.case_actuelle;
-  const { avatar, ...suivi } = (carte?.suivi ?? {}) as Partial<Suivi> & { avatar?: unknown };
+  const etapeActuelle = carte?.case_actuelle ?? p.case_actuelle;
+  const effortsEtape = (carte?.efforts_case ?? []).filter(estSeance);
+  const { avatar, route, casesSemaine, casesPassees, ...suivi } = (carte?.suivi ?? {}) as SuiviEnregistre;
+  // Compte du temps des cases : sa case devient la borne équivalente, et ses objectifs aussi. Rien n'est perdu.
+  const enBornes = (c: number) => borneDeLEtape(profil, c);
+  const bornes = route?.bornes ?? borneDeLEtape(profil, etapeActuelle, effortsEtape.length);
   const c = checkins.find((x) => x.jour === jour);
   const duJour = seances.filter((s) => s.jour === jour).reverse(); // l'API donne la plus récente en premier
-  const course = carte?.objectif_course ? [{ ...(carte.objectif_course as Omit<ObjectifCarte, 'id'>), id: 'course' }] : [];
+  const placer = ({ caseDepart = 0, caseCible = 0, ...o }: CourseEnregistree): ObjectifCarte =>
+    ({ ...o, id: 'course', borneDepart: o.borneDepart ?? enBornes(caseDepart), borneCible: o.borneCible ?? enBornes(caseCible) });
+  const course = carte?.objectif_course ? [placer(carte.objectif_course as CourseEnregistree)] : [];
   return {
-    profil, caseActuelle,
+    profil, bornes, etapeActuelle, effortsEtape,
     jour: carte?.jour ?? jour,
-    effortsCase: (carte?.efforts_case ?? []).filter(estSeance),
-    casesSautees: carte?.cases_sautees ?? [],
     points: carte?.points ?? seances.reduce((a, s) => a + s.points_effort, 0),
     bilanVu: carte?.bilan_vu ?? null,
     records: { squat: 0, couche: 0, ...carte?.records },
     avatar: lireAvatar(avatar),
     // Les valeurs par défaut couvrent un champ ajouté au suivi après l'enregistrement.
-    suivi: carte ? { ...nouveauSuivi(jourDeLaSemaine(maintenant)), ...suivi } : reconstruireSuivi(profil, caseActuelle, seances, maintenant),
-    objectifs: [...course, ...objectifs.map((o) => ({
-      id: `s${o.id}`, idServeur: o.id, libelle: o.libelle, jours: o.jours, caseDepart: o.case_depart, caseCible: o.case_cible,
-    }))],
+    suivi: carte ? { ...nouveauSuivi(jourDeLaSemaine(maintenant)), etapesSemaine: casesSemaine ?? 0, etapesPassees: casesPassees ?? [], ...suivi } : reconstruireSuivi(profil, etapeActuelle, seances, maintenant),
+    objectifs: [...course, ...objectifs.map((o) => {
+      const [borneDepart, borneCible] = route?.villes?.[o.id] ?? [enBornes(o.case_depart), enBornes(o.case_cible)];
+      return { id: `s${o.id}`, idServeur: o.id, libelle: o.libelle, jours: o.jours, borneDepart, borneCible };
+    })],
     checkin: c ? {
       sommeil: c.sommeil as CheckIn['sommeil'], courbatures: c.courbatures as CheckIn['courbatures'],
       douleur: c.douleur as CheckIn['douleur'], stress: c.stress as CheckIn['stress'], zoneDouleur: c.zone_douleur ?? undefined,

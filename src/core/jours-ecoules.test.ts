@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { apresCase, apresCheckIn, apresSeance, avancerJours, commencerPause, joursEcoules, nouveauSuivi } from './index';
+import { apresEtape, apresCheckIn, apresSeance, avancerJours, commencerPause, joursEcoules, nouveauSuivi } from './index';
 
 describe('jours écoulés', () => {
   it('0 le même jour, même à minuit passé d\'une minute ou à 23 h 59', () => {
@@ -28,10 +28,10 @@ describe('rattrapage des jours', () => {
     expect(avancerJours(apresCheckIn(nouveauSuivi(2)), 1)).toMatchObject({ jourSemaine: 3, serieJours: 1, checkinDuJour: false });
   });
   it('plusieurs jours : la série casse, la semaine finie est archivée', () => {
-    const vendredi = apresCase(apresSeance(apresCheckIn(nouveauSuivi(4)), 400));
+    const vendredi = apresEtape(apresSeance(apresCheckIn(nouveauSuivi(4)), 400));
     const mardi = avancerJours(vendredi, 4);
     expect(mardi).toMatchObject({
-      jourSemaine: 1, serieJours: 0, semaine: 1, pointsSemaine: 0, casesSemaine: 0, casesPassees: [1], chargesPassees: [400],
+      jourSemaine: 1, serieJours: 0, semaine: 1, pointsSemaine: 0, etapesSemaine: 0, etapesPassees: [1], chargesPassees: [400],
       pointsParJour: [400, 0, 0, 0, 0],
     });
   });
@@ -40,7 +40,7 @@ describe('rattrapage des jours', () => {
   });
   it('pause en cours : la série et la semaine du plan restent gelées', () => {
     const s = avancerJours(commencerPause(apresCheckIn(nouveauSuivi(5)), 7), 3); // samedi → mardi
-    expect(s).toMatchObject({ jourSemaine: 1, pause: 4, reprise: 0, serieJours: 1, semaine: 0, casesPassees: [] });
+    expect(s).toMatchObject({ jourSemaine: 1, pause: 4, reprise: 0, serieJours: 1, semaine: 0, etapesPassees: [] });
   });
   it('pause finie pendant l\'absence : la reprise est déjà entamée', () => {
     const s = avancerJours(commencerPause(nouveauSuivi(0), 3), 5);

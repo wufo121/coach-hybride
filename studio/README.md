@@ -7,7 +7,7 @@ Toutes les images du parcours et des séances sont dessinées ici, par du code :
 | `crayon.cjs` | Les formes de base, et l'enregistrement des images |
 | `objets.cjs` | Les objets des décors : arbres, immeubles, palmiers, chalet, tribunes… |
 | `mondes.cjs` | Les 6 décors du parcours, en deux versions chacun |
-| `parcours.cjs` | Les cases, le ravito, l'arche, le panneau, le cadeau, les nuages |
+| `parcours.cjs` | Le ravito, la ville-étape, la borne, le fanion, le panneau, le cadeau, les nuages |
 | `scenes.cjs` | Les décors de séance, la barre et ses disques, les rangs, l'icône de l'app |
 
 ## Refaire les images

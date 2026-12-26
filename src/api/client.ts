@@ -50,7 +50,7 @@ export type ProfilApi = {
   case_actuelle: number;
 };
 export type CarteApi = {
-  jour: string; case_actuelle: number; efforts_case: string[]; cases_sautees: number[]; points: number; bilan_vu: number | null;
+  jour: string; case_actuelle: number; efforts_case: string[]; points: number; bilan_vu: number | null;
   course: Record<string, unknown> | null; objectif_course: Record<string, unknown> | null;
   suivi: Record<string, unknown>; records: Record<string, unknown>;
 };

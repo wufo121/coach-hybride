@@ -13,7 +13,7 @@ import { useApp } from '@/state/store';
 
 import { Feuille } from './Feuille';
 
-/** L'accueil : le parcours en plein écran, le feu et l'objectif en haut, la séance du jour dans la feuille du bas. */
+/** L'accueil : la route en plein écran, le feu et l'objectif en haut, la séance du jour dans la feuille du bas. */
 export function Sentier() {
   const app = useApp();
   const { etat, feu, prochain } = app;
@@ -22,10 +22,11 @@ export function Sentier() {
   const [hauteurFeuille, setHauteurFeuille] = useState(300);
   const [objectifs, setObjectifs] = useState(false);
 
+  const distance = prochain ? pluriel(Math.ceil(prochain.borneCible - etat.bornes), 'borne') : '';
   const repos = app.enPause || etat.repos || !!app.feuRouge || !!app.blocage;
   const humeur: Humeur = repos ? 'dort' : etat.faitsAujourdhui.length ? 'content' : 'calme';
   const lancer = () => {
-    if (app.modeDev && !feu) return app.demarrerCaseDev();
+    if (app.modeDev && !feu) return app.demarrerDev();
     if (!etat.repos) app.demarrerSeance();
   };
   // La barre d'onglets passe par-dessus la feuille sur iPhone et sur le web ; sur Android elle est déjà déduite.
@@ -43,10 +44,10 @@ export function Sentier() {
             <Text numberOfLines={1} style={s.jetonDetail}>{feu.raison}</Text>
           </Pressable>
         ) : <View />}
-        <Pressable accessibilityRole="button" accessibilityLabel={prochain ? `Objectif ${prochain.libelle}, dans ${pluriel(prochain.caseCible - etat.caseActuelle, 'case')}. Voir les objectifs` : 'Ajouter un objectif'}
+        <Pressable accessibilityRole="button" accessibilityLabel={prochain ? `Prochaine étape : ${prochain.libelle}, dans ${distance}. Voir les objectifs` : 'Ajouter un objectif'}
           onPress={() => setObjectifs(true)} style={({ pressed }) => [s.jeton, { flexShrink: 0, maxWidth: '55%', backgroundColor: C.objectif, borderColor: C.objectifTranche }, pressed && s.appuye]}>
-          <Text numberOfLines={1} style={s.jetonTitre}>{prochain ? prochain.libelle : 'Objectif'}</Text>
-          <Text numberOfLines={1} style={s.jetonDetail}>{prochain ? (prochain.caseCible > etat.caseActuelle ? `dans ${pluriel(prochain.caseCible - etat.caseActuelle, 'case')}` : 'c\'est maintenant !') : 'en ajouter un'}</Text>
+          <Text numberOfLines={1} style={s.jetonTitre}>{prochain ? prochain.libelle : 'Prochaine étape'}</Text>
+          <Text numberOfLines={1} style={s.jetonDetail}>{prochain ? `dans ${distance}` : 'choisir un objectif'}</Text>
         </Pressable>
       </View>
 

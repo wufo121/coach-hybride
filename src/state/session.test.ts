@@ -23,9 +23,9 @@ describe('ouverture de l\'app', () => {
     expect(await ouvrirSession(coffre(null), lecture({ lireProfil }))).toEqual({ cas: 'sans-compte' });
     expect(lireProfil).not.toHaveBeenCalled();
   });
-  it('reste connecté sur la bonne case', async () => {
+  it('reste connecté au bon endroit', async () => {
     const o = await ouvrirSession(coffre(SESSION), lecture());
-    expect(o).toMatchObject({ cas: 'ouverte', session: SESSION, donnees: { caseActuelle: 5, profil: { prenom: 'Antoine' } } });
+    expect(o).toMatchObject({ cas: 'ouverte', session: SESSION, donnees: { etapeActuelle: 5, profil: { prenom: 'Antoine' } } });
   });
   it('un compte jamais rempli passe par le démarrage', async () => {
     expect(await ouvrirSession(coffre(SESSION), lecture({ lireProfil: async () => ({ ...PROFIL, prenom: '' }) }))).toMatchObject({ cas: 'ouverte', donnees: null });

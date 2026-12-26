@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  ajusterExercices, ajusterSeance, apresCase, apresCheckIn, bilanSemaines, commencerPause, conseilFeuRouge, lendemain,
+  ajusterExercices, ajusterSeance, apresEtape, apresSaut, apresCheckIn, bilanSemaines, commencerPause, conseilFeuRouge, lendemain,
   nouveauSuivi, reprendre, SEANCES,
 } from './index';
 
@@ -40,23 +40,23 @@ describe('pause', () => {
     expect(s.reprise).toBe(7);
   });
   it('on peut reprendre plus tôt', () => expect(reprendre(commencerPause(nouveauSuivi(), 7))).toMatchObject({ pause: 0, reprise: 7 }));
-  it('archive les cases de la semaine', () => {
-    let s = apresCase(apresCase(nouveauSuivi(6)));
+  it('archive les étapes de la semaine, et oublie les séances sautées', () => {
+    let s = apresSaut(apresEtape(apresEtape(nouveauSuivi(6))), 1);
     s = lendemain(s);
-    expect(s.casesPassees).toEqual([2]);
-    expect(s.casesSemaine).toBe(0);
+    expect(s.etapesPassees).toEqual([2]);
+    expect(s).toMatchObject({ etapesSemaine: 0, sauteesSemaine: 0 });
   });
 });
 
 describe('bilan du dimanche', () => {
-  const base = { casesParSemaine: 4, seancesParSemaine: 4, casesAvantCourse: null, joursAvantCourse: null };
+  const base = { etapesParSemaine: 4, seancesParSemaine: 4, bornesAvantCourse: null, joursAvantCourse: null };
   it('propose un jour de moins après 2 semaines sous la moitié', () => {
-    expect(bilanSemaines({ ...base, casesPassees: [1, 1] })?.proposerJours).toBe(3);
-    expect(bilanSemaines({ ...base, casesPassees: [1, 3] })).toBeNull();
+    expect(bilanSemaines({ ...base, etapesPassees: [1, 1] })?.proposerJours).toBe(3);
+    expect(bilanSemaines({ ...base, etapesPassees: [1, 3] })).toBeNull();
   });
   it('prévient si la course est trop proche pour le rythme réel', () => {
-    const b = bilanSemaines({ ...base, casesPassees: [2, 2], casesAvantCourse: 40, joursAvantCourse: 56 });
+    const b = bilanSemaines({ ...base, etapesPassees: [2, 2], bornesAvantCourse: 1000, joursAvantCourse: 56 });
     expect(b?.messages.some((m) => m.includes('finir sereinement'))).toBe(true);
-    expect(bilanSemaines({ ...base, casesPassees: [4, 4], casesAvantCourse: 30, joursAvantCourse: 56 })).toBeNull();
+    expect(bilanSemaines({ ...base, etapesPassees: [4, 4], bornesAvantCourse: 750, joursAvantCourse: 56 })).toBeNull();
   });
 });

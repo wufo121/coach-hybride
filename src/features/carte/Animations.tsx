@@ -34,7 +34,7 @@ export function useImages(n: number, parSeconde: number, actif = true) {
   return i;
 }
 
-/** Un anneau couché sur la piste qui s'agrandit et s'efface : « c'est ici ». `taille` : largeur de la case. */
+/** Un anneau couché sur la piste qui s'agrandit et s'efface : « c'est ici ». `taille` : sa largeur. */
 export function Pulsation({ taille, couleur }: { taille: number; couleur: string }) {
   const v = useBoucle(1700, { aller: true });
   return (
@@ -62,25 +62,25 @@ export function NuageVolant({ largeur, y, duree, delai, taille }: { largeur: num
   );
 }
 
-const ETAPES = 12; // points de passage entre deux cases, pour suivre la courbe de la piste
+const ETAPES = 12; // points de passage entre deux positions, pour suivre la courbe de la piste
 
 /**
- * L'avatar sur sa case. Quand `numero` change, il court le long de la piste jusqu'à la nouvelle case, puis il fête ça un instant.
- * `x` et `y` donnent la position de la piste à la case t (décimal accepté).
+ * L'avatar sur la route. Quand `borne` change, il court jusqu'à la nouvelle, puis il fête ça un instant.
+ * `x` et `y` donnent la position de la route à une borne (décimal accepté).
  */
-export function AvatarSurLaPiste({ numero, x, y, taille, humeur }: { numero: number; x: (t: number) => number; y: (t: number) => number; taille: number; humeur: Humeur }) {
-  const [trajet, setTrajet] = useState({ de: numero, a: numero });
+export function AvatarSurLaPiste({ borne, x, y, taille, humeur }: { borne: number; x: (t: number) => number; y: (t: number) => number; taille: number; humeur: Humeur }) {
+  const [trajet, setTrajet] = useState({ de: borne, a: borne });
   const [etat, setEtat] = useState<'pose' | 'court' | 'fete'>('pose');
   const v = useRef(new Animated.Value(1)).current;
   const image = useImages(8, 14, etat === 'court');
 
   useEffect(() => {
-    if (numero === trajet.a) return;
+    if (borne === trajet.a) return;
     v.setValue(0);
-    setTrajet({ de: trajet.a, a: numero });
+    setTrajet({ de: trajet.a, a: borne });
     setEtat('court');
     Animated.timing(v, { toValue: 1, duration: 1700, easing: Easing.inOut(Easing.quad), useNativeDriver: natif }).start(() => setEtat('fete'));
-  }, [numero]);
+  }, [borne]);
   useEffect(() => {
     if (etat !== 'fete') return;
     const id = setTimeout(() => setEtat('pose'), 1500);

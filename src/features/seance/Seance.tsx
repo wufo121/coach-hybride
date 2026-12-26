@@ -10,8 +10,9 @@ import { Avatar } from '@/components/ui/avatar/Avatar';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import { depart } from '@/features/carte/depart';
+import { FormulaireObjectif } from '@/features/objectifs/FormulaireObjectif';
 import { EnvoyerMontre } from '@/features/montre/EnvoyerMontre';
-import { caseSommet, etatRavito, prochainPaysage, ravitosAllumes, recompensesGagnees, semaineDeLaCase, pluriel, ajusterExercices, ajusterSeance, estGuidee, exercicesPour, pointsEffort, SEANCES, type Exercice, type Seance } from '@/core';
+import { avantRavito, decorA, decrireDecor, estAtteint, ravitosAtteints, recompensesGagnees, seancesPourAtteindre, pluriel, ajusterExercices, ajusterSeance, estGuidee, exercicesPour, pointsEffort, SEANCES, type Exercice, type Seance } from '@/core';
 import { useApp, type SerieFaite } from '@/state/store';
 
 import { DecorCourse, DecorForce, DecorPodium, VOILE } from './Decors';
@@ -160,44 +161,50 @@ function Course({ seance, onFin, onQuitter }: { seance: Seance; onFin: () => voi
 
 /** Fin de séance : durée, difficulté, puis les points gagnés. */
 function Fin({ seance, series, minutesEcoulees }: { seance: Seance; series: SerieFaite[]; minutesEcoulees: number }) {
-  const { terminerSeance, abandonnerSeance, majAvatar, etat, rang, casesParSemaine } = useApp();
+  const { terminerSeance, abandonnerSeance, majAvatar, etat, rang, effortsParSemaine } = useApp();
   const course = seance.type === 'course';
   const [duree, setDuree] = useState(minutesEcoulees >= 5 ? minutesEcoulees : seance.dureeMin);
   const [difficulte, setDifficulte] = useState(6);
   const [km, setKm] = useState(seance.km ? Math.round(seance.km * 2) / 2 : 0);
   const [denivele, setDenivele] = useState(seance.denivele ?? 0);
   const [resultat, setResultat] = useState<ReturnType<typeof terminerSeance> | null>(null);
-  const [caseAvant] = useState(etat.caseActuelle);
+  const [avant] = useState(etat.bornes);
+  const [choisir, setChoisir] = useState(false);
   const [portee, setPortee] = useState(false);
 
-  /** Retour sur le parcours : l'avatar part de l'ancienne case et court jusqu'à la nouvelle. */
+  /** Retour sur la route : l'avatar part de là où il était et court jusqu'à sa nouvelle place. */
   const retour = () => {
-    depart.caseVue = caseAvant;
+    depart.borneVue = avant;
     abandonnerSeance();
     router.navigate('/');
   };
 
   if (resultat) {
-    // La case finie était-elle la dernière de la semaine ? Alors il arrive au ravito.
-    const semaine = semaineDeLaCase(caseAvant, casesParSemaine);
-    const ravito = resultat.caseFinie && semaineDeLaCase(caseAvant + 1, casesParSemaine) > semaine
-      ? etatRavito(semaine, casesParSemaine, caseAvant + 1, etat.casesSautees) : null;
-    const piece = ravito === 'allume' ? recompensesGagnees(ravitosAllumes(casesParSemaine, caseAvant, etat.casesSautees), ravitosAllumes(casesParSemaine, caseAvant + 1, etat.casesSautees))[0] : undefined;
-    const surprise = prochainPaysage(caseAvant + 1, casesParSemaine, caseSommet(etat.objectifs));
-    const titre = ravito ? 'Ravito atteint !' : resultat.recup ? 'Récup faite' : resultat.caseFinie ? `Case ${caseAvant + 1} finie !` : 'Un effort sur deux';
-    const texte = ravito === 'allume' ? `Semaine ${semaine + 1} complète : la guirlande s'allume.`
-      : ravito ? `Semaine ${semaine + 1} terminée. Une case a été sautée, alors la guirlande reste éteinte, mais tu es arrivé.`
-      : resultat.recup ? "Ta journée est validée. Ta case t'attend sur le parcours."
-      : resultat.caseFinie ? (surprise ? `Un nouveau décor t'attend dans ${pluriel(surprise.dans, 'case')}.` : 'Tu passes à la case suivante.')
-      : `Encore « ${resultat.reste?.nom} » pour finir la case, maintenant ou plus tard.`;
+    const arrivee = resultat.bornes;
+    const gain = Math.round(arrivee) - Math.round(avant);
+    const ravito = ravitosAtteints(arrivee) > ravitosAtteints(avant);
+    const ville = etat.objectifs.find((o) => estAtteint(o, arrivee) && !estAtteint(o, avant));
+    const piece = recompensesGagnees(ravitosAtteints(avant), ravitosAtteints(arrivee))[0];
+    const nouveauDecor = decorA(arrivee) > decorA(avant) ? decrireDecor(decorA(arrivee)).nom : null;
+    const titre = ville ? 'Étape atteinte !' : ravito ? 'Ravito atteint !' : resultat.recup ? 'Récup faite' : 'Bien joué !';
+    const texte = ville ? `« ${ville.libelle} » reste sur ta route. La suite démarre d'ici, tu ne repars pas du début.`
+      : nouveauDecor ? `Un nouveau décor s'ouvre devant toi : ${nouveauDecor.replace(/^L/, 'l')}.`
+      : ravito ? 'La guirlande s\'allume. Prochain ravito dans 100 bornes.'
+      : resultat.recup ? 'Ta journée est validée. La séance prévue t\'attend.'
+      : resultat.reste ? `Il reste « ${resultat.reste.nom} », maintenant ou plus tard.`
+      : `Prochain ravito dans ${pluriel(seancesPourAtteindre(avantRavito(arrivee), effortsParSemaine), 'séance')}.`;
     return (
       <View style={{ flex: 1 }}>
         <Scene
           titre={seance.nom} onQuitter={retour}
-          decor={ravito ? <DecorCourse ravito={ravito} /> : <DecorPodium />}>
+          decor={ville ? <DecorCourse arrivee={{ ville: ville.libelle }} /> : ravito ? <DecorCourse arrivee={{}} /> : <DecorPodium />}>
           <View style={{ gap: 4 }}>
             <Titre taille={36}>{titre}</Titre>
             <Texte>{texte}</Texte>
+          </View>
+          <View style={s.points}>
+            <Text style={[s.pointsTexte, { color: C.accent }]}>+{gain}</Text>
+            <Texte style={{ flex: 1 }}>{gain > 1 ? 'bornes' : 'borne'} sur la route, te voilà à la borne {Math.round(arrivee)}</Texte>
           </View>
           <View style={s.points}>
             <PointsQuiMontent total={resultat.points} />
@@ -219,9 +226,11 @@ function Fin({ seance, series, minutesEcoulees }: { seance: Seance; series: Seri
             </Bloc>
           ) : null}
           {resultat.record ? <Bloc><Discret>Nouveau record, max estimé</Discret><Titre taille={22}>{resultat.record}</Titre></Bloc> : null}
-          <Bouton titre={resultat.caseFinie ? 'Avancer sur le parcours' : 'Retour au parcours'} onPress={retour} />
+          {ville ? <Bouton titre="Choisir ma prochaine étape" variante="contour" onPress={() => setChoisir(true)} /> : null}
+          <Bouton titre="Avancer sur la route" onPress={retour} />
         </Scene>
         {resultat.recup ? null : <Confettis />}
+        {choisir ? <FormulaireObjectif fermer={() => setChoisir(false)} /> : null}
       </View>
     );
   }

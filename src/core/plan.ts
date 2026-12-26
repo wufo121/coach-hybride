@@ -34,8 +34,8 @@ export function construireSemaine(profil: Pick<Profil, 'course' | 'seancesParSem
 }
 
 /**
- * Une étape du plan = une case de la carte : 1 effort, ou 2 (course + renfo) les jours « doubles ».
- * Une case n'est pas un jour : on fait les cases de la semaine quand on veut (voir rythme.ts).
+ * Une étape du plan = un jour d'entraînement : 1 effort, ou 2 (course + renfo) les jours « doubles ».
+ * Pas de jour imposé : on fait les étapes de la semaine quand on veut (voir rythme.ts).
  */
 export type Etape = { efforts: IdSeance[] };
 
@@ -54,8 +54,8 @@ const DURES: IdSeance[] = ['frac', 'cotes'];
 /**
  * Plan d'une semaine type (simulation par règles, en attendant le vrai calcul du plan).
  * - Courses selon l'objectif, renfo selon les objectifs en parallèle (2 séances, 3 si muscle ou force).
- * - Autant de cases que de jours d'entraînement choisis. S'il y a plus d'efforts que de jours,
- *   un renfo rejoint une course facile : la case devient double.
+ * - Autant d'étapes que de jours d'entraînement choisis. S'il y a plus d'efforts que de jours,
+ *   un renfo rejoint une course facile : l'étape devient double.
  * - Ordre : jamais deux séances dures de suite, la sortie longue en fin de semaine.
  */
 export function planSemaine(profil: Pick<Profil, 'course' | 'seancesParSemaine' | 'enParallele'>): Etape[] {

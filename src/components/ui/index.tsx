@@ -35,7 +35,7 @@ export const Discret = ({ children, style }: { children: ReactNode; style?: Styl
 export const Section = ({ children }: { children: ReactNode }) => <Text style={s.section}>{children}</Text>;
 
 type BoutonProps = { titre: string; onPress: () => void; variante?: 'accent' | 'contour'; inactif?: boolean };
-/** Le bouton. `accent` : l'action principale, en relief comme les cases du parcours, il s'enfonce. `contour` : le reste. */
+/** Le bouton. `accent` : l'action principale, en relief, il s'enfonce. `contour` : le reste. */
 export function Bouton({ titre, onPress, variante = 'accent', inactif }: BoutonProps) {
   const accent = variante === 'accent';
   return (

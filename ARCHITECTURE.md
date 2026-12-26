@@ -17,7 +17,7 @@ coach-hybride/
 │  │  ├─ checkin/       Les 4 questions du matin
 │  │  ├─ sentier/       L'accueil : la carte en fond, et la feuille du bas (check-in, séance, pause, bilan)
 │  │  ├─ avatar/        L'atelier : choisir son apparence
-│  │  ├─ carte/         Le parcours : décors, cases, ravitos, arche d'arrivée, avatar qui court
+│  │  ├─ carte/         La route : décors, bornes, ravitos, villes-étapes, avatar qui court
 │  │  ├─ objectifs/     Le formulaire d'objectif
 │  │  ├─ seance/        Force guidée (une série = un disque de plus sur la barre), course, fin de séance
 │  │  ├─ montre/        Envoi de la séance vers la montre
@@ -29,13 +29,13 @@ coach-hybride/
 │  │  ├─ feu.ts         Feu vert, orange, rouge
 │  │  ├─ effort.ts      Points d'effort, ratio de charge, max estimé
 │  │  ├─ plan.ts        Semaine type par objectif, adaptation au feu
-│  │  ├─ carte.ts       Cases, placement des objectifs
-│  │  ├─ sentier.ts     Ravitos (allumés ou éteints) et décors selon l'avancée du plan
+│  │  ├─ carte.ts       Étapes du plan, placement des objectifs
+│  │  ├─ voyage.ts      La route : bornes par séance, ravitos, décors, villes-étapes
 │  │  ├─ avatar.ts      Les choix de l'avatar et les pièces à gagner
 │  │  ├─ exercices.ts   Exercices selon le matériel
 │  │  ├─ nutrition.ts   Calories et macros du jour
 │  │  ├─ repas.ts       Plats, goûts, plan de la semaine, courses
-│  │  └─ *.test.ts      101 tests avec ceux de state/
+│  │  └─ *.test.ts      114 tests avec ceux de state/
 │  ├─ state/            L'état de l'app
 │  │  ├─ store.tsx      L'état et toutes les actions (useApp)
 │  │  ├─ session.ts     L'ouverture : session gardée, jeton expiré, serveur injoignable
@@ -82,9 +82,9 @@ Le code est le même dans les deux cas : seule la ligne `DATABASE_URL` de `backe
 | Table | Contenu |
 | --- | --- |
 | `utilisateur` | E-mail et mot de passe haché |
-| `profil` | Profil, matériel, goûts, case actuelle sur la carte, date du consentement santé |
-| `carte` | Position sur la carte, efforts de la case en cours, cases sautées, course visée, suivi (série, semaine, pause), records |
-| `objectif` | Libellé, délai, case de départ et case cible |
+| `profil` | Profil, matériel, goûts, étape du plan (`case_actuelle`), date du consentement santé |
+| `carte` | Étape du plan, efforts déjà faits, course visée, suivi (série, semaine, pause, avatar, `route` : bornes et villes-étapes), records |
+| `objectif` | Libellé, délai (`case_depart` et `case_cible` ne servent plus qu'aux comptes d'avant la route) |
 | `checkin` | Les 4 réponses du jour, le feu et sa raison (un par jour) |
 | `seance` | Séance faite, durée, difficulté, points d'effort, séries |
 | `douleurhebdo` | Question hebdomadaire sur les blessures : les étiquettes du futur modèle de risque |
@@ -99,8 +99,8 @@ Le code est le même dans les deux cas : seule la ligne `DATABASE_URL` de `backe
 | `GET /carte`, `PUT /carte` | Lire et enregistrer la position sur la carte (c'est l'app qui la tient) |
 | `GET /objectifs`, `POST /objectifs`, `DELETE /objectifs/{id}` | Objectifs, placés sur la carte par le serveur |
 | `PUT /checkins`, `GET /checkins` | Check-in du jour |
-| `POST /seances`, `GET /seances` | Enregistrer une séance (calcule les points ; avance d'une case seulement si l'app n'a pas enregistré de carte) |
-| `GET /progression` | Points des 7 derniers jours, ratio, rythme, case actuelle |
+| `POST /seances`, `GET /seances` | Enregistrer une séance (calcule les points ; avance d'une étape seulement si l'app n'a pas enregistré de carte) |
+| `GET /progression` | Points des 7 derniers jours, ratio, rythme, étape du plan |
 | `GET /risque` | Niveau de risque (règle du ratio pour l'instant) |
 | `PUT /douleurs` | Réponse hebdomadaire sur les blessures |
 

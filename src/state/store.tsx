@@ -3,10 +3,10 @@ import { AppState } from 'react-native';
 
 import { api, ENV, ErreurApi } from '@/api/client';
 import {
-  adapterSeance, apresCheckIn, blocage as calculerBlocage, casesParSemaine, donneesDemo, effortsRestants, etapeDeLaCase, jourDeLaSemaine,
+  adapterSeance, apresCheckIn, blocage as calculerBlocage, avancer, donneesDemo, effortsParSemaine, effortsRestants, etapeDuPlan, etapesParSemaine, jourDeLaSemaine,
   libelleCourse, SEANCES, apresSeance, calculerFeu, GOUTS_PAR_DEFAUT, joursAvantCourse, maxEstime,
   avancerJours, dateLocale, joursEcoules,
-  ajusterSeance, apresCase, peutSauter, rangMonte, rangPour, bilanSemaines, commencerPause, conseilFeuRouge, JOURS_REPRISE, prochainObjectif, RECUP, reprendre, type Format,
+  ajusterSeance, apresEtape, apresSaut, peutSauter, rangerCourse, rangMonte, rangPour, bilanSemaines, commencerPause, conseilFeuRouge, JOURS_REPRISE, prochainObjectif, RECUP, reprendre, type Format,
   nouveauSuivi, placerObjectif, pointsEffort, ratioDuSuivi,
   AVATAR_DEPART, type Avatar, type CheckIn, type Etape, type Feu, type Gouts, type IdSeance, type ObjectifCarte, type Profil, type Seance, type Suivi,
 } from '@/core';
@@ -27,18 +27,21 @@ type Etat = {
   ouverture: PhaseOuverture;
   profil: Profil | null;
   checkin: CheckIn | null;
-  caseActuelle: number;
+  /** Où on en est sur la route (src/core/voyage.ts). Ne fait que monter. */
+  bornes: number;
+  /** Où on en est dans le plan : le numéro de l'étape à faire. */
+  etapeActuelle: number;
   objectifs: ObjectifCarte[];
   /** La séance affichée (adaptée au feu) et l'effort du plan qu'elle remplace. */
   seanceEnCours: IdSeance | null;
   effortEnCours: IdSeance | null;
-  /** Efforts déjà faits dans la case actuelle (une case double en demande 2). */
-  effortsCase: IdSeance[];
+  /** Efforts déjà faits dans l'étape actuelle (un jour double en demande 2). */
+  effortsEtape: IdSeance[];
   /** Efforts faits aujourd'hui (au plus 2, voir src/core/rythme.ts). */
   faitsAujourdhui: { id: IdSeance; points: number }[];
-  /** « Pas envie » aujourd'hui : rien ne bouge, la case attend. */
+  /** « Pas envie » aujourd'hui : rien ne bouge, la séance attend. */
   repos: boolean;
-  /** Format de la séance en cours (version courte, reprise) ; `recupEnCours` : une récup, qui ne fait pas avancer la carte. */
+  /** Format de la séance en cours (version courte, reprise) ; `recupEnCours` : une récup, qui fait avancer sur la route mais pas dans le plan. */
   format: Format;
   recupEnCours: boolean;
   /** Une récup faite aujourd'hui valide la journée. */
@@ -47,8 +50,6 @@ type Etat = {
   bilanVu: number | null;
   /** Total des points d'effort : ils font monter de rang (src/core/rang.ts) et ne se perdent jamais. */
   points: number;
-  /** Cases sautées (pas de séance, pas de points) : grises sur la carte. */
-  casesSautees: number[];
   /** Série de jours, effort de la semaine et charge passée (voir src/core/journee.ts). */
   suivi: Suivi;
   /** Jour auquel correspond cet état, `suivi` compris (AAAA-MM-JJ) : comparé à aujourd'hui pour savoir combien de jours ont passé. */
@@ -68,8 +69,8 @@ type Etat = {
 
 const DEPART: Etat = {
   ouverture: 'prete', jour: dateLocale(new Date()),
-  profil: null, checkin: null, caseActuelle: 0, objectifs: [], seanceEnCours: null, effortEnCours: null, effortsCase: [], faitsAujourdhui: [], repos: false,
-  format: 'normal', recupEnCours: false, recupDuJour: false, bilanVu: null, points: 0, casesSautees: [],
+  profil: null, checkin: null, bornes: 0, etapeActuelle: 0, objectifs: [], seanceEnCours: null, effortEnCours: null, effortsEtape: [], faitsAujourdhui: [], repos: false,
+  format: 'normal', recupEnCours: false, recupDuJour: false, bilanVu: null, points: 0,
   suivi: nouveauSuivi(), historique: [], records: { squat: 0, couche: 0 }, avatar: AVATAR_DEPART,
   gouts: null, decalages: {}, manges: {}, coches: {}, jeton: null, email: null, messageSync: null,
 };
@@ -87,7 +88,9 @@ function rattraperJours(e: Etat): Etat {
   if (!e.profil || e.seanceEnCours) return e;
   const maintenant = new Date();
   const jours = joursEcoules(e.jour, maintenant);
-  return jours > 0 ? { ...passerJours(e, jours), jour: dateLocale(maintenant) } : e;
+  if (jours <= 0) return e;
+  const jour = dateLocale(maintenant);
+  return { ...passerJours(e, jours), jour, objectifs: rangerCourse(e.objectifs, e.profil.course?.date, jour, e.bornes) };
 }
 
 export type FinDeSeance = { dureeMin: number; difficulte: number; km?: number; denivele?: number; series?: SerieFaite[] };
@@ -111,21 +114,21 @@ function envoyerAuServeur(jeton: string, action: (jeton: string) => Promise<unkn
 const SESSION_EXPIREE = "Ta session a expiré : reconnecte-toi. Ta dernière action n'a pas été enregistrée sur le serveur.";
 
 function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
-  const { profil, checkin, caseActuelle } = etat;
+  const { profil, checkin, bornes } = etat;
   /** `null` tant qu'il n'y a pas une semaine complète d'historique. */
   const ratio = ratioDuSuivi(etat.suivi);
   const feu: Feu | null = checkin ? calculerFeu(checkin, { ratio: ratio ?? 1 }) : null;
-  // La case actuelle : 1 ou 2 efforts, et ce qu'il en reste à faire.
-  const etape: Etape | null = profil ? etapeDeLaCase(profil, caseActuelle) : null;
-  const restants: IdSeance[] = etape ? effortsRestants(etape, etat.effortsCase) : [];
-  const nParSemaine = profil ? casesParSemaine(profil) : 1;
+  // L'étape actuelle du plan : 1 ou 2 efforts, et ce qu'il en reste à faire.
+  const etape: Etape | null = profil ? etapeDuPlan(profil, etat.etapeActuelle) : null;
+  const restants: IdSeance[] = etape ? effortsRestants(etape, etat.effortsEtape) : [];
+  /** Séances par semaine : elles se partagent les 100 bornes de la semaine. */
+  const efforts = profil ? effortsParSemaine(profil) : 1;
   const modeDev = ENV === 'dev';
   /** Pourquoi on ne peut pas faire d'effort maintenant (`null` si on peut). Le mode dev l'ignore. */
-  const blocage = profil && !modeDev
-    ? calculerBlocage({ caseActuelle, casesParSemaine: nParSemaine, semaine: etat.suivi.semaine, effortsDuJour: etat.faitsAujourdhui.length })
-    : null;
+  const etatRythme = { effortsParSemaine: efforts, effortsSemaine: etat.suivi.seancesSemaine + etat.suivi.sauteesSemaine, effortsDuJour: etat.faitsAujourdhui.length };
+  const blocage = profil && !modeDev ? calculerBlocage(etatRythme) : null;
   const adapter = (id: IdSeance) => (feu ? adapterSeance(id, feu.niveau) ?? SEANCES[id] : SEANCES[id]);
-  // Les aléas : pause (rien à faire), reprise (séances à 70 %), feu rouge (récup ou repos, la case attend).
+  // Les aléas : pause (rien à faire), reprise (séances à 70 %), feu rouge (récup ou repos, la séance attend).
   const enPause = etat.suivi.pause > 0;
   const enReprise = etat.suivi.reprise > 0;
   const formatNormal: Format = enReprise ? 'reprise' : 'normal';
@@ -136,8 +139,8 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
   const objectifCourse = etat.objectifs.find((o) => o.id === 'course') ?? null;
   const bilan = profil && etat.bilanVu !== etat.suivi.semaine
     ? bilanSemaines({
-      casesPassees: etat.suivi.casesPassees, casesParSemaine: nParSemaine, seancesParSemaine: profil.seancesParSemaine,
-      casesAvantCourse: objectifCourse ? objectifCourse.caseCible - caseActuelle : null,
+      etapesPassees: etat.suivi.etapesPassees, etapesParSemaine: etapesParSemaine(profil), seancesParSemaine: profil.seancesParSemaine,
+      bornesAvantCourse: objectifCourse ? objectifCourse.borneCible - bornes : null,
       joursAvantCourse: profil.course ? joursAvantCourse(profil.course.date) : null,
     })
     : null;
@@ -169,19 +172,19 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
   };
 
   return {
-    etat, ratio, feu, seancePrevue, seanceDuJour, etape, restants, blocage, casesParSemaine: nParSemaine,
+    etat, ratio, feu, seancePrevue, seanceDuJour, etape, restants, blocage, effortsParSemaine: efforts,
     enPause, enReprise, feuRouge, bilan,
     rang: rangPour(etat.points),
-    /** On peut sauter la case actuelle (pas pour prendre de l'avance sur la semaine). */
-    peutSauter: !!profil && !enPause && (modeDev || peutSauter({ caseActuelle, casesParSemaine: nParSemaine, semaine: etat.suivi.semaine, effortsDuJour: 0 })),
-    /** Pas la forme, pas pu s'entraîner : on passe à la case suivante, sans points. */
-    sauterCase() {
-      if (!profil || enPause || (!modeDev && !peutSauter({ caseActuelle, casesParSemaine: nParSemaine, semaine: etat.suivi.semaine, effortsDuJour: 0 }))) return;
-      maj((e) => ({ ...e, caseActuelle: e.caseActuelle + 1, effortsCase: [], casesSautees: [...e.casesSautees, e.caseActuelle], repos: false }));
+    /** On peut sauter la séance prévue (tant que la semaine n'est pas bouclée). */
+    peutSauter: !!profil && !enPause && (modeDev || peutSauter(etatRythme)),
+    /** Pas la forme, pas pu s'entraîner : le plan passe à la suite, sans points. La route ne bouge pas : rien n'est perdu. */
+    sauterSeance() {
+      if (!profil || enPause || (!modeDev && !peutSauter(etatRythme))) return;
+      maj((e) => ({ ...e, etapeActuelle: e.etapeActuelle + 1, effortsEtape: [], repos: false, suivi: apresSaut(e.suivi, restants.length) }));
     },
-    /** Le prochain objectif devant soi (rond jaune de la carte). */
-    prochain: prochainObjectif(etat.objectifs, caseActuelle),
-    /** Mode dev : toutes les cases visibles, cases enchaînées sans attendre, données de démo. */
+    /** La prochaine ville-étape devant soi. */
+    prochain: prochainObjectif(etat.objectifs, bornes),
+    /** Mode dev : la route sans nuages, séances enchaînées sans attendre, données de démo. */
     modeDev,
     /** Vrai quand la séance du jour a été changée à cause du feu. */
     adaptee: !!(seancePrevue && seanceDuJour && seancePrevue.id !== seanceDuJour.id),
@@ -189,7 +192,7 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
 
     creerProfil(p: Profil) {
       const objectifs = p.course
-        ? [placerObjectif(libelleCourse(p.course), joursAvantCourse(p.course.date), 0, p.seancesParSemaine, 'course')]
+        ? [placerObjectif(libelleCourse(p.course), joursAvantCourse(p.course.date), 0, 'course')]
         : [];
       maj((e) => ({ ...e, profil: p, objectifs, suivi: nouveauSuivi(), jour: dateLocale(new Date()) }));
       envoyer((j) => api.majProfil(j, profilPourApi(p)));
@@ -209,14 +212,14 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
     },
     refaireCheckIn: () => maj((e) => ({ ...e, checkin: null })),
     /**
-     * Lance un effort de la case (par défaut le premier qui reste ; dans une case double, on choisit l'ordre).
+     * Lance un effort de l'étape (par défaut le premier qui reste ; un jour double, on choisit l'ordre).
      * Pas de séance sans check-in : c'est lui qui adapte la séance au feu du jour.
      */
     demarrerSeance(id: IdSeance = restants[0], courte = false) {
       if (!feu || blocage || enPause || feuRouge || !id || !restants.includes(id)) return;
       maj((e) => ({ ...e, repos: false, seanceEnCours: adapter(id).id, effortEnCours: id, format: courte ? 'courte' : formatNormal, recupEnCours: false }));
     },
-    /** Fatigué ou feu rouge : une récup de 20 min. Elle valide la journée, la case attend. */
+    /** Fatigué ou feu rouge : une récup de 20 min. Elle valide la journée, la séance prévue attend. */
     faireRecup: () => maj((e) => ({ ...e, seanceEnCours: RECUP, effortEnCours: null, format: 'normal', recupEnCours: true })),
     /** « Pas envie » : on le note, sans reproche. */
     pasEnvie: () => maj((e) => ({ ...e, repos: true })),
@@ -232,14 +235,14 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
       envoyer((j) => api.majProfil(j, profilPourApi(p)));
     },
     ignorerBilan: () => maj((e) => ({ ...e, bilanVu: e.suivi.semaine })),
-    /** Dev : lance tout de suite l'effort suivant de la case, sans check-in ni limite du jour ou de la semaine. */
-    demarrerCaseDev(id: IdSeance = restants[0]) {
+    /** Dev : lance tout de suite l'effort suivant du plan, sans check-in ni limite du jour ou de la semaine. */
+    demarrerDev(id: IdSeance = restants[0]) {
       if (!profil || !modeDev || !id) return;
       maj((e) => ({ ...e, repos: false, seanceEnCours: adapter(id).id, effortEnCours: id, format: formatNormal, recupEnCours: false }));
     },
     /**
      * Dev : 8 semaines de fausses données pour voir l'écran Progrès rempli.
-     * Rien n'est enregistré : la vraie progression (carte, points) n'est pas touchée.
+     * Rien n'est enregistré : la vraie progression (route, points) n'est pas touchée.
      */
     progresDemo() {
       if (!profil || !modeDev) return null;
@@ -249,13 +252,13 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
         nom: SEANCES[d.id].nom, dureeMin: d.dureeMin, difficulte: d.difficulte, points: d.points,
         detail: SEANCES[d.id].km ? `${String(SEANCES[d.id].km).replace('.', ',')} km` : '',
       }));
-      return { suivi, historique, records: { squat: 112, couche: 84 }, points: seances.reduce((a, d) => a + d.points, 0), caseActuelle: seances.length };
+      return { suivi, historique, records: { squat: 112, couche: 84 }, points: seances.reduce((a, d) => a + d.points, 0), bornes: seances.reduce((b) => avancer(b, efforts), 0) };
     },
     /** Ferme l'écran de séance (après l'enregistrement, ou pour quitter sans enregistrer). */
     abandonnerSeance: () => maj((e) => ({ ...e, seanceEnCours: null, effortEnCours: null, format: 'normal', recupEnCours: false })),
     basculerRepos: () => maj((e) => ({ ...e, repos: !e.repos })),
-    /** Enregistre un effort. La case n'est finie (et on avance) que quand tous ses efforts sont faits. */
-    terminerSeance(seance: Seance, fin: FinDeSeance): { points: number; record: string | null; caseFinie: boolean; reste: Seance | null; recup: boolean; nouveauRang: string | null } {
+    /** Enregistre un effort : on avance sur la route. Le plan passe à l'étape suivante quand tous ses efforts sont faits. */
+    terminerSeance(seance: Seance, fin: FinDeSeance): { points: number; record: string | null; bornes: number; reste: Seance | null; recup: boolean; nouveauRang: string | null } {
       const points = pointsEffort(fin.dureeMin, fin.difficulte);
       let record: string | null = null;
       const records = { ...etat.records };
@@ -270,22 +273,25 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
       const detail = seance.type === 'course' ? detailCourse(fin.km, fin.denivele) : '';
       const nouveauRang = rangMonte(etat.points, etat.points + points);
       const entree = { jour: jourAffiche(new Date()), nom: seance.nom, dureeMin: fin.dureeMin, difficulte: fin.difficulte, points, detail };
-      // Une récup compte dans l'effort et valide la journée, mais ne fait pas avancer la carte.
+      // Une récup valide la journée et fait avancer comme une séance (une seule par jour), mais la séance prévue attend.
       if (etat.recupEnCours) {
-        maj((e) => ({ ...e, recupEnCours: false, recupDuJour: true, points: e.points + points, suivi: apresSeance(e.suivi, points), historique: [entree, ...e.historique] }));
+        const arrivee = etat.recupDuJour ? bornes : avancer(bornes, efforts);
+        maj((e) => ({ ...e, bornes: arrivee, recupEnCours: false, recupDuJour: true, points: e.points + points, suivi: apresSeance(e.suivi, points), historique: [entree, ...e.historique] }));
         envoyer((j) => api.envoyerSeance(j, { jour: dateLocale(new Date()), seance_prevue: null, seance_faite: seance.id, type: seance.type, duree_min: fin.dureeMin, difficulte: fin.difficulte, km: fin.km ?? null, denivele_m: null, series: [] }));
-        return { points, record: null, caseFinie: false, reste: null, recup: true, nouveauRang };
+        return { points, record: null, bornes: arrivee, reste: null, recup: true, nouveauRang };
       }
       const prevu = etat.effortEnCours ?? restants[0] ?? seance.id;
-      const effortsCase = [...etat.effortsCase, prevu];
-      const reste = etape ? effortsRestants(etape, effortsCase) : [];
-      const caseFinie = reste.length === 0;
+      const effortsEtape = [...etat.effortsEtape, prevu];
+      const arrivee = avancer(bornes, efforts);
+      const reste = etape ? effortsRestants(etape, effortsEtape) : [];
+      const etapeFinie = reste.length === 0;
       maj((e) => ({
         ...e, records, repos: false, effortEnCours: null, format: 'normal', points: e.points + points,
         faitsAujourdhui: [...e.faitsAujourdhui, { id: seance.id, points }],
-        effortsCase: caseFinie ? [] : effortsCase,
-        caseActuelle: caseFinie ? e.caseActuelle + 1 : e.caseActuelle,
-        suivi: caseFinie ? apresCase(apresSeance(e.suivi, points)) : apresSeance(e.suivi, points),
+        bornes: arrivee,
+        effortsEtape: etapeFinie ? [] : effortsEtape,
+        etapeActuelle: etapeFinie ? e.etapeActuelle + 1 : e.etapeActuelle,
+        suivi: etapeFinie ? apresEtape(apresSeance(e.suivi, points)) : apresSeance(e.suivi, points),
         historique: [entree, ...e.historique],
       }));
       envoyer((j) => api.envoyerSeance(j, {
@@ -293,13 +299,13 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
         difficulte: fin.difficulte, km: fin.km ?? null, denivele_m: fin.denivele ?? null,
         series: (fin.series ?? []).map((s) => ({ exercice: s.exercice, reps: s.reps, charge_kg: s.chargeKg })),
       }));
-      return { points, record, caseFinie, reste: reste[0] ? SEANCES[reste[0]] : null, recup: false, nouveauRang };
+      return { points, record, bornes: arrivee, reste: reste[0] ? SEANCES[reste[0]] : null, recup: false, nouveauRang };
     },
-    /** Dev : simule le lendemain pour pouvoir enchaîner les cases (sinon le jour avance tout seul, voir AppProvider). */
+    /** Dev : simule le lendemain pour pouvoir enchaîner (sinon le jour avance tout seul, voir AppProvider). */
     jourSuivant: () => maj((e) => passerJours(e, 1)),
     ajouterObjectif(libelle: string, type: string, jours: number) {
       if (!profil) return;
-      const objectif = { ...placerObjectif(libelle, jours, caseActuelle, profil.seancesParSemaine), type };
+      const objectif = { ...placerObjectif(libelle, jours, bornes), type };
       maj((e) => ({ ...e, objectifs: [...e.objectifs, objectif] }));
       envoyer((j) => creerObjectif(j, objectif));
     },
@@ -371,7 +377,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => abonnement.remove();
   }, [etat.seanceEnCours, etat.jour]);
 
-  // La position sur la carte est enregistrée dès qu'elle change, quelle que soit l'action qui l'a changée.
+  // La position sur la route est enregistrée dès qu'elle change, quelle que soit l'action qui l'a changée.
   const { jeton } = etat;
   const carte = jeton && etat.profil ? JSON.stringify(cartePourApi(etat)) : null;
   useEffect(() => {

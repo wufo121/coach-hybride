@@ -1,8 +1,7 @@
 // L'avatar : ce qu'on peut choisir, et ce qu'on gagne en avançant sur le parcours.
 // Les noms seulement. Les couleurs sont dans constants/couleurs.ts, le dessin dans components/ui/avatar/dessin.ts.
 
-import { semaineDeLaCase } from './rythme';
-import { etatRavito, ravitosAllumes } from './sentier';
+import { ravitosAtteints } from './voyage';
 
 const COULEURS = { bleu: 'Bleu', nuit: 'Nuit', corail: 'Corail', citron: 'Citron', menthe: 'Menthe', lilas: 'Lilas', rose: 'Rose', blanc: 'Blanc', noir: 'Noir', sable: 'Sable' } as const;
 
@@ -41,7 +40,7 @@ export const AVATAR_DEPART: Avatar = {
   chaussures: 'running', chaussures_couleur: 'corail', accessoire: 'montre',
 };
 
-/** Les pièces à gagner, dans l'ordre : chacune demande un nombre de ravitos allumés. Tout le reste est libre dès le départ. */
+/** Les pièces à gagner, dans l'ordre : chacune demande un nombre de ravitos atteints. Tout le reste est libre dès le départ. */
 export const RECOMPENSES: readonly { ravitos: number; partie: Partie; choix: string; nom: string }[] = [
   { ravitos: 1, partie: 'lunettes', choix: 'soleil', nom: 'Lunettes de soleil' },
   { ravitos: 2, partie: 'haut', choix: 'maillot', nom: 'Maillot de course' },
@@ -58,13 +57,13 @@ export const RECOMPENSES: readonly { ravitos: number; partie: Partie; choix: str
 export type Recompense = (typeof RECOMPENSES)[number];
 export const nomDuChoix = (partie: Partie, choix: string) => (CATALOGUE[partie] as Record<string, string>)[choix] ?? '';
 
-/** Combien de ravitos allumés il faut pour porter ce choix. 0 : libre dès le départ. */
+/** Combien de ravitos atteints il faut pour porter ce choix. 0 : libre dès le départ. */
 export const ravitosPour = (partie: Partie, choix: string) => RECOMPENSES.find((r) => r.partie === partie && r.choix === choix)?.ravitos ?? 0;
 
 /** La prochaine pièce à gagner, ou `null` quand tout est gagné. */
 export const prochaineRecompense = (ravitos: number): Recompense | null => RECOMPENSES.find((r) => r.ravitos > ravitos) ?? null;
 
-/** Les pièces gagnées en passant de `avant` à `apres` ravitos allumés. */
+/** Les pièces gagnées en passant de `avant` à `apres` ravitos atteints. */
 export const recompensesGagnees = (avant: number, apres: number) => RECOMPENSES.filter((r) => r.ravitos > avant && r.ravitos <= apres);
 
 /** Relit un avatar enregistré. Une partie absente ou inconnue (ancienne version de l'app) reprend celle de départ. */
@@ -86,15 +85,6 @@ export function avatarAuHasard(ravitos: number, hasard: () => number = Math.rand
   return Object.fromEntries(parties) as Avatar;
 }
 
-/**
- * Ce qu'on gagne au ravito d'une semaine à venir, si toutes les cases d'ici là sont faites.
- * `null` : rien à ce ravito, il est déjà passé, ou une case de la semaine en cours a été sautée.
- */
-export function recompenseDuRavito(semaine: number, casesParSemaine: number, caseActuelle: number, casesSautees: number[]): Recompense | null {
-  if (etatRavito(semaine, casesParSemaine, caseActuelle, casesSautees) !== 'avenir') return null;
-  const enCours = semaineDeLaCase(caseActuelle, casesParSemaine);
-  const perdue = casesSautees.some((c) => semaineDeLaCase(c, casesParSemaine) === enCours);
-  if (perdue && semaine === enCours) return null;
-  const rang = ravitosAllumes(casesParSemaine, caseActuelle, casesSautees) + (semaine - enCours) + (perdue ? 0 : 1);
-  return RECOMPENSES.find((r) => r.ravitos === rang) ?? null;
-}
+/** Ce qu'on gagne au ravito numéro `ravito` (1 : le premier) quand on y arrivera. `null` : rien, ou déjà passé. */
+export const recompenseDuRavito = (ravito: number, bornes: number): Recompense | null =>
+  (ravito > ravitosAtteints(bornes) ? RECOMPENSES.find((r) => r.ravitos === ravito) : undefined) ?? null;

@@ -1,50 +1,51 @@
-// Ce qui est posé sur la route : les cases, le ravito, l'arche, le panneau, le cadeau et les nuages.
+// Ce qui est posé sur la route : le ravito, la ville-étape, les bornes, le fanion, le panneau, le cadeau et les nuages.
 // Les cadres (largeur × hauteur, en centièmes d'unité) sont repris dans src/features/carte.
 const O = require('./objets.cjs');
 const { oeuf, rond, rect, forme, trait, groupe, en, ombre, texte, decoupe, enregistrer } = require('./crayon.cjs');
 const { BLANC, NUIT, CORAIL, CORAIL2, JAUNE, JAUNE2, BLEU, BLEU2 } = O;
 
-/** Un gros bouton couché sur la route : une tranche épaisse, un dessus, un reflet. */
-function bouton({ r = 92, dessus, tranche, clair, anneau }) {
-  const k = 0.77, h = 30, cy = 97;
-  const plat = (y, rr, c, o) => oeuf(130, y, rr, rr * k, c, o);
-  return ombre(130, cy + h + 10, r + 8, (r + 8) * k, 0.2) + plat(cy + h, r, tranche) + rect(130 - r, cy, 2 * r, h, 0, tranche) + plat(cy, r, dessus)
-    + decoupe(plat(cy, r, BLANC), oeuf(130, cy + 9, r, r * k, clair ?? BLANC, { opacity: 0 }) + oeuf(130 - r * 0.1, cy - r * 0.62, r * 0.86, r * 0.3, BLANC, { opacity: 0.2 }))
-    + plat(cy, r - 9, 'none', { stroke: anneau, strokeWidth: 6, opacity: 0.55 });
-}
-const CASES = {
-  avenir: { dessus: BLANC, tranche: '#B9BFE2', anneau: '#D5DAF3' },
-  faite: { dessus: BLEU, tranche: '#1F2BB4', anneau: '#9AA8FF' },
-  sautee: { dessus: '#A9AECB', tranche: '#7E84A8', anneau: '#D3D7EA' },
-  encours: { r: 112, dessus: BLEU, tranche: '#1F2BB4', anneau: BLANC },
-  objectif: { r: 112, dessus: JAUNE, tranche: '#C58A00', anneau: '#FFF0B8' },
-};
-
-/** Le stand du ravito : 520 × 471, le sol à 397 du haut. `allume` : ouvert, en couleurs. `guirlande` : les lumières brillent. */
-function ravito(allume, guirlande = allume) {
-  const [toit, toit2, bois, bois2, nappe, poteau] = allume ? [CORAIL, BLANC, '#FFC98F', '#E5A061', BLEU, '#7A4630'] : ['#8E93B5', '#C6CADF', '#BFC3D8', '#9CA1BE', '#7E84A8', '#6A6F92'];
+/** Le stand du ravito : 520 × 471, le sol à 397 du haut. `guirlande` : on y est passé, les lumières brillent. */
+function ravito(guirlande) {
+  const [toit, toit2, bois, bois2, nappe, poteau] = [CORAIL, BLANC, '#FFC98F', '#E5A061', BLEU, '#7A4630'];
   const store = Array.from({ length: 8 }, (_, i) => forme(`M${36 + i * 56} 96L${20 + i * 60} 176v18q30 26 60 0v-18L${92 + i * 56} 96Z`, i % 2 ? toit2 : toit)).join('');
-  const boisson = (x, c) => rect(x, 262, 20, 28, 5, allume ? c : '#A9AECB') + rect(x, 262, 20, 8, 3, BLANC, { opacity: 0.6 });
+  const boisson = (x, c) => rect(x, 262, 20, 28, 5, c) + rect(x, 262, 20, 8, 3, BLANC, { opacity: 0.6 });
   return ombre(260, 402, 236, 30, 0.2) + rect(48, 150, 16, 250, 5, poteau) + rect(456, 150, 16, 250, 5, poteau)
     + (guirlande ? oeuf(260, 230, 190, 90, '#FFE48A', { opacity: 0.45 }) : '')
-    + rect(38, 286, 444, 26, 9, bois) + rect(38, 302, 444, 12, 6, bois2) + rect(52, 312, 416, 88, 6, nappe) + (allume ? rect(52, 312, 416, 88, 6, BLEU2, { opacity: 0.0 }) : '')
-    + forme('M52 312h416v18q-26 22 -52 0t-52 0t-52 0t-52 0t-52 0t-52 0t-52 0t-52 0Z', allume ? '#7E90FF' : '#A9AECB')
+    + rect(38, 286, 444, 26, 9, bois) + rect(38, 302, 444, 12, 6, bois2) + rect(52, 312, 416, 88, 6, nappe)
+    + forme('M52 312h416v18q-26 22 -52 0t-52 0t-52 0t-52 0t-52 0t-52 0t-52 0t-52 0Z', '#7E90FF')
     + [80, 108, 136].map((x, i) => boisson(x, ['#7FF0D0', '#FF86B4', '#7FF0D0'][i])).join('')
     // Bananes, gourde, pastèque
-    + (allume ? forme('M196 282Q214 262 206 246Q240 262 222 288Q206 296 196 282Z', JAUNE) + forme('M214 286Q236 264 230 248Q262 268 240 290Q224 298 214 286Z', JAUNE2) + forme('M286 290Q290 250 326 250Q362 250 366 290Z', '#2BB790') + forme('M295 290Q298 260 326 260Q354 260 357 290Z', CORAIL) + [312, 326, 340].map((x) => oeuf(x, 278, 2.6, 4, NUIT)).join('') : '')
-    + rect(396, 246, 26, 44, 8, allume ? '#A88BFF' : '#A9AECB') + rect(402, 236, 14, 12, 4, allume ? NUIT : '#7E84A8')
-    + store + rect(30, 84, 460, 18, 8, allume ? CORAIL2 : '#6A6F92')
-    + rect(136, 18, 248, 74, 16, allume ? JAUNE2 : '#6A6F92') + rect(136, 12, 248, 70, 16, allume ? JAUNE : '#9CA1BE') + texte('RAVITO', 260, 68, 66, allume ? NUIT : '#E4E6F2')
-    + trait('M56 200Q160 246 260 206T464 200', allume ? '#7A4630' : '#6A6F92', 4) + [[92, 214], [146, 224], [200, 220], [254, 209], [308, 200], [362, 200], [416, 205]].map(([x, y], i) => (guirlande ? rond(x, y + 8, 18, '#FFE48A', { opacity: 0.6 }) : '') + rond(x, y + 8, 9, guirlande ? [JAUNE, '#FF86B4', '#7FF0D0'][i % 3] : '#C6CADF')).join('');
+    + forme('M196 282Q214 262 206 246Q240 262 222 288Q206 296 196 282Z', JAUNE) + forme('M214 286Q236 264 230 248Q262 268 240 290Q224 298 214 286Z', JAUNE2) + forme('M286 290Q290 250 326 250Q362 250 366 290Z', '#2BB790') + forme('M295 290Q298 260 326 260Q354 260 357 290Z', CORAIL) + [312, 326, 340].map((x) => oeuf(x, 278, 2.6, 4, NUIT)).join('')
+    + rect(396, 246, 26, 44, 8, '#A88BFF') + rect(402, 236, 14, 12, 4, NUIT)
+    + store + rect(30, 84, 460, 18, 8, CORAIL2)
+    + rect(136, 18, 248, 74, 16, JAUNE2) + rect(136, 12, 248, 70, 16, JAUNE) + texte('RAVITO', 260, 68, 66, NUIT)
+    + trait('M56 200Q160 246 260 206T464 200', '#7A4630', 4) + [[92, 214], [146, 224], [200, 220], [254, 209], [308, 200], [362, 200], [416, 205]].map(([x, y], i) => (guirlande ? rond(x, y + 8, 18, '#FFE48A', { opacity: 0.6 }) : '') + rond(x, y + 8, 9, guirlande ? [JAUNE, '#FF86B4', '#7FF0D0'][i % 3] : '#C6CADF')).join('');
 }
 
-/** L'arche gonflable de l'arrivée : 600 × 505, le sol à 425 du haut. */
-function arche() {
-  const jambe = (x) => ombre(x, 430, 62, 16, 0.22) + rect(x - 44, 90, 88, 344, 34, CORAIL) + rect(x + 14, 100, 30, 330, 15, CORAIL2) + [150, 230, 310].map((y) => rect(x - 44, y, 88, 38, 0, BLANC) + rect(x + 14, y, 30, 38, 0, '#D5DAF3')).join('') + rect(x - 54, 402, 108, 36, 14, NUIT);
-  const damier = Array.from({ length: 2 }, (_, j) => Array.from({ length: 24 }, (_, i) => ((i + j) % 2 ? '' : rect(60 + i * 20, 128 + j * 20, 20, 20, 0, NUIT))).join('')).join('');
-  return jambe(74) + jambe(526) + rect(22, 20, 556, 152, 44, CORAIL) + rect(22, 110, 556, 62, 30, CORAIL2) + rect(50, 36, 500, 134, 14, BLANC) + texte('ARRIVÉE', 300, 119, 104, NUIT) + rect(60, 128, 480, 40, 0, BLANC) + damier
-    + trait('M60 44Q90 30 130 30', BLANC, 9, { opacity: 0.5 }) + [[80, 8], [300, 2], [520, 8]].map(([x, y]) => rond(x, y + 12, 12, JAUNE)).join('');
+/**
+ * La ville-étape d'un objectif : 1080 × 760, le sol à 640 du haut. La route passe sous la porte.
+ * Le nom de l'objectif est écrit par l'app sur la banderole blanche (500 × 104, à 262 du haut). `atteinte` : la ville est en fête.
+ */
+function ville(atteinte) {
+  const maisons = [
+    en(178, 520, 0.92, O.immeuble(170, 420, '#8FB8FF', '#6E9BF0', { toit: 'jardin' })), en(832, 516, 0.92, O.immeuble(180, 470, '#C7A6FF', '#A985EE')),
+    en(72, 590, 0.95, O.immeuble(170, 290, '#FF9FC0', '#EC7DA3', { toit: 'pente' })), en(930, 590, 0.95, O.immeuble(170, 300, '#7FD9C4', '#58BFA8', { toit: 'pente' })),
+    en(214, 618, 0.8, O.immeuble(150, 210, '#FFD56B', '#EDB73D', { store: CORAIL })), en(796, 618, 0.8, O.immeuble(150, 220, '#FF9C7D', '#EB7D5C', { store: BLEU })),
+  ].join('');
+  const tour = (x) => ombre(x, 646, 70, 16, 0.22) + rect(x - 48, 196, 96, 452, 14, JAUNE) + rect(x + 16, 196, 32, 452, 10, JAUNE2) + rect(x - 60, 176, 120, 34, 10, JAUNE2) + rect(x - 60, 168, 120, 32, 10, '#FFDE75')
+    + forme(`M${x - 56} 170L${x} 92L${x + 56} 170Z`, BLEU) + forme(`M${x + 14} 111L${x + 56} 170H${x + 18}Z`, BLEU2) + trait(`M${x} 94V40`, NUIT, 7) + forme(`M${x + 3} 40L${x + 58} 56L${x + 3} 74Z`, atteinte ? CORAIL : '#C6CADF')
+    + [410, 500].map((y) => rect(x - 24, y, 32, 46, 16, atteinte ? '#FFF3C4' : '#8A6A12')).join('') + rect(x - 58, 622, 116, 30, 10, NUIT);
+  const guirlande = (y) => trait(`M284 ${y}Q500 ${y + 74} 716 ${y}`, NUIT, 4) + Array.from({ length: 9 }, (_, i) => { const t = (i + 0.5) / 9, x = 284 + 432 * t, yy = y + 148 * t * (1 - t); return forme(`M${x - 18} ${yy}H${x + 18}L${x} ${yy + 38}Z`, [CORAIL, BLEU, '#7FF0D0', '#FF86B4'][i % 4]); }).join('');
+  return groupe(maisons + tour(262) + tour(738)
+    + rect(232, 246, 536, 136, 24, JAUNE2) + rect(232, 238, 536, 134, 24, JAUNE) + rect(250, 254, 500, 104, 14, BLANC)
+    + (atteinte ? guirlande(388) + [[330, 214], [500, 200], [670, 214]].map(([x, y], i) => rond(x, y, i === 1 ? 30 : 20, '#FFE48A', { opacity: 0.6 }) + rond(x, y, i === 1 ? 18 : 12, [CORAIL, BLANC, BLEU][i])).join('') : ''), 'translate(40 0)');
 }
+
+/** La borne au bord de la route : 120 × 150, le sol à 138. Son numéro est écrit par l'app sur la pierre (de 66 à 126). */
+const borne = () => ombre(60, 138, 50, 10, 0.2) + forme('M14 138V62Q14 12 60 12Q106 12 106 62V138Z', '#D5DAF3') + forme('M14 138V62Q14 12 60 12Q96 12 96 62V138Z', BLANC) + decoupe(forme('M14 138V62Q14 12 60 12Q106 12 106 62V138Z', BLANC), rect(0, 0, 120, 58, 0, BLEU) + rect(96, 0, 24, 58, 0, BLEU2));
+
+/** Le fanion planté là où mène la prochaine séance : 150 × 220, le pied en (30, 206). Les signes des efforts sont posés par l'app. */
+const fanion = () => ombre(30, 206, 26, 8, 0.24) + rect(24, 12, 12, 196, 6, NUIT) + forme('M36 20H138Q146 20 142 28L126 58L142 88Q146 96 138 96H36Z', '#D5DAF3') + forme('M36 20H138Q146 20 142 28L126 58L132 70Q90 84 36 74Z', BLANC) + rond(30, 12, 10, JAUNE);
 
 /** Le panneau d'entrée d'un décor : 330 × 300. Le nom est écrit par l'app sur la planche (de 22 à 122 depuis le haut). */
 const panneau = () => ombre(165, 284, 120, 14, 0.2) + rect(66, 90, 20, 196, 6, '#7A4630') + rect(244, 90, 20, 196, 6, '#7A4630') + rect(12, 26, 306, 108, 22, '#1F2BB4') + rect(12, 16, 306, 108, 22, BLEU) + rect(22, 26, 286, 88, 14, 'none', { stroke: BLANC, strokeWidth: 5 }) + [[76, 292, 18], [254, 292, 16]].map(([x, y, r]) => en(x, y - 4, r / 24, O.caillou())).join('');
@@ -63,9 +64,9 @@ function nuages() {
 
 async function dessinerParcours() {
   await Promise.all([
-    ...Object.entries(CASES).map(([nom, c]) => enregistrer(`case-${nom}`, 260, 220.6, 420, bouton(c))),
-    enregistrer('ravito-allume', 520, 471.25, 900, ravito(true)), enregistrer('ravito-avenir', 520, 471.25, 900, ravito(true, false)), enregistrer('ravito-eteint', 520, 471.25, 900, ravito(false)),
-    enregistrer('arche', 600, 505, 1000, arche()), enregistrer('panneau', 330, 300, 660, panneau()), enregistrer('cadeau', 200, 190, 400, cadeau()),
+    enregistrer('ravito-allume', 520, 471.25, 900, ravito(true)), enregistrer('ravito-avenir', 520, 471.25, 900, ravito(false)),
+    enregistrer('ville-avenir', 1080, 760, 1400, ville(false)), enregistrer('ville-atteinte', 1080, 760, 1400, ville(true)),
+    enregistrer('borne', 120, 150, 240, borne()), enregistrer('fanion', 150, 220, 300, fanion()), enregistrer('panneau', 330, 300, 660, panneau()), enregistrer('cadeau', 200, 190, 400, cadeau()),
     enregistrer('nuage', 300, 170, 480, nuage()), enregistrer('nuages', 1040, 481, 1170, nuages()),
   ]);
 }

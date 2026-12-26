@@ -9,14 +9,10 @@ export const MONDES = [
   [require('@/assets/images/rendus/monde-5-a.webp'), require('@/assets/images/rendus/monde-5-b.webp')],
 ];
 
-export const CASES = {
-  avenir: require('@/assets/images/rendus/case-avenir.webp'), faite: require('@/assets/images/rendus/case-faite.webp'), sautee: require('@/assets/images/rendus/case-sautee.webp'),
-  encours: require('@/assets/images/rendus/case-encours.webp'), objectif: require('@/assets/images/rendus/case-objectif.webp'),
-};
-
 export const PARCOURS = {
-  ravitoAllume: require('@/assets/images/rendus/ravito-allume.webp'), ravitoEteint: require('@/assets/images/rendus/ravito-eteint.webp'), ravitoAvenir: require('@/assets/images/rendus/ravito-avenir.webp'),
-  arche: require('@/assets/images/rendus/arche.webp'), nuages: require('@/assets/images/rendus/nuages.webp'), nuage: require('@/assets/images/rendus/nuage.webp'),
+  ravitoAllume: require('@/assets/images/rendus/ravito-allume.webp'), ravitoAvenir: require('@/assets/images/rendus/ravito-avenir.webp'),
+  villeAvenir: require('@/assets/images/rendus/ville-avenir.webp'), villeAtteinte: require('@/assets/images/rendus/ville-atteinte.webp'),
+  borne: require('@/assets/images/rendus/borne.webp'), fanion: require('@/assets/images/rendus/fanion.webp'), nuages: require('@/assets/images/rendus/nuages.webp'), nuage: require('@/assets/images/rendus/nuage.webp'),
   panneau: require('@/assets/images/rendus/panneau.webp'), cadeau: require('@/assets/images/rendus/cadeau.webp'),
 };
 

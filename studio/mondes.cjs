@@ -1,4 +1,4 @@
-// Les six décors du voyage, en deux versions chacun pour ne pas se répéter. Un décor = 4 cases = 10 × 11,6 unités.
+// Les six décors du voyage, en deux versions chacun pour ne pas se répéter. Une image = 100 bornes de route = 10 × 11,6 unités.
 // Le sol monte jusqu'à un bord en vague qui recouvre le décor suivant : c'est ce qui donne le relief.
 const O = require('./objets.cjs');
 const { oeuf, rond, rect, forme, trait, groupe, en, decoupe, hasard, enregistrer } = require('./crayon.cjs');

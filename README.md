@@ -37,7 +37,7 @@ Pour ouvrir l'app **dans le navigateur de ton PC** plutôt que sur le téléphon
 Pour une **vraie vue mobile** sur le PC : une fois le front lancé avec `--web`, ouvre un troisième terminal et tape `npm run mobile`. Chrome s'ouvre dans une fenêtre de la taille d'un iPhone (390 × 844), sans barre d'adresse, avec le tactile simulé. Ta fenêtre Chrome habituelle n'est pas touchée.
 
 Ce que le mode dev ajoute dans l'app :
-- **Parcours** : toutes les cases sont visibles, sans nuages. Touche la case bleue pour faire l'effort suivant tout de suite, sans check-in ni limite par jour ou par semaine.
+- **Parcours** : toute la route est visible, sans nuages. Touche le fanion blanc ou ton avatar pour faire l'effort suivant tout de suite, sans check-in ni limite par jour ou par semaine.
 - **Moi > Progrès et records** : bouton « Dev : remplir 4 semaines de données » pour voir le graphique, le rythme, les records et l'historique remplis.
 
 Outils de test, sur http://localhost:8000/docs, section « Dev » :
@@ -68,25 +68,27 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 | Base | SQLite, `backend/coach-dev.db` | PostgreSQL sur Neon |
 | Routes `/dev` | Oui | Non |
 | Badge DEV | Oui | Non |
-| Carte entière, cases enchaînées, données de démo | Oui | Non (2 efforts par jour, 1 semaine d'avance au plus) |
+| Route sans nuages, séances enchaînées, données de démo | Oui | Non (2 efforts par jour, les séances de la semaine au plus) |
 
-## Le plan et le parcours
+## Le plan et le grand voyage
 
-- **Avancer** : un entraînement terminé fait avancer ton avatar d'une case. Les cases d'une semaine mènent à un ravito, qui s'allume si aucune case n'a été sautée.
-- **Décors** : ils suivent le plan, du parc au départ jusqu'au stade de nuit à l'approche de la course (la ville, la plage, la forêt et la neige entre les deux). Le décor suivant reste caché dans les nuages : l'app dit seulement dans combien de cases on le découvre. L'arche d'arrivée, c'est le jour de la course. Règles : `src/core/sentier.ts`.
-- **Avatar** : tout est libre dès le départ, sauf 10 pièces qui se gagnent avec les ravitos allumés. Règles : `src/core/avatar.ts`.
-- **Une case = une étape du plan, pas un jour.** Chaque semaine du plan a autant de cases que de jours d'entraînement choisis ; tu les fais quand tu veux.
-- **Course + renfo** selon le profil (objectif course, objectifs en parallèle, matériel). Quand il y a plus d'efforts que de jours, un renfo rejoint une course facile : la case devient **double** (2 pastilles sur la carte, la case est finie quand les 2 sont faites).
-- **Garde-fous** : 2 efforts par jour au plus, et pas plus d'une semaine d'avance (les cases de la semaine suivante s'ouvrent lundi). En retard, tu continues à ton rythme.
+- **La route** est sans fin et se mesure en bornes. On ne repart jamais du début. Règles : `src/core/voyage.ts`.
+- **Avancer** : une semaine tenue vaut 100 bornes, quel que soit le nombre de séances choisi. Chaque séance en vaut une part égale (6 séances par semaine : environ 17 bornes chacune). Ni la durée ni la difficulté ne changent la distance, et la semaine est plafonnée : en faire plus ne fait pas avancer plus vite.
+- **Objectif** : c'est une ville-étape, à 100 bornes par semaine de délai. Une fois atteinte, elle reste sur la route et le prochain objectif part de là. Le lendemain de la course, sa ville est posée là où tu es, même s'il restait de la route. Le jeton jaune en haut à droite donne la distance (le toucher ouvre les objectifs).
+- **Ravitos** : un toutes les 100 bornes. **Décors** : un nouveau toutes les 200 (parc, ville, plage, forêt, neige, stade). Quand on retrouve un décor, la lumière a changé (couchant, nuit, aube). Le suivant reste caché dans les nuages.
+- **Avatar** : tout est libre dès le départ, sauf 10 pièces qui se gagnent aux ravitos. Règles : `src/core/avatar.ts`.
+- **Le plan** : chaque semaine a autant d'étapes que de jours d'entraînement choisis ; tu les fais quand tu veux.
+- **Course + renfo** selon le profil (objectif course, objectifs en parallèle, matériel). Quand il y a plus d'efforts que de jours, un renfo rejoint une course facile : c'est un jour **double**, et chacune des 2 séances fait avancer.
+- **Garde-fous** : 2 efforts par jour au plus, et pas plus que les séances prévues dans la semaine. Pas de rattrapage : la route repart lundi. Règles : `src/core/rythme.ts`.
 - **Quand on ne peut pas** (bouton « Je ne peux pas » sous la séance du jour) :
-  - Pas le temps : version courte (moins de la moitié du temps), la case avance.
-  - Fatigué : récup de 20 min, la journée est validée mais la case attend.
+  - Pas le temps : version courte (moins de la moitié du temps), elle fait avancer autant.
+  - Fatigué : récup de 20 min, elle fait avancer autant (une par jour) et la séance prévue attend.
   - Malade, blessé, en voyage : pause de 3, 7 ou 14 jours (plan et série gelés), puis une semaine de reprise à 70 %.
-  - Pas envie : aucune pression, la case attend.
-- **Feu rouge** : récup proposée (repos complet en cas de douleur), la case attend.
-- **Bilan de la semaine** : propose un jour de moins si on fait moins de la moitié des cases 2 semaines de suite, et prévient si la course est trop proche pour le rythme réel. Il propose, il n'impose jamais. Règles dans `src/core/aleas.ts`.
-- **Objectif** : le jeton jaune en haut à droite donne le nombre de cases jusqu'au prochain objectif (le toucher ouvre les objectifs).
-- **Sauter une case** (« Je ne peux pas » ou feu rouge) : on passe à la case suivante, sans points. La case devient grise (↷) sur la carte. Impossible pour prendre de l'avance sur la semaine.
+  - Pas envie : aucune pression, la route attend.
+- **Feu rouge** : récup proposée (repos complet en cas de douleur), la séance attend.
+- **Bilan de la semaine** : propose un jour de moins si on fait moins de la moitié du plan 2 semaines de suite, et prévient si la course est trop proche pour le rythme réel. Il propose, il n'impose jamais. Règles dans `src/core/aleas.ts`.
+- **Sauter une séance** (« Je ne peux pas » ou feu rouge) : le plan passe à la suivante, sans points et sans avancer. Rien de ce qui est gagné n'est perdu.
+- **Comptes d'avant** (progression en cases) : à l'ouverture, une semaine de cases devient 100 bornes et les objectifs suivent (`src/state/relecture.ts`).
 - **Rangs** : les points d'effort font changer la matière du disque : Gomme, Fonte, Acier, Bronze, Argent, Or (divisions I, II, III), puis Légende. Ils ne se perdent jamais. L'onglet Moi montre les 7 disques ; Progrès et records montre la comparaison avec tes semaines d'avant et les graphiques d'avancement. Règles : `src/core/rang.ts`.
 - **Montre Garmin** : « Vers ma montre » (sous la séance du jour, et dans la séance de course) montre la séance étape par étape et crée un vrai fichier d'entraînement `.FIT` (échauffement, fractions, récup, zones cardio ; séries et repos pour le renfo). On le copie dans `GARMIN/NewFiles` en branchant la montre en USB. L'envoi direct par Garmin Connect demande un accès développeur Garmin (à demander). Code : `src/core/montre.ts`.
 - Le plan est simulé par des règles (`planSemaine` dans `src/core/plan.ts`), en attendant le vrai calcul du plan. Le rythme est dans `src/core/rythme.ts`.
@@ -100,13 +102,13 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 | Séance adaptée au feu, « Je ne peux pas » | Fait |
 | Séance de force guidée (chaque série charge un disque sur la barre) : séries, charges, chrono de repos, exercices selon le matériel | Fait |
 | Séance de course : brief puis saisie de la durée, distance, dénivelé | Fait (montre : plus tard) |
-| Fin de séance : difficulté, points d'effort, record, une case de plus | Fait |
-| Parcours : 6 décors dessinés, ravitos de semaine, arche d'arrivée, décor suivant caché dans les nuages, avatar qui court d'une case à l'autre | Fait |
-| Objectifs en étoile sur la carte (course, poids, force) | Fait |
+| Fin de séance : difficulté, points d'effort, record, avance sur la route | Fait |
+| Parcours : route sans fin, 6 décors dessinés et 4 lumières, ravitos, bornes, villes-étapes, décor suivant caché dans les nuages, avatar qui court | Fait |
+| Objectifs en villes-étapes sur la route (course, poids, force) | Fait |
 | Repas : goûts, semaine de repas, autre plat, repas mangés, liste de courses | Fait |
-| Moi : disques des rangs, comparaison avec soi, graphiques d'avancement et de cases, effort, rythme, records, trophées, historique | Fait |
+| Moi : disques des rangs, comparaison avec soi, graphique de régularité, effort, rythme, records, trophées, historique | Fait |
 | Profil : réglages, matériel, compte, suppression des données | Fait |
-| Session mémorisée, et données relues à l'ouverture (profil, objectifs, check-in du jour, séances, case) | Fait |
+| Session mémorisée, et données relues à l'ouverture (profil, objectifs, check-in du jour, séances, position sur la route) | Fait |
 | Backend : comptes, profil, carte, objectifs, check-ins, séances, progression, export, suppression | Fait, 14 tests |
 | Avatar personnalisable (peau, visage, coiffure, tenue, accessoires), 10 pièces à gagner aux ravitos | Fait |
 

@@ -10,7 +10,7 @@ import { Embleme } from '@/components/ui/Embleme';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import { BottomTabInset } from '@/constants/theme';
-import { avancement, caseSommet, LEGENDE, PALIERS, PAYSAGES, paysagesDecouverts, pluriel, prochainObjectif, prochaineRecompense, prochainPaysage, rangPour, ravitosAllumes, rythme, seancesPourMonter } from '@/core';
+import { avancement, avantDecor, BORNES_PAR_SEMAINE, decorA, decrireDecor, LEGENDE, PALIERS, pluriel, prochainObjectif, prochaineRecompense, rangPour, ravitosAtteints, rythme, seancesPourAtteindre, seancesPourMonter, villesEtapes } from '@/core';
 import { Vignette } from '@/features/carte/Decouverte';
 import { FormulaireObjectif } from '@/features/objectifs/FormulaireObjectif';
 import { useProgres } from '@/features/progression/useProgres';
@@ -18,23 +18,24 @@ import { useApp } from '@/state/store';
 
 /** Onglet Moi : mon avatar et mon rang, mon voyage, mes chiffres, puis les détails et les réglages. */
 export function Moi() {
-  const { etat, casesParSemaine } = useApp();
+  const { etat, effortsParSemaine } = useApp();
   const p = useProgres();
   const { width } = useWindowDimensions();
   const { top } = useSafeAreaInsets();
   const [objectifs, setObjectifs] = useState(false);
   const rang = rangPour(p.points);
-  const objectif = prochainObjectif(etat.objectifs, p.caseActuelle);
-  const ravitos = ravitosAllumes(casesParSemaine, p.caseActuelle, p.casesSautees);
-  const sommet = caseSommet(etat.objectifs);
-  const decouverts = paysagesDecouverts(p.caseActuelle, casesParSemaine, sommet);
-  const surprise = prochainPaysage(p.caseActuelle, casesParSemaine, sommet);
+  const objectif = prochainObjectif(etat.objectifs, p.bornes);
+  const ravitos = ravitosAtteints(p.bornes);
+  const decor = decorA(p.bornes);
+  // Les derniers décors traversés, puis le prochain, encore caché.
+  const decors = Array.from({ length: 5 }, (_, i) => Math.max(0, decor - 3) + i);
+  const etapes = villesEtapes(etat.objectifs, p.bornes).filter((v) => v.atteinte).flatMap((v) => v.objectifs);
   const piece = prochaineRecompense(ravitos);
-  const vignette = Math.min(74, (width - 40 - 5 * 8) / 6);
+  const vignette = Math.min(74, (width - 40 - 4 * 8) / 5);
   const cote = Math.min(290, width * 0.52);
   const parSeance = p.historique.length ? p.historique.reduce((a, h) => a + h.points, 0) / p.historique.length : 250;
   const chiffres = [
-    [String(ravitos), ravitos > 1 ? 'ravitos allumés' : 'ravito allumé'],
+    [String(ravitos), ravitos > 1 ? 'ravitos atteints' : 'ravito atteint'],
     [String(p.suivi.serieJours), p.suivi.serieJours > 1 ? 'jours de suite' : 'jour de suite'],
   ];
   const liens: [string, () => void][] = [
@@ -75,15 +76,20 @@ export function Moi() {
         </View>
         <View style={s.feuille}>
           <View style={{ gap: 10 }}>
-            <View style={s.ligne}><Titre taille={26}>Ton voyage</Titre><Discret>{decouverts.length} décor{decouverts.length > 1 ? 's' : ''} sur {PAYSAGES.length}</Discret></View>
+            <View style={s.ligne}><Titre taille={26}>Ton voyage</Titre><Discret>borne {Math.round(p.bornes)}, {pluriel(decor + 1, 'décor')}</Discret></View>
             <View style={s.voyage}>
-              {PAYSAGES.map((nom, i) => (
-                <View key={nom} style={{ alignItems: 'center', gap: 4 }}>
-                  <Vignette paysage={i} taille={vignette} cachee={!decouverts.includes(i)} />
-                  <Text numberOfLines={1} style={s.nomDecor}>{decouverts.includes(i) ? nom : surprise?.paysage === i ? `${pluriel(surprise.dans, 'case')}` : ''}</Text>
+              {decors.map((d) => (
+                <View key={d} style={{ alignItems: 'center', gap: 4, width: vignette }}>
+                  <Vignette decor={d} taille={vignette} cachee={d > decor} />
+                  <Text style={s.nomDecor}>{d <= decor ? decrireDecor(d).nom : d === decor + 1 ? pluriel(seancesPourAtteindre(avantDecor(p.bornes), effortsParSemaine), 'séance') : ''}</Text>
                 </View>
               ))}
             </View>
+            {etapes.length ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {etapes.map((o) => <Text key={o.id} style={s.etape}>★ {o.libelle}</Text>)}
+              </View>
+            ) : null}
           </View>
           {piece ? (
             <Pressable accessibilityRole="button" onPress={() => router.push('/moi/avatar')} style={({ pressed }) => [s.piece, pressed && { opacity: 0.7 }]}>
@@ -91,14 +97,14 @@ export function Moi() {
               <View style={{ flex: 1 }}>
                 <Discret>Prochaine pièce à gagner</Discret>
                 <Titre taille={24}>{piece.nom}</Titre>
-                <Texte>Encore {pluriel(piece.ravitos - ravitos, 'ravito')} à allumer</Texte>
+                <Texte>Au ravito de la borne {piece.ravitos * BORNES_PAR_SEMAINE}</Texte>
               </View>
             </Pressable>
           ) : null}
           {objectif ? (
             <View style={{ gap: 8 }}>
-              <View style={s.ligne}><Texte style={{ fontFamily: P.gras, flex: 1 }}>{objectif.libelle}</Texte><Discret>case {p.caseActuelle + 1} sur {objectif.caseCible + 1}</Discret></View>
-              <Barre ratio={Math.max(0.03, avancement(objectif, p.caseActuelle))} couleur={C.objectif} hauteur={16} />
+              <View style={s.ligne}><Texte style={{ fontFamily: P.gras, flex: 1 }}>{objectif.libelle}</Texte><Discret>borne {Math.round(p.bornes)} sur {objectif.borneCible}</Discret></View>
+              <Barre ratio={Math.max(0.03, avancement(objectif, p.bornes))} couleur={C.objectif} hauteur={16} />
             </View>
           ) : null}
           <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -124,7 +130,8 @@ const s = StyleSheet.create({
   socle: { position: 'absolute', borderRadius: 200, transform: [{ scaleY: 0.26 }], backgroundColor: 'rgba(255, 255, 255, 0.16)' },
   modifier: { marginTop: -6, color: C.nuit, backgroundColor: C.blanc, overflow: 'hidden', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, fontFamily: P.gras, fontSize: 13.5 },
   voyage: { flexDirection: 'row', justifyContent: 'space-between' },
-  nomDecor: { color: C.discret, fontFamily: P.demi, fontSize: 12 },
+  nomDecor: { color: C.discret, fontFamily: P.demi, fontSize: 12, textAlign: 'center' },
+  etape: { backgroundColor: C.objectif, color: C.encre, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, fontFamily: P.gras, fontSize: 13.5, overflow: 'hidden' },
   piece: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.craie, borderRadius: 22, paddingRight: 16, paddingVertical: 8 },
   points: { color: '#C9CBF2', fontFamily: P.demi, fontSize: 15, lineHeight: 20 },
   rangee: { flexDirection: 'row', marginHorizontal: -8 },

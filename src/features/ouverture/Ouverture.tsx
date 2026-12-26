@@ -13,7 +13,7 @@ export function Ouverture() {
     return (
       <View accessibilityLabel="Chargement de tes données" style={{ flex: 1, backgroundColor: C.papier, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
         <ActivityIndicator color={C.nuit} size="large" />
-        <Discret>On retrouve ta case…</Discret>
+        <Discret>On retrouve ta place sur la route…</Discret>
       </View>
     );
   }

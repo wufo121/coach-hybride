@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { comparerSoi, DERNIERE_MARCHE, peutSauter, rangMonte, rangPour, seancesPourMonter, seuilMarche } from './index';
+import { comparerSoi, DERNIERE_MARCHE, rangMonte, rangPour, seancesPourMonter, seuilMarche } from './index';
 
 describe('rangs', () => {
   it('commence en Gomme I et monte par divisions', () => {
@@ -32,11 +32,4 @@ describe('comparaison avec soi', () => {
     expect(c[1]).toMatchObject({ valeur: '+25 %', hausse: true });
   });
   it('rien sans historique', () => expect(comparerSoi(500, [])).toEqual([]));
-});
-
-describe('sauter une case', () => {
-  it('possible dans la semaine, pas pour prendre de l’avance', () => {
-    expect(peutSauter({ caseActuelle: 3, casesParSemaine: 4, semaine: 0, effortsDuJour: 2 })).toBe(true);
-    expect(peutSauter({ caseActuelle: 4, casesParSemaine: 4, semaine: 0, effortsDuJour: 0 })).toBe(false);
-  });
 });

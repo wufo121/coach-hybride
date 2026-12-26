@@ -5,7 +5,7 @@ import { Bandeau, Bouton, Discret, Lien, Puce, Puces, Texte, Titre } from '@/com
 import { SymboleEffort } from '@/components/ui/SymboleEffort';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { adapterSeance, ajusterSeance, casesAvantRavito, caseSommet, PAYSAGES, paysageDeLaSemaine, DUREES_PAUSE, pluriel, RAISONS, SEANCES, semaineDeLaCase, type IdSeance, type Raison, type Seance } from '@/core';
+import { adapterSeance, ajusterSeance, avancer, avantRavito, DUREES_PAUSE, pluriel, RAISONS, SEANCES, seancesPourAtteindre, type IdSeance, type Raison, type Seance } from '@/core';
 import { CheckIn } from '@/features/checkin/CheckIn';
 import { EnvoyerMontre } from '@/features/montre/EnvoyerMontre';
 import { useApp } from '@/state/store';
@@ -25,14 +25,12 @@ export function Feuille() {
   if (vue === 'empeche' && app.seanceDuJour && !etat.repos) return <JeNePeuxPas fermer={() => setVue('seance')} />;
   if (vue === 'bilan' && app.bilan) return <Bilan fermer={() => setVue('seance')} />;
 
-  const semaine = semaineDeLaCase(etat.caseActuelle, app.casesParSemaine);
-  const monde = PAYSAGES[paysageDeLaSemaine(semaine, app.casesParSemaine, caseSommet(etat.objectifs))].toLowerCase();
-  const avant = casesAvantRavito(etat.caseActuelle, app.casesParSemaine);
-  // Entre deux semaines (la suivante ouvre lundi), l'avatar est au ravito.
-  const auRavito = !!app.blocage && avant === app.casesParSemaine && etat.caseActuelle > 0;
+  const seances = seancesPourAtteindre(avantRavito(etat.bornes), app.effortsParSemaine);
+  // Tout juste arrivé à un ravito : on le dit, plutôt que d'annoncer déjà le suivant.
+  const auRavito = etat.bornes > 0 && avantRavito(etat.bornes) === 100;
   return (
     <View style={{ gap: 14 }}>
-      <Bandeau gauche={`Semaine ${semaine + 1}, ${monde}`} droite={auRavito ? 'Au ravito' : avant === 1 ? 'Ravito juste après' : `Ravito dans ${pluriel(avant, 'case')}`} />
+      <Bandeau gauche={`Borne ${Math.round(etat.bornes)}`} droite={auRavito ? 'Au ravito' : seances === 1 ? 'Ravito juste après' : `Ravito dans ${pluriel(seances, 'séance')}`} />
       {app.seanceDuJour && !etat.repos ? <SeanceDuJour empeche={() => setVue('empeche')} /> : <PasDeSeance />}
       {app.bilan ? <Lien titre="Voir le bilan de la semaine" onPress={() => setVue('bilan')} /> : null}
       {app.modeDev ? <Lien titre="Démo : passer au jour suivant" onPress={app.jourSuivant} /> : null}
@@ -40,17 +38,18 @@ export function Feuille() {
   );
 }
 
-/** La séance prête à lancer, adaptée au feu. Dans une case double, on peut commencer par l'autre effort. */
+/** La séance prête à lancer, adaptée au feu. Un jour double, on peut commencer par l'autre effort. */
 function SeanceDuJour({ empeche }: { empeche: () => void }) {
   const app = useApp();
   const { etat, feu, restants } = app;
   const [montre, setMontre] = useState(false);
   const seance = app.seanceDuJour!;
-  const enCours = etat.effortsCase.length > 0;
+  const gain = Math.round(avancer(etat.bornes, app.effortsParSemaine)) - Math.round(etat.bornes);
+  const enCours = etat.effortsEtape.length > 0;
   const autre = restants[1] ? versionDuJour(app, restants[1]) : null;
   const pourquoi = app.adaptee && app.seancePrevue
     ? `${feu!.cle} : elle remplace « ${app.seancePrevue.nom} ». Tu récupères, tu progresses.`
-    : enCours ? 'Encore un effort et la case est finie. Maintenant ou plus tard, c\'est toi qui vois.'
+    : enCours ? 'La deuxième séance du jour. Maintenant ou plus tard, c\'est toi qui vois.'
     : feu!.niveau === 'vert' ? null // le jeton du haut le dit déjà
     : `${feu!.cle} : la séance prévue est déjà légère, on la garde.`;
 
@@ -58,7 +57,10 @@ function SeanceDuJour({ empeche }: { empeche: () => void }) {
     <>
       <View style={{ gap: 5 }}>
         <View style={s.titre}>
-          <Text accessibilityLabel={`Case ${etat.caseActuelle + 1}`} style={s.dossard}>{etat.caseActuelle + 1}</Text>
+          <View accessible accessibilityLabel={`Cette séance vaut ${pluriel(gain, 'borne')}`} style={{ alignItems: 'center' }}>
+            <Text style={s.gain}>+{gain}</Text>
+            <Discret>bornes</Discret>
+          </View>
           <View style={{ flex: 1, gap: 3 }}>
             <Titre taille={27}>{seance.nom}</Titre>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
@@ -101,12 +103,12 @@ function PasDeSeance() {
   const fait = etat.faitsAujourdhui.length > 0;
   const recupFaite = etat.recupDuJour;
   const [titre, texte] = blocage
-    ? fait ? ['Belle journée', blocage] : ['Bien arrivé au ravito', blocage]
-    : recupFaite ? ['Récup faite', 'Ta journée est validée. Ta case t\'attend, reviens en forme.']
+    ? fait ? ['Belle journée', blocage] : ['Semaine bouclée', blocage]
+    : recupFaite ? ['Récup faite', 'Ta journée est validée et tu as avancé. La séance prévue t\'attend, reviens en forme.']
     : feuRouge ? etat.repos && feuRouge.recup
-      ? ['Repos complet', 'C\'est noté. Ta case t\'attend, et la récup reste possible si tu changes d\'avis.']
+      ? ['Repos complet', 'C\'est noté. La route t\'attend, et la récup reste possible si tu changes d\'avis.']
       : ['On ne force pas', feuRouge.texte]
-    : ['Pause aujourd\'hui', 'Pas envie, c\'est noté, aucune pression. Ta case t\'attend.'];
+    : ['Pause aujourd\'hui', 'Pas envie, c\'est noté, aucune pression. La route t\'attend.'];
   const choixRouge = !!feuRouge && !fait && !recupFaite && !blocage;
 
   return (
@@ -118,7 +120,7 @@ function PasDeSeance() {
       {choixRouge && feuRouge?.recup ? <Bouton titre="Faire la récup, 20 min" onPress={app.faireRecup} /> : null}
       {choixRouge && !etat.repos ? <Bouton titre="Repos complet" variante="contour" onPress={app.pasEnvie} /> : null}
       {etat.repos && app.seanceDuJour ? <Bouton titre="Finalement, je m'entraîne" onPress={app.basculerRepos} /> : null}
-      {choixRouge && app.peutSauter ? <Lien titre="Sauter cette case, sans points" onPress={app.sauterCase} /> : null}
+      {choixRouge && app.peutSauter ? <Lien titre="Sauter cette séance, sans avancer" onPress={app.sauterSeance} /> : null}
     </>
   );
 }
@@ -132,14 +134,14 @@ function JeNePeuxPas({ fermer }: { fermer: () => void }) {
   const puis = (action: () => void) => () => { fermer(); action(); };
   return (
     <View style={{ gap: 14 }}>
-      <Bandeau gauche={`Case ${app.etat.caseActuelle + 1}`} droite="Je ne peux pas" />
+      <Bandeau gauche="Séance du jour" droite="Je ne peux pas" />
       <Titre taille={28}>Qu'est-ce qui se passe ?</Titre>
       <Puces>
         {RAISONS.map((r) => <Puce key={r.cle} libelle={r.libelle} actif={raison === r.cle} onPress={() => setRaison(r.cle)} />)}
       </Puces>
       {choix ? <Texte>{choix.reponse}</Texte> : null}
       {(raison === 'temps' || raison === 'voyage') && courte ? <Bouton titre={`Version courte, ${courte.dureeMin} min`} onPress={puis(() => app.demarrerSeance(app.restants[0], true))} /> : null}
-      {raison === 'fatigue' ? <Bouton titre="Faire la récup, 20 min" onPress={puis(app.faireRecup)} /> : null}
+      {raison === 'fatigue' && !app.etat.recupDuJour ? <Bouton titre="Faire la récup, 20 min" onPress={puis(app.faireRecup)} /> : null}
       {raison === 'malade' || raison === 'blesse' || raison === 'voyage' ? (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {DUREES_PAUSE.map((j) => <View key={j} style={{ flex: 1 }}><Bouton titre={`Pause ${j} j`} variante="contour" onPress={puis(() => app.mettreEnPause(j))} /></View>)}
@@ -147,7 +149,7 @@ function JeNePeuxPas({ fermer }: { fermer: () => void }) {
       ) : null}
       {raison === 'envie' ? <Bouton titre="Ok, à plus tard" onPress={puis(app.pasEnvie)} /> : null}
       {raison && app.peutSauter ? (
-        <Lien titre="Sauter cette case, sans points" onPress={puis(app.sauterCase)} />
+        <Lien titre="Sauter cette séance, sans avancer" onPress={puis(app.sauterSeance)} />
       ) : null}
       <Bouton titre="Retour" variante="contour" onPress={fermer} />
     </View>
@@ -187,7 +189,7 @@ function EnPause() {
 
 const s = StyleSheet.create({
   titre: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  dossard: { color: C.accent, fontFamily: P.noir, fontSize: 92, lineHeight: 84 },
+  gain: { color: C.accent, fontFamily: P.noir, fontSize: 64, lineHeight: 60 },
   autre: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, backgroundColor: C.craie, borderRadius: 17, paddingHorizontal: 14, paddingVertical: 8 },
   autreNom: { color: C.nuit, fontFamily: P.gras, fontSize: 16, lineHeight: 21 },
   autreAction: { color: C.nuit, fontFamily: P.gras, fontSize: 14 },

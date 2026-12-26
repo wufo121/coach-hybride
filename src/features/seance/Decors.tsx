@@ -6,9 +6,8 @@ import { Avatar, AvatarEnMouvement, AvatarSaute, PIEDS } from '@/components/ui/a
 import { HAUTEUR_BARRE } from '@/components/ui/avatar/poses';
 import { C, SCENE } from '@/constants/couleurs';
 import { BARRE, DISQUES, FONDS } from '@/constants/images';
-import type { EtatRavito } from '@/core';
 import { NuageVolant, useBoucle, useImages } from '@/features/carte/Animations';
-import { DessinRavito } from '@/features/carte/Ravito';
+import { DessinRavito, DessinVille } from '@/features/carte/Ravito';
 
 // Les décors de la séance. Les mesures sont en unités du studio (studio/scenes.cjs) ; `u` = une unité, en points.
 
@@ -86,14 +85,17 @@ function Paire({ i, x, y, u, neuve }: { i: number; x: number; y: number; u: numb
 const BANDE = 20; // le décor fait 20 unités de large et se répète
 const PISTE = 2.545; // la piste, depuis le bas de l'image
 
-/** L'avatar court, le décor défile. `ravito` : il est arrivé, tout s'arrête devant le stand. */
-export function DecorCourse({ ravito }: { ravito?: EtatRavito }) {
-  return <Cadre fond={SCENE.course}>{(l, h) => <Course l={l} h={h} ravito={ravito} />}</Cadre>;
+/** Où l'avatar vient d'arriver : une ville-étape, ou un ravito si `ville` est absent. */
+export type Arrivee = { ville?: string };
+
+/** L'avatar court, le décor défile. `arrivee` : il s'arrête au ravito, ou à la porte de la ville dont on donne le nom. */
+export function DecorCourse({ arrivee }: { arrivee?: Arrivee }) {
+  return <Cadre fond={SCENE.course}>{(l, h) => <Course l={l} h={h} arrivee={arrivee} />}</Cadre>;
 }
 
-function Course({ l, h, ravito }: { l: number; h: number; ravito?: EtatRavito }) {
+function Course({ l, h, arrivee }: { l: number; h: number; arrivee?: Arrivee }) {
   const v = useBoucle(5200, { aller: true });
-  const image = useImages(8, 13, !ravito);
+  const image = useImages(8, 13, !arrivee);
   const u = Math.max(30, Math.min(l / 7.4, h / 6.2));
   const sol = Math.max(FEUILLE + 34, h * 0.2);
   const copies = Math.ceil(l / (BANDE * u)) + 1;
@@ -102,13 +104,14 @@ function Course({ l, h, ravito }: { l: number; h: number; ravito?: EtatRavito })
     <>
       <NuageVolant largeur={l} y={h * 0.2} duree={16000} delai={0} taille={110} />
       <NuageVolant largeur={l} y={h * 0.34} duree={23000} delai={3500} taille={74} />
-      <Animated.View style={{ position: 'absolute', left: 0, bottom: sol - PISTE * u, flexDirection: 'row', transform: [{ translateX: ravito ? -6.2 * u : v.interpolate({ inputRange: [0, 1], outputRange: [0, -largeur] }) }] }}>
+      <Animated.View style={{ position: 'absolute', left: 0, bottom: sol - PISTE * u, flexDirection: 'row', transform: [{ translateX: arrivee ? -6.2 * u : v.interpolate({ inputRange: [0, 1], outputRange: [0, -largeur] }) }] }}>
         {Array.from({ length: copies }, (_, i) => <Image key={i} source={FONDS.course} accessible={false} contentFit="fill" style={{ width: largeur, height: 8 * u }} />)}
       </Animated.View>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.max(0, sol - PISTE * u + 1), backgroundColor: SCENE.pelouse }} />
-      {ravito ? <View style={{ position: 'absolute', left: l / 2 - 2.6 * u * 1.5, bottom: sol - 0.9 * u }}><DessinRavito etat={ravito} u={u * 1.5} /></View> : null}
+      {arrivee?.ville ? <View style={{ position: 'absolute', left: l / 2 - 5.4 * u * 0.82, bottom: sol - 0.6 * u }}><DessinVille nom={arrivee.ville} atteinte u={u * 0.82} /></View>
+        : arrivee ? <View style={{ position: 'absolute', left: l / 2 - 2.6 * u * 1.5, bottom: sol - 0.9 * u }}><DessinRavito atteint u={u * 1.5} /></View> : null}
       <View style={{ position: 'absolute', left: l / 2 - 2.1 * u, bottom: sol - 4.2 * u * (1 - PIEDS) - 0.3 * u }}>
-        {ravito ? <AvatarSaute taille={4.2 * u} hauteur={0.3 * u} /> : <AvatarEnMouvement geste="course" image={image} taille={4.2 * u} />}
+        {arrivee ? <AvatarSaute taille={4.2 * u} hauteur={0.3 * u} /> : <AvatarEnMouvement geste="course" image={image} taille={4.2 * u} />}
       </View>
     </>
   );

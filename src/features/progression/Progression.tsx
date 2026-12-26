@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { Barre, Barres, Bloc, Discret, Ecran, Ligne, Section, Texte, Titre } from '@/components/ui';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { avancement, comparerSoi, prochainObjectif, rythme } from '@/core';
+import { avancement, comparerSoi, etapesParSemaine, prochainObjectif, rythme } from '@/core';
 import { useApp } from '@/state/store';
 
 import { CourbeAvancement } from './Graphiques';
@@ -15,13 +15,13 @@ const JAUGE_MAX = 2;
 /** Page Progrès (onglet Moi) : comparaison, avancement, effort, rythme, records, dernières séances. */
 export function Progression() {
   const app = useApp();
-  const { suivi, historique, records, caseActuelle, ratio, demo } = useProgres();
+  const { suivi, historique, records, bornes, ratio, demo } = useProgres();
 
   const etatRythme = ratio === null ? null : rythme(ratio);
   const valeurs = [...suivi.chargesPassees.slice(-7), suivi.pointsSemaine];
   const max = Math.max(1000, ...valeurs) * 1.15;
   const comparaisons = comparerSoi(suivi.pointsSemaine, suivi.chargesPassees);
-  const objectif = prochainObjectif(app.etat.objectifs, caseActuelle);
+  const objectif = prochainObjectif(app.etat.objectifs, bornes);
 
   return (
     <Ecran>
@@ -46,12 +46,12 @@ export function Progression() {
           <View style={{ gap: 6 }}>
             <Ligne style={{ borderBottomWidth: 0, minHeight: 0 }}>
               <Texte style={{ fontFamily: P.gras }}>{objectif.libelle}</Texte>
-              <Discret>case {caseActuelle + 1} / {objectif.caseCible + 1}</Discret>
+              <Discret>borne {Math.round(bornes)} sur {objectif.borneCible}</Discret>
             </Ligne>
-            <Barre ratio={Math.max(0.02, avancement(objectif, caseActuelle))} couleur={C.objectif} />
+            <Barre ratio={Math.max(0.02, avancement(objectif, bornes))} couleur={C.objectif} />
           </View>
         ) : null}
-        <CourbeAvancement parSemaine={[...suivi.casesPassees.slice(-7), suivi.casesSemaine]} plan={app.casesParSemaine} />
+        <CourbeAvancement parSemaine={[...suivi.etapesPassees.slice(-7), suivi.etapesSemaine]} plan={etapesParSemaine(app.etat.profil!)} />
       </View>
 
       <View style={{ gap: 8 }}>
