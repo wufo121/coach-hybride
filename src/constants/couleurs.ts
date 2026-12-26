@@ -25,12 +25,18 @@ export const FEU = {
   rouge: { fond: '#FF6A60', tranche: '#B52A22' },
 } as const;
 
-/** Le sol de chaque paysage : il remplit les côtés sur un grand écran. Mêmes teintes que studio/mondes.cjs. */
-export const SOLS = ['#A6E88F', '#D9D6F4', '#FFE3A6', '#5FC79A', '#EFF5FF', '#3A2F9C'] as const;
 /** La lumière posée sur un décor quand on le retrouve plus loin (même ordre que decrireDecor dans src/core/voyage.ts). `null` : plein jour. */
-export const LUMIERES = [null, { teinte: '#FF7A3C', force: 0.26 }, { teinte: '#1B1A6B', force: 0.42 }, { teinte: '#FF8FC7', force: 0.24 }] as const;
+export const LUMIERES = [null, { teinte: '#FF7A3C', force: 0.26 }, { teinte: '#1A1484', force: 0.4 }, { teinte: '#FF8FC7', force: 0.24 }] as const;
 /** Le ciel au bout du parcours. */
 export const CIEL = '#BFE4FF';
+
+/** Ce qui tombe du ciel dans chaque paysage (même ordre que PAYSAGES dans src/core/voyage.ts). `null` : rien. */
+export const METEO = [
+  { forme: 'petale', teintes: ['#FFAFCB', '#FFD3E4', '#FFFFFF'] }, null, null,
+  { forme: 'petale', teintes: ['#FFC928', '#FF9A3D', '#BFE88A'] }, { forme: 'flocon', teintes: ['#FFFFFF'] }, { forme: 'confetti', teintes: ['#FFC928', '#FF6B4A', '#7FF0D0', '#FF86B4', '#FFFFFF'] },
+] as const;
+/** Les lucioles, quand la route passe la nuit. */
+export const LUCIOLE = '#FFE98A';
 
 /** Le fond des décors de séance, là où l'image s'arrête. */
 export const SCENE = { force: '#BBAAFF', course: '#BFE4FF', pelouse: '#92DB7C', podium: '#FF9FC0', nuages: '#F1F2FC', atelier: '#C6D0FF', atelierSol: '#AEBBFA' } as const;

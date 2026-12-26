@@ -62,7 +62,7 @@ export function NuageVolant({ largeur, y, duree, delai, taille }: { largeur: num
   );
 }
 
-const ETAPES = 12; // points de passage entre deux positions, pour suivre la courbe de la piste
+const ETAPES = 16; // points de passage entre deux positions, pour suivre la courbe de la piste
 
 /**
  * L'avatar sur la route. Quand `borne` change, il court jusqu'à la nouvelle, puis il fête ça un instant.

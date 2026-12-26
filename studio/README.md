@@ -6,8 +6,8 @@ Toutes les images du parcours et des séances sont dessinées ici, par du code :
 | --- | --- |
 | `crayon.cjs` | Les formes de base, et l'enregistrement des images |
 | `objets.cjs` | Les objets des décors : arbres, immeubles, palmiers, chalet, tribunes… |
-| `mondes.cjs` | Les 6 décors du parcours, en deux versions chacun |
-| `parcours.cjs` | Le ravito, la ville-étape, la borne, le fanion, le panneau, le cadeau, les nuages |
+| `mondes.cjs` | La fresque du parcours : 12 bandes de 100 bornes sans raccord (2 par décor), ce qui bouge dessus, et `src/constants/fresque.json` (où poser ce qui bouge, couleurs du sol) |
+| `parcours.cjs` | Le ravito, la ville-étape, les bornes, le cadeau, les nuages |
 | `scenes.cjs` | Les décors de séance, la barre et ses disques, les rangs, l'icône de l'app |
 
 ## Refaire les images
@@ -19,6 +19,6 @@ node dessiner.cjs            # tout, en quelques secondes
 node dessiner.cjs mondes     # une seule partie : mondes, parcours ou scenes
 ```
 
-La taille des décors et la courbe de la route sont aussi écrites dans `src/features/carte/geometrie.ts` : si tu changes l'un, change l'autre.
+La taille des bandes et la courbe de la route sont aussi écrites dans `src/features/carte/geometrie.ts` : si tu changes l'un, change l'autre.
 
 L'avatar n'est pas ici : il change selon les choix de chacun, donc l'app le dessine en direct (`src/components/ui/avatar/`).

@@ -1,19 +1,32 @@
 // Les images du parcours, dessinées par les scripts du dossier studio/ (voir studio/README.md pour les refaire).
-/** Chaque paysage a deux versions, qui s'alternent. */
-export const MONDES = [
-  [require('@/assets/images/rendus/monde-0-a.webp'), require('@/assets/images/rendus/monde-0-b.webp')],
-  [require('@/assets/images/rendus/monde-1-a.webp'), require('@/assets/images/rendus/monde-1-b.webp')],
-  [require('@/assets/images/rendus/monde-2-a.webp'), require('@/assets/images/rendus/monde-2-b.webp')],
-  [require('@/assets/images/rendus/monde-3-a.webp'), require('@/assets/images/rendus/monde-3-b.webp')],
-  [require('@/assets/images/rendus/monde-4-a.webp'), require('@/assets/images/rendus/monde-4-b.webp')],
-  [require('@/assets/images/rendus/monde-5-a.webp'), require('@/assets/images/rendus/monde-5-b.webp')],
+/** La fresque : 12 bandes de 100 bornes qui se suivent sans raccord, puis recommencent. Deux par paysage. */
+export const BANDES = [
+  require('@/assets/images/rendus/bande-0.webp'), require('@/assets/images/rendus/bande-1.webp'),
+  require('@/assets/images/rendus/bande-2.webp'), require('@/assets/images/rendus/bande-3.webp'),
+  require('@/assets/images/rendus/bande-4.webp'), require('@/assets/images/rendus/bande-5.webp'),
+  require('@/assets/images/rendus/bande-6.webp'), require('@/assets/images/rendus/bande-7.webp'),
+  require('@/assets/images/rendus/bande-8.webp'), require('@/assets/images/rendus/bande-9.webp'),
+  require('@/assets/images/rendus/bande-10.webp'), require('@/assets/images/rendus/bande-11.webp'),
 ];
+/** Le tout début du voyage : la première bande, et ce qu'on voit dessous. */
+export const DEPART = { bande: require('@/assets/images/rendus/bande-depart.webp'), avant: require('@/assets/images/rendus/bande-avant.webp') };
+
+/** Ce qui bouge sur la fresque. Les places sont dans fresque.json, écrit par studio/mondes.cjs. */
+export const VIVANTS: Record<string, number> = {
+  canard: require('@/assets/images/rendus/vie-canard.webp'), voilier: require('@/assets/images/rendus/vie-voilier.webp'),
+  voilierBleu: require('@/assets/images/rendus/vie-voilierBleu.webp'), voilierLilas: require('@/assets/images/rendus/vie-voilierLilas.webp'),
+  renard: require('@/assets/images/rendus/vie-renard.webp'), crabe: require('@/assets/images/rendus/vie-crabe.webp'),
+  papillon: require('@/assets/images/rendus/vie-papillon.webp'), papillonJaune: require('@/assets/images/rendus/vie-papillonJaune.webp'),
+  mouette: require('@/assets/images/rendus/vie-mouette.webp'), montgolfiere: require('@/assets/images/rendus/vie-montgolfiere.webp'),
+  nacelle: require('@/assets/images/rendus/vie-nacelle.webp'), ailes: require('@/assets/images/rendus/vie-ailes.webp'),
+  roue: require('@/assets/images/rendus/vie-roue.webp'), halo: require('@/assets/images/rendus/vie-halo.webp'),
+};
 
 export const PARCOURS = {
   ravitoAllume: require('@/assets/images/rendus/ravito-allume.webp'), ravitoAvenir: require('@/assets/images/rendus/ravito-avenir.webp'),
   villeAvenir: require('@/assets/images/rendus/ville-avenir.webp'), villeAtteinte: require('@/assets/images/rendus/ville-atteinte.webp'),
-  borne: require('@/assets/images/rendus/borne.webp'), fanion: require('@/assets/images/rendus/fanion.webp'), nuages: require('@/assets/images/rendus/nuages.webp'), nuage: require('@/assets/images/rendus/nuage.webp'),
-  panneau: require('@/assets/images/rendus/panneau.webp'), cadeau: require('@/assets/images/rendus/cadeau.webp'),
+  bornePassee: require('@/assets/images/rendus/borne-passee.webp'), borneAvenir: require('@/assets/images/rendus/borne-avenir.webp'), nuages: require('@/assets/images/rendus/nuages.webp'), nuage: require('@/assets/images/rendus/nuage.webp'),
+  cadeau: require('@/assets/images/rendus/cadeau.webp'),
 };
 
 export const BARRE = require('@/assets/images/rendus/barre.webp');

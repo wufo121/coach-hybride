@@ -37,7 +37,7 @@ Pour ouvrir l'app **dans le navigateur de ton PC** plutôt que sur le téléphon
 Pour une **vraie vue mobile** sur le PC : une fois le front lancé avec `--web`, ouvre un troisième terminal et tape `npm run mobile`. Chrome s'ouvre dans une fenêtre de la taille d'un iPhone (390 × 844), sans barre d'adresse, avec le tactile simulé. Ta fenêtre Chrome habituelle n'est pas touchée.
 
 Ce que le mode dev ajoute dans l'app :
-- **Parcours** : toute la route est visible, sans nuages. Touche le fanion blanc ou ton avatar pour faire l'effort suivant tout de suite, sans check-in ni limite par jour ou par semaine.
+- **Parcours** : toute la route est visible, sans nuages. Touche la bulle blanche ou ton avatar pour faire l'effort suivant tout de suite, sans check-in ni limite par jour ou par semaine.
 - **Moi > Progrès et records** : bouton « Dev : remplir 4 semaines de données » pour voir le graphique, le rythme, les records et l'historique remplis.
 
 Outils de test, sur http://localhost:8000/docs, section « Dev » :
@@ -103,7 +103,7 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 | Séance de force guidée (chaque série charge un disque sur la barre) : séries, charges, chrono de repos, exercices selon le matériel | Fait |
 | Séance de course : brief puis saisie de la durée, distance, dénivelé | Fait (montre : plus tard) |
 | Fin de séance : difficulté, points d'effort, record, avance sur la route | Fait |
-| Parcours : route sans fin, 6 décors dessinés et 4 lumières, ravitos, bornes, villes-étapes, décor suivant caché dans les nuages, avatar qui court | Fait |
+| Parcours : route sans fin peinte d'un seul tenant (6 décors qui se fondent l'un dans l'autre, 4 lumières), animaux, bateaux et météo animés, ravitos, bornes, villes-étapes, décor suivant caché dans les nuages, avatar qui court et laisse ses traces de pas | Fait |
 | Objectifs en villes-étapes sur la route (course, poids, force) | Fait |
 | Repas : goûts, semaine de repas, autre plat, repas mangés, liste de courses | Fait |
 | Moi : disques des rangs, comparaison avec soi, graphique de régularité, effort, rythme, records, trophées, historique | Fait |

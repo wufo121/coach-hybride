@@ -30,7 +30,7 @@ export const ravitosAtteints = (bornes: number) => Math.floor(bornes / BORNES_PA
 /** Bornes avant le prochain ravito (100 quand on vient d'en atteindre un). */
 export const avantRavito = (bornes: number) => BORNES_PAR_SEMAINE - (bornes % BORNES_PAR_SEMAINE);
 
-/** Les paysages, dans l'ordre de la route. L'indice sert aussi à choisir l'image (MONDES dans constants/images.ts). */
+/** Les paysages, dans l'ordre de la route. L'indice sert aussi à choisir l'image (BANDES dans constants/images.ts). */
 export const PAYSAGES = ['Le parc', 'La ville', 'La plage', 'La forêt', 'La neige', 'Le stade'] as const;
 /** Quand on retrouve un paysage, la lumière a changé : ce n'est pas un retour au début. */
 const LUMIERES = ['', 'au couchant', 'la nuit', 'à l\'aube'] as const;

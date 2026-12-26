@@ -1,4 +1,4 @@
-// Ce qui est posé sur la route : le ravito, la ville-étape, les bornes, le fanion, le panneau, le cadeau et les nuages.
+// Ce qui est posé sur la route : le ravito, la ville-étape, les bornes, le cadeau et les nuages.
 // Les cadres (largeur × hauteur, en centièmes d'unité) sont repris dans src/features/carte.
 const O = require('./objets.cjs');
 const { oeuf, rond, rect, forme, trait, groupe, en, ombre, texte, decoupe, enregistrer } = require('./crayon.cjs');
@@ -41,14 +41,8 @@ function ville(atteinte) {
     + (atteinte ? guirlande(388) + [[330, 214], [500, 200], [670, 214]].map(([x, y], i) => rond(x, y, i === 1 ? 30 : 20, '#FFE48A', { opacity: 0.6 }) + rond(x, y, i === 1 ? 18 : 12, [CORAIL, BLANC, BLEU][i])).join('') : ''), 'translate(40 0)');
 }
 
-/** La borne au bord de la route : 120 × 150, le sol à 138. Son numéro est écrit par l'app sur la pierre (de 66 à 126). */
-const borne = () => ombre(60, 138, 50, 10, 0.2) + forme('M14 138V62Q14 12 60 12Q106 12 106 62V138Z', '#D5DAF3') + forme('M14 138V62Q14 12 60 12Q96 12 96 62V138Z', BLANC) + decoupe(forme('M14 138V62Q14 12 60 12Q106 12 106 62V138Z', BLANC), rect(0, 0, 120, 58, 0, BLEU) + rect(96, 0, 24, 58, 0, BLEU2));
-
-/** Le fanion planté là où mène la prochaine séance : 150 × 220, le pied en (30, 206). Les signes des efforts sont posés par l'app. */
-const fanion = () => ombre(30, 206, 26, 8, 0.24) + rect(24, 12, 12, 196, 6, NUIT) + forme('M36 20H138Q146 20 142 28L126 58L142 88Q146 96 138 96H36Z', '#D5DAF3') + forme('M36 20H138Q146 20 142 28L126 58L132 70Q90 84 36 74Z', BLANC) + rond(30, 12, 10, JAUNE);
-
-/** Le panneau d'entrée d'un décor : 330 × 300. Le nom est écrit par l'app sur la planche (de 22 à 122 depuis le haut). */
-const panneau = () => ombre(165, 284, 120, 14, 0.2) + rect(66, 90, 20, 196, 6, '#7A4630') + rect(244, 90, 20, 196, 6, '#7A4630') + rect(12, 26, 306, 108, 22, '#1F2BB4') + rect(12, 16, 306, 108, 22, BLEU) + rect(22, 26, 286, 88, 14, 'none', { stroke: BLANC, strokeWidth: 5 }) + [[76, 292, 18], [254, 292, 16]].map(([x, y, r]) => en(x, y - 4, r / 24, O.caillou())).join('');
+/** La borne au bord de la route : 120 × 150, le sol à 138. Son numéro est écrit par l'app sur la pierre (de 66 à 126). `passee` : son chapeau prend sa couleur. */
+const borne = (passee) => ombre(60, 138, 50, 10, 0.2) + forme('M14 138V62Q14 12 60 12Q106 12 106 62V138Z', '#D5DAF3') + forme('M14 138V62Q14 12 60 12Q96 12 96 62V138Z', BLANC) + decoupe(forme('M14 138V62Q14 12 60 12Q106 12 106 62V138Z', BLANC), rect(0, 0, 120, 58, 0, passee ? BLEU : '#B9BFE2') + rect(96, 0, 24, 58, 0, passee ? BLEU2 : '#9AA1CB'));
 
 /** Le cadeau du ravito : 200 × 190. */
 const cadeau = () => ombre(100, 176, 76, 12, 0.22) + rect(32, 84, 136, 94, 12, BLEU) + rect(32, 150, 136, 28, 12, BLEU2) + rect(86, 84, 28, 94, 0, JAUNE) + rect(22, 58, 156, 38, 11, '#5B6CFF') + rect(22, 82, 156, 14, 7, BLEU2) + rect(84, 58, 32, 38, 0, JAUNE) + forme('M100 58Q56 62 52 34Q56 8 84 26Q98 38 100 58Q102 38 116 26Q144 8 148 34Q144 62 100 58Z', JAUNE) + forme('M94 52Q70 52 68 36Q72 26 84 36Q92 44 94 52ZM106 52Q130 52 132 36Q128 26 116 36Q108 44 106 52Z', JAUNE2);
@@ -66,7 +60,7 @@ async function dessinerParcours() {
   await Promise.all([
     enregistrer('ravito-allume', 520, 471.25, 900, ravito(true)), enregistrer('ravito-avenir', 520, 471.25, 900, ravito(false)),
     enregistrer('ville-avenir', 1080, 760, 1400, ville(false)), enregistrer('ville-atteinte', 1080, 760, 1400, ville(true)),
-    enregistrer('borne', 120, 150, 240, borne()), enregistrer('fanion', 150, 220, 300, fanion()), enregistrer('panneau', 330, 300, 660, panneau()), enregistrer('cadeau', 200, 190, 400, cadeau()),
+    enregistrer('borne-passee', 120, 150, 240, borne(true)), enregistrer('borne-avenir', 120, 150, 240, borne(false)), enregistrer('cadeau', 200, 190, 400, cadeau()),
     enregistrer('nuage', 300, 170, 480, nuage()), enregistrer('nuages', 1040, 481, 1170, nuages()),
   ]);
 }

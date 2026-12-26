@@ -1,7 +1,6 @@
 import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
 
-import { Titre } from '@/components/ui';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import { PARCOURS } from '@/constants/images';
@@ -12,7 +11,7 @@ export function DessinRavito({ atteint, u }: { atteint: boolean; u: number }) {
   return <Image source={atteint ? PARCOURS.ravitoAllume : PARCOURS.ravitoAvenir} style={{ width: 5.2 * u, height: 4.7125 * u }} contentFit="contain" />;
 }
 
-/** Le ravito, toutes les 100 bornes : il enjambe la route. (x, y) = le milieu de la route, à ses pieds. `cadeau` : une pièce à gagner ici. */
+/** Le ravito, toutes les 100 bornes : il est au bord de la route. (x, y) = le milieu de ses pieds. `cadeau` : une pièce à gagner ici. */
 export function Ravito({ x, y, u, atteint, borne, cadeau }: { x: number; y: number; u: number; atteint: boolean; borne: number; cadeau: boolean }) {
   return (
     <View
@@ -46,24 +45,12 @@ export function VilleEtape({ nom, x, y, u, atteinte }: { nom: string; x: number;
   );
 }
 
-/** Une borne au bord de la route, avec son numéro. (x, y) = son pied. */
-export function Borne({ numero, x, y, u }: { numero: number; x: number; y: number; u: number }) {
+/** Une borne au bord de la route, avec son numéro. Son chapeau se colore quand on l'a passée. (x, y) = son pied. */
+export function Borne({ numero, x, y, u, passee }: { numero: number; x: number; y: number; u: number; passee: boolean }) {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: x - 0.6 * u, top: y - 1.38 * u, width: 1.2 * u, height: 1.5 * u }}>
-      <Image source={PARCOURS.borne} contentFit="contain" style={{ width: 1.2 * u, height: 1.5 * u }} />
+      <Image source={passee ? PARCOURS.bornePassee : PARCOURS.borneAvenir} contentFit="contain" style={{ width: 1.2 * u, height: 1.5 * u }} />
       <Text style={{ position: 'absolute', left: 0, width: 1.1 * u, top: 0.64 * u, textAlign: 'center', color: C.nuit, fontFamily: P.noir, fontSize: (numero > 999 ? 0.48 : 0.62) * u, lineHeight: 0.66 * u }}>{numero}</Text>
-    </View>
-  );
-}
-
-/** Le panneau à l'entrée d'un décor. (x, y) = le milieu de ses pieds. */
-export function Panneau({ nom, x, y, u }: { nom: string; x: number; y: number; u: number }) {
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: x - 1.4 * u, top: y - 2.41 * u, width: 2.8 * u, height: 2.545 * u }}>
-      <Image source={PARCOURS.panneau} contentFit="contain" style={{ width: 2.8 * u, height: 2.545 * u }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0.14 * u, height: 0.92 * u, alignItems: 'center', justifyContent: 'center' }}>
-        <Titre taille={Math.min(0.62, 5.6 / nom.length) * u} style={{ color: C.blanc }}>{nom}</Titre>
-      </View>
     </View>
   );
 }

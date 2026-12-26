@@ -17,7 +17,7 @@ coach-hybride/
 │  │  ├─ checkin/       Les 4 questions du matin
 │  │  ├─ sentier/       L'accueil : la carte en fond, et la feuille du bas (check-in, séance, pause, bilan)
 │  │  ├─ avatar/        L'atelier : choisir son apparence
-│  │  ├─ carte/         La route : décors, bornes, ravitos, villes-étapes, avatar qui court
+│  │  ├─ carte/         La route : fresque, vivants et météo, bornes, ravitos, villes-étapes, avatar qui court
 │  │  ├─ objectifs/     Le formulaire d'objectif
 │  │  ├─ seance/        Force guidée (une série = un disque de plus sur la barre), course, fin de séance
 │  │  ├─ montre/        Envoi de la séance vers la montre
