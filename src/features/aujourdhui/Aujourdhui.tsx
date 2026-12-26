@@ -1,19 +1,22 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Bloc, Bouton, Discret, HAUT_WEB, Texte } from '@/components/ui';
+import { Bloc, Bouton, Discret, HAUT_WEB, Puce, Puces, Texte } from '@/components/ui';
 import { KiloDit } from '@/components/ui/Kilo';
 import { C } from '@/constants/couleurs';
 import { BottomTabInset } from '@/constants/theme';
-import { ajusterSeance, DUREES_PAUSE, pluriel, prochainObjectif, RAISONS, SEANCES, semaineDeLaCase, type IdSeance, type NiveauFeu, type Raison } from '@/core';
+import { adapterSeance, ajusterSeance, DUREES_PAUSE, pluriel, prochainObjectif, RAISONS, SEANCES, semaineDeLaCase, type IdSeance, type NiveauFeu, type Raison, type Seance } from '@/core';
 import { CheckIn } from '@/features/checkin/CheckIn';
 import { EnvoyerMontre } from '@/features/montre/EnvoyerMontre';
 import { useApp } from '@/state/store';
 
 const COULEUR: Record<NiveauFeu, string> = { vert: C.vert, orange: C.orange, rouge: C.rouge };
 
-/** L'écran du jour : le feu, la phrase de Kilo, la séance, et la suite. */
+/** « 45 min · 8,2 km · D+ 400 m » : ce qu'il faut savoir avant de partir. */
+const details = (x: Seance) => [`${x.dureeMin} min`, x.km ? `${String(x.km).replace('.', ',')} km` : '', x.denivele ? `D+ ${x.denivele} m` : ''].filter(Boolean).join(' · ');
+
+/** L'écran du jour : le feu en bref, la séance et son bouton, puis le reste (Kilo, bilan, objectif). */
 export function Aujourdhui() {
   const app = useApp();
   const { etat, feu, seanceDuJour, seancePrevue, adaptee, etape, restants, blocage } = app;
@@ -32,94 +35,111 @@ export function Aujourdhui() {
     ? fait ? "Beau travail aujourd'hui. Mange bien et dors : la suite demain." : "Semaine bouclée ! Profite du repos, tu l'as mérité."
     : fait && seanceDuJour
       ? `Encore un effort et la case est finie : ${seanceDuJour.nom}. Maintenant ou plus tard, c'est toi qui vois.`
-    : app.feuRouge
-      ? app.feuRouge.texte
-    : etat.recupDuJour
+    : etat.recupDuJour && app.feuRouge?.recup !== false
       ? 'Récup faite, journée validée. Ta case t\'attend, reviens en forme.'
+    : app.feuRouge
+      ? etat.repos && app.feuRouge.recup ? 'Repos complet, c\'est noté. Ta case t\'attend, et la récup reste possible si tu changes d\'avis.' : app.feuRouge.texte
     : etat.repos
       ? 'Pas envie aujourd\'hui, c\'est noté, aucune pression. Ta case t\'attend sur la carte.'
       : adaptee && seancePrevue && seanceDuJour
-        ? `${feu.cle} : on remplace « ${seancePrevue.nom} » par « ${seanceDuJour.nom} ». Tu récupères, tu progresses.`
+        ? `${feu.cle} : on remplace « ${seancePrevue.nom} » par « ${seanceDuJour.nom} ». Tu récupères, tu progresses.`
         : feu.niveau === 'vert' ? 'Feu vert : séance prévue, sans retenue.' : `${feu.cle} : la séance prévue est déjà légère, on la garde.`;
 
-  // L'effort tel qu'il sera fait : adapté au feu pour le prochain, allégé pendant la reprise.
-  const version = (id: IdSeance) => (id === restants[0] && seanceDuJour ? seanceDuJour : ajusterSeance(SEANCES[id], app.enReprise ? 'reprise' : 'normal'));
   const peutLancer = !!seanceDuJour && !etat.repos;
+  // Un effort à lancer s'affiche tel qu'il sera fait (adapté au feu, comme demarrerSeance dans le store) ; sinon, tel que prévu au plan.
+  const version = (id: IdSeance, lancer: boolean) => ajusterSeance((lancer && adapterSeance(id, feu.niveau)) || SEANCES[id], app.enReprise ? 'reprise' : 'normal');
+  const choixRouge = !!app.feuRouge && !fait && !etat.recupDuJour;
+  // Kilo passe devant seulement quand il a une nouvelle à annoncer ; sinon la séance vient en premier.
+  const kiloDevant = !peutLancer || fait || etat.recupDuJour;
+  const kilo = <KiloDit texte={phrase} dort={feu.niveau === 'rouge' || etat.repos || !!blocage} />;
+  // Le prochain effort est mis en avant ; les autres efforts de la case (à faire ou déjà faits) sont listés dessous.
+  const autres = peutLancer ? etape.efforts.filter((id) => id !== restants[0]) : etape.efforts;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.encre }}>
-      <SafeAreaView edges={['top']} style={{ backgroundColor: COULEUR[feu.niveau] }}>
-        <View style={s.bandeau}>
-          <View style={s.rang}>
-            <Text style={s.bandeauPetit}>{objectif ? `★ ${objectif.libelle} · ${pluriel(objectif.caseCible - etat.caseActuelle, 'case')}` : 'Feu du jour'}</Text>
-            <Text style={s.bandeauPetit}>{pluriel(etat.suivi.serieJours, 'jour')} de suite</Text>
-          </View>
-          <Text style={s.feu}>{feu.niveau.toUpperCase()}</Text>
-          <Text style={s.raison}>{feu.raison}</Text>
-        </View>
-      </SafeAreaView>
+      <Bandeau
+        fond={COULEUR[feu.niveau]} titre={`Feu ${feu.niveau}`} detail={feu.raison}
+        action={(
+          <Pressable accessibilityRole="button" accessibilityLabel="Refaire le check-in" onPress={app.refaireCheckIn} style={({ pressed }) => [s.bandeauBouton, pressed && s.appuye]}>
+            <Text style={s.bandeauBoutonTexte}>↻ Check-in</Text>
+          </Pressable>
+        )}
+      />
       <ScrollView contentContainerStyle={s.contenu}>
-        <KiloDit texte={phrase} dort={feu.niveau === 'rouge' || etat.repos || !!blocage} />
+        {kiloDevant ? kilo : null}
 
-        {/* Le bilan des semaines passées : il propose, il n'impose jamais. */}
+        {/* Feu rouge : la case attend. Récup proposée, sauf en cas de vraie douleur (repos complet). */}
+        {choixRouge && (app.feuRouge?.recup || !etat.repos) ? (
+          <View style={{ gap: 10 }}>
+            {app.feuRouge?.recup ? <Bouton titre="Faire la récup (20 min)" variante={etat.repos ? 'contour' : 'accent'} onPress={app.faireRecup} /> : null}
+            {etat.repos ? null : <Bouton titre="Repos complet" variante="contour" onPress={app.pasEnvie} />}
+          </View>
+        ) : null}
+
+        {/* La case : le prochain effort et son bouton. Dans une case double, on peut commencer par l'autre. */}
+        <Bloc style={s.carte}>
+          <View style={s.rang}>
+            <Discret>Case {etat.caseActuelle + 1}{double ? ' · double' : ''}</Discret>
+            <Discret>Semaine {semaine + 1} · {caseDansSemaine}/{app.casesParSemaine}</Discret>
+          </View>
+          {peutLancer && seanceDuJour ? (
+            <>
+              <View style={{ gap: 6 }}>
+                <Text style={[s.type, { backgroundColor: seanceDuJour.type === 'course' ? C.accent : C.encre3 }]}>{seanceDuJour.type === 'course' ? 'COURSE' : 'RENFO'}</Text>
+                <Text accessibilityRole="header" style={s.seance}>{seanceDuJour.nom}</Text>
+                <Texte style={{ fontWeight: '700' }}>{details(seanceDuJour)}</Texte>
+                {adaptee && seancePrevue ? <Discret>Prévu : <Text style={s.barre}>{seancePrevue.nom}</Text></Discret> : null}
+                {app.enReprise ? <Discret>Semaine de reprise : séances à 70 % (encore {pluriel(etat.suivi.reprise, 'jour')}).</Discret> : null}
+              </View>
+              <Bouton titre="Démarrer" onPress={() => app.demarrerSeance()} />
+            </>
+          ) : null}
+          {autres.map((id) => {
+            const faitIci = !restants.includes(id);
+            const lancer = !faitIci && peutLancer;
+            const seance = version(id, lancer);
+            const type = seance.type === 'course' ? 'Course' : 'Renfo';
+            return (
+              <Pressable
+                key={id} disabled={!lancer} onPress={() => app.demarrerSeance(id)} accessibilityRole={lancer ? 'button' : undefined}
+                accessibilityLabel={lancer ? `Commencer par ${seance.nom}, ${details(seance)}` : undefined}
+                style={({ pressed }) => [s.effort, faitIci && s.effortFait, pressed && s.appuye]}>
+                <View style={{ flex: 1 }}>
+                  <Texte style={{ fontWeight: '600' }}>{seance.nom}</Texte>
+                  <Discret>{type} · {faitIci ? 'fait' : details(seance)}</Discret>
+                </View>
+                {faitIci ? <Text style={s.effortEtat}>✓</Text> : lancer ? <Text style={s.effortAction}>Faire d'abord ›</Text> : null}
+              </Pressable>
+            );
+          })}
+        </Bloc>
+
+        {!seanceDuJour && blocage && !fait ? <Discret>{blocage}</Discret> : null}
+        {etat.repos && seanceDuJour ? <Bouton titre="Finalement, je m'entraîne" variante="contour" onPress={app.basculerRepos} /> : null}
+        {choixRouge && app.peutSauter ? <Lien titre="Sauter cette case (0 point)" onPress={app.sauterCase} /> : null}
+        {peutLancer && nePeutPas ? <JeNePeuxPas raison={raison} choisir={setRaison} fermer={() => { setNePeutPas(false); setRaison(null); }} /> : null}
+        {peutLancer && !nePeutPas ? (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}><Bouton titre="Je ne peux pas" variante="contour" onPress={() => setNePeutPas(true)} /></View>
+            <View style={{ flex: 1 }}><Bouton titre="Vers ma montre" variante="contour" onPress={() => setMontre(true)} /></View>
+          </View>
+        ) : null}
+
+        {kiloDevant ? null : kilo}
+
+        {/* Le bilan des semaines passées : il propose, il n'impose jamais, et ne passe pas devant la séance. */}
         {app.bilan ? (
           <Bloc fond={C.encre2} style={{ gap: 10, borderWidth: 2, borderColor: C.objectif }}>
             <Texte style={{ fontWeight: '800' }}>Bilan de la semaine</Texte>
             {app.bilan.messages.map((m) => <Discret key={m}>{m}</Discret>)}
-            {app.bilan.proposerJours ? <Bouton titre={`Passer à ${app.bilan.proposerJours} jours par semaine`} onPress={() => app.accepterBilan(app.bilan!.proposerJours!)} /> : null}
+            {app.bilan.proposerJours ? <Bouton titre={`Passer à ${pluriel(app.bilan.proposerJours, 'jour')}`} variante="clair" onPress={() => app.accepterBilan(app.bilan!.proposerJours!)} /> : null}
             <Bouton titre={app.bilan.proposerJours ? 'Non, je garde mon plan' : 'Compris'} variante="contour" onPress={app.ignorerBilan} />
           </Bloc>
         ) : null}
 
-        {app.enReprise ? <Discret>Semaine de reprise : séances à 70 % (encore {pluriel(etat.suivi.reprise, 'jour')}).</Discret> : null}
-
-        {/* Feu rouge : la case attend. Récup proposée, sauf en cas de vraie douleur (repos complet). */}
-        {app.feuRouge && !fait && !etat.recupDuJour ? (
-          <View style={{ gap: 10 }}>
-            {app.feuRouge.recup ? <Bouton titre="Faire la récup (20 min)" onPress={app.faireRecup} /> : null}
-            {etat.repos ? null : <Bouton titre="Repos complet" variante="contour" onPress={app.pasEnvie} />}
-            {app.peutSauter ? <Lien titre="Sauter cette case (0 point)" onPress={app.sauterCase} /> : null}
-          </View>
-        ) : null}
-
-        {/* La case : 1 effort, ou 2 pour une case double. On touche un effort pour le lancer en premier. */}
-        <View style={{ gap: 8 }}>
-          <View style={s.rang}>
-            <Texte style={{ fontWeight: '700' }}>Case {etat.caseActuelle + 1}{double ? ' · double' : ''}</Texte>
-            <Discret>Semaine {semaine + 1} · {caseDansSemaine}/{app.casesParSemaine}</Discret>
-          </View>
-          {etape.efforts.map((id, i) => {
-            const faitIci = !restants.includes(id);
-            const seance = version(id);
-            const lancer = !faitIci && peutLancer;
-            return (
-              <Pressable key={i} disabled={!lancer} onPress={() => app.demarrerSeance(id)} accessibilityRole="button" accessibilityLabel={`Lancer ${seance.nom}`} style={[s.effort, faitIci && s.effortFait]}>
-                <Text style={[s.effortType, { backgroundColor: seance.type === 'course' ? C.accent : C.encre3 }]}>{seance.type === 'course' ? 'COURSE' : 'RENFO'}</Text>
-                <View style={{ flex: 1 }}>
-                  <Texte style={{ fontWeight: '600' }}>{seance.nom}</Texte>
-                  {adaptee && id === restants[0] && seancePrevue ? <Discret style={{ textDecorationLine: 'line-through', fontSize: 12 }}>{seancePrevue.nom}</Discret> : null}
-                </View>
-                <Text style={s.effortEtat}>{faitIci ? '✓' : `${seance.dureeMin} min`}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {etat.repos && seanceDuJour ? <Bouton titre="Finalement, je m'entraîne" variante="contour" onPress={app.basculerRepos} /> : null}
-        {peutLancer ? (
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1 }}><Bouton titre="Démarrer" onPress={() => app.demarrerSeance()} /></View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Envoyer sur ma montre" onPress={() => setMontre(true)} style={s.montre}>
-              <Text style={{ fontSize: 24 }}>⌚</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {!seanceDuJour && blocage && !fait ? <Discret>{blocage}</Discret> : null}
-        {peutLancer && nePeutPas ? <JeNePeuxPas raison={raison} choisir={setRaison} fermer={() => { setNePeutPas(false); setRaison(null); }} /> : null}
-
-        <View style={s.liens}>
-          {peutLancer && !nePeutPas ? <Lien titre="Je ne peux pas" onPress={() => setNePeutPas(true)} /> : null}
-          <Lien titre="Refaire le check-in" onPress={app.refaireCheckIn} />
+        <View style={s.rang}>
+          <Text style={s.objectif}>{objectif ? `★ ${objectif.libelle} · ${pluriel(objectif.caseCible - etat.caseActuelle, 'case')}` : ''}</Text>
+          <Discret>{pluriel(etat.suivi.serieJours, 'jour')} de suite</Discret>
         </View>
         {app.modeDev ? <Lien titre="Démo : passer au jour suivant" onPress={app.jourSuivant} /> : null}
       </ScrollView>
@@ -128,11 +148,26 @@ export function Aujourdhui() {
   );
 }
 
-/** Un lien discret, pour les actions secondaires. */
+/** Le bandeau du haut : l'état du jour en deux lignes, pour laisser la place à la séance. */
+function Bandeau({ fond, titre, detail, couleur = C.encre, action }: { fond: string; titre: string; detail: string; couleur?: string; action?: ReactNode }) {
+  return (
+    <SafeAreaView edges={['top']} style={{ backgroundColor: fond }}>
+      <View style={s.bandeau}>
+        <View style={{ flex: 1 }}>
+          <Text accessibilityRole="header" style={[s.feu, { color: couleur }]}>{titre.toUpperCase()}</Text>
+          <Text style={[s.detail, { color: couleur }]}>{detail}</Text>
+        </View>
+        {action}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+/** Une action secondaire en texte, avec une zone tactile de 48 px. */
 function Lien({ titre, onPress }: { titre: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8}>
-      <Text style={s.lien}>{titre}</Text>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.lien, pressed && s.appuye]}>
+      <Text style={s.lienTexte}>{titre}</Text>
     </Pressable>
   );
 }
@@ -146,15 +181,11 @@ function JeNePeuxPas({ raison, choisir, fermer }: { raison: Raison | null; chois
     <Bloc style={{ gap: 12 }}>
       <View style={s.rang}>
         <Texte style={{ fontWeight: '800' }}>Qu'est-ce qui se passe ?</Texte>
-        <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={fermer}><Text style={s.fermer}>✕</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={fermer} style={s.fermerZone}><Text style={s.fermer}>✕</Text></Pressable>
       </View>
-      <View style={s.raisons}>
-        {RAISONS.map((r) => (
-          <Pressable key={r.cle} accessibilityRole="button" onPress={() => choisir(r.cle)} style={[s.raison2, raison === r.cle && s.raisonActive]}>
-            <Text style={[s.raisonTexte, raison === r.cle && { color: C.blanc }]}>{r.libelle}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <Puces>
+        {RAISONS.map((r) => <Puce key={r.cle} libelle={r.libelle} actif={raison === r.cle} fond={C.encre3} onPress={() => choisir(r.cle)} />)}
+      </Puces>
       {choix ? <Discret>{choix.reponse}</Discret> : null}
       {(raison === 'temps' || raison === 'voyage') && courte ? (
         <Bouton titre={`Version courte · ${courte.dureeMin} min`} onPress={() => { fermer(); app.demarrerSeance(app.restants[0], true); }} />
@@ -168,9 +199,7 @@ function JeNePeuxPas({ raison, choisir, fermer }: { raison: Raison | null; chois
       {raison === 'envie' ? <Bouton titre="Ok, à plus tard" variante="contour" onPress={() => { app.pasEnvie(); fermer(); }} /> : null}
       {/* Pas la forme ou pas pu s'entraîner : on passe à la case suivante, sans points. */}
       {raison && app.peutSauter ? (
-        <>
-          <Lien titre="Sauter cette case (0 point)" onPress={() => { fermer(); app.sauterCase(); }} />
-        </>
+        <Lien titre="Sauter cette case (0 point)" onPress={() => { fermer(); app.sauterCase(); }} />
       ) : null}
     </Bloc>
   );
@@ -181,17 +210,11 @@ function EnPause() {
   const app = useApp();
   return (
     <View style={{ flex: 1, backgroundColor: C.encre }}>
-      <SafeAreaView edges={['top']} style={{ backgroundColor: C.encre3 }}>
-        <View style={s.bandeau}>
-          <Text style={[s.bandeauPetit, { color: C.ivoire }]}>Plan en pause</Text>
-          <Text style={[s.feu, { color: C.ivoire }]}>PAUSE</Text>
-          <Text style={[s.raison, { color: C.ivoire }]}>Encore {pluriel(app.etat.suivi.pause, 'jour')}</Text>
-        </View>
-      </SafeAreaView>
+      <Bandeau fond={C.encre3} couleur={C.ivoire} titre="Plan en pause" detail={`Encore ${pluriel(app.etat.suivi.pause, 'jour')}`} />
       <ScrollView contentContainerStyle={s.contenu}>
         <KiloDit texte="Repose-toi, le plan t'attend. Ta série et ta semaine sont gelées : tu ne perds rien." dort />
-        <Discret>Au retour : une semaine de reprise, séances à 70 %.</Discret>
-        <Bouton titre="Je me sens prêt, je reprends" onPress={app.reprendre} />
+        <Discret>Au retour : une semaine de reprise, séances à 70 %.</Discret>
+        <Bouton titre="Je reprends le plan" onPress={app.reprendre} />
         <Bouton titre="Démo : passer au jour suivant" variante="contour" onPress={app.jourSuivant} />
       </ScrollView>
     </View>
@@ -199,22 +222,25 @@ function EnPause() {
 }
 
 const s = StyleSheet.create({
-  fermer: { color: C.discretSombre, fontSize: 18, fontWeight: '700', paddingHorizontal: 4 },
-  raisons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  raison2: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 18, backgroundColor: C.encre3 },
-  raisonActive: { backgroundColor: C.accent },
-  raisonTexte: { color: C.ivoire, fontWeight: '700', fontSize: 14 },
-  bandeau: { paddingHorizontal: 20, paddingTop: 8 + HAUT_WEB, paddingBottom: 22 },
-  bandeauPetit: { color: C.encre, fontSize: 14, fontWeight: '700' },
-  feu: { color: C.encre, fontSize: 76, fontWeight: '900', lineHeight: 82 },
-  raison: { color: C.encre, fontSize: 18, fontWeight: '700' },
-  contenu: { padding: 20, paddingBottom: BottomTabInset + 40, gap: 20 },
+  fermerZone: { width: 48, height: 48, marginRight: -12, marginVertical: -8, alignItems: 'center', justifyContent: 'center' },
+  fermer: { color: C.discretSombre, fontSize: 18, fontWeight: '700' },
+  bandeau: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8 + HAUT_WEB, paddingBottom: 14 },
+  feu: { fontSize: 28, fontWeight: '900', lineHeight: 34 },
+  detail: { fontSize: 15, fontWeight: '700', lineHeight: 20 },
+  bandeauBouton: { minHeight: 48, borderRadius: 24, borderWidth: 2, borderColor: C.encre, paddingHorizontal: 14, justifyContent: 'center' },
+  bandeauBoutonTexte: { color: C.encre, fontSize: 14, fontWeight: '800' },
+  contenu: { padding: 20, paddingBottom: BottomTabInset + 40, gap: 16 },
   rang: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
-  effort: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.encre2, borderRadius: 14, padding: 12 },
-  effortFait: { opacity: 0.55 },
-  effortType: { color: C.ivoire, fontSize: 11, fontWeight: '900', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' },
-  effortEtat: { color: C.ivoire, fontWeight: '800', fontSize: 15 },
-  montre: { width: 58, height: 58, borderRadius: 29, borderWidth: 2, borderColor: C.encre3, alignItems: 'center', justifyContent: 'center' },
-  liens: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
-  lien: { color: C.discretSombre, fontSize: 14, fontWeight: '700', textDecorationLine: 'underline', textAlign: 'center' },
+  carte: { gap: 14 },
+  seance: { color: C.ivoire, fontSize: 25, fontWeight: '900', lineHeight: 31 },
+  barre: { textDecorationLine: 'line-through' },
+  effort: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, backgroundColor: C.encre3, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 },
+  effortFait: { opacity: 0.6 },
+  type: { alignSelf: 'flex-start', color: C.ivoire, fontSize: 11, fontWeight: '900', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' },
+  effortEtat: { color: C.ivoire, fontWeight: '800', fontSize: 18 },
+  effortAction: { color: C.ivoire, fontWeight: '700', fontSize: 13 },
+  objectif: { flex: 1, color: C.objectif, fontSize: 14, fontWeight: '700' },
+  lien: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  lienTexte: { color: C.ivoire, fontSize: 15, fontWeight: '600', textDecorationLine: 'underline', textAlign: 'center' },
+  appuye: { opacity: 0.7 },
 });
