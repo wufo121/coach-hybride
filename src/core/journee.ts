@@ -79,6 +79,21 @@ export function lendemain(s: Suivi, joursReprise = 7): Suivi {
   };
 }
 
+/** Nombre de jours entre une date AAAA-MM-JJ et aujourd'hui, à l'heure du téléphone. Jamais négatif (horloge reculée, voyage). */
+export function joursEcoules(depuis: string, aujourdhui: Date = new Date()): number {
+  const debut = new Date(`${depuis}T00:00:00`);
+  const fin = new Date(aujourdhui.getFullYear(), aujourdhui.getMonth(), aujourdhui.getDate());
+  // L'arrondi absorbe les jours de 23 h et 25 h (changements d'heure).
+  return Math.max(0, Math.round((fin.getTime() - debut.getTime()) / 86_400_000));
+}
+
+/** Applique `lendemain` pour chaque jour écoulé (0 : rien ne change). */
+export function avancerJours(s: Suivi, jours: number, joursReprise = 7): Suivi {
+  let suivi = s;
+  for (let i = 0; i < jours; i++) suivi = lendemain(suivi, joursReprise);
+  return suivi;
+}
+
 /**
  * Ratio des 7 derniers jours sur la moyenne des 4 semaines d'avant (mêmes règles que le backend).
  * `null` tant qu'aucune semaine complète d'historique n'existe : on ne peut rien conclure.
