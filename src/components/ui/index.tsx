@@ -41,13 +41,13 @@ export function Bouton({ titre, onPress, variante = 'accent', inactif }: BoutonP
   );
 }
 
-export function Puce({ libelle, actif, onPress, etire, couleur }: { libelle: string; actif?: boolean; onPress: () => void; etire?: boolean; couleur?: string }) {
+export function Puce({ libelle, actif, onPress, etire, couleur, fond = C.encre2 }: { libelle: string; actif?: boolean; onPress: () => void; etire?: boolean; couleur?: string; fond?: string }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!actif }}
       onPress={onPress}
-      style={[s.puce, etire && { flex: 1, paddingHorizontal: 4 }, actif && { backgroundColor: couleur ?? C.accent }]}>
+      style={[s.puce, { backgroundColor: fond }, etire && { flex: 1, paddingHorizontal: 4 }, actif && { backgroundColor: couleur ?? C.accent }]}>
       <Text style={[s.puceTexte, actif && { fontWeight: '700', color: couleur ? C.encre : C.blanc }]}>{libelle}</Text>
     </Pressable>
   );
@@ -103,8 +103,8 @@ const s = StyleSheet.create({
   section: { color: C.ivoire, fontSize: 22, fontWeight: '900', textTransform: 'uppercase', marginTop: 6 },
   bouton: { minHeight: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   contour: { borderWidth: 2, borderColor: C.encre3, minHeight: 50 },
-  boutonTexte: { fontSize: 19, fontWeight: '900', letterSpacing: 0.8 },
-  puce: { minHeight: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: C.encre2, alignItems: 'center', justifyContent: 'center' },
+  boutonTexte: { textAlign: 'center', fontSize: 19, fontWeight: '900', letterSpacing: 0.8 },
+  puce: { minHeight: 48, paddingHorizontal: 18, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   puceTexte: { color: C.ivoire, fontSize: 15, fontWeight: '500', textAlign: 'center' },
   puces: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ligne: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, borderBottomWidth: 1, borderColor: C.encre3 },
