@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
 import { apiDisponible } from '@/api/client';
 import { Bloc, Bouton, Compteur, Discret, Ecran, Puce, Puces, Section, Texte, Titre } from '@/components/ui';
 import { C } from '@/constants/couleurs';
 import { borner, joursAvantCourse } from '@/core';
+import { Connexion } from '@/features/compte/Connexion';
 import { MATERIEL, ZONES } from '@/features/demarrage/Demarrage';
 import { useApp } from '@/state/store';
 
@@ -15,14 +16,7 @@ export function Profil() {
   const app = useApp();
   const { etat, majProfil } = app;
   const p = etat.profil!;
-  const [email, setEmail] = useState('');
-  const [motDePasse, setMotDePasse] = useState('');
-  const [erreur, setErreur] = useState<string | null>(null);
   const [confirmer, setConfirmer] = useState(false);
-
-  const connecter = async (nouveau: boolean) => {
-    setErreur(await app.seConnecter(email.trim(), motDePasse, nouveau));
-  };
 
   return (
     <Ecran>
@@ -71,12 +65,9 @@ export function Profil() {
         </>
       ) : apiDisponible ? (
         <>
-          <Discret>Un compte sauvegarde tes séances sur le serveur.</Discret>
-          <TextInput style={s.champ} placeholder="E-mail" placeholderTextColor={C.discretSombre} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
-          <TextInput style={s.champ} placeholder="Mot de passe (8 caractères min.)" placeholderTextColor={C.discretSombre} secureTextEntry value={motDePasse} onChangeText={setMotDePasse} />
-          {erreur ? <Texte style={{ fontWeight: '700' }}>⚠ {erreur}</Texte> : null}
-          <Bouton titre="Créer mon compte" inactif={motDePasse.length < 8 || !email.includes('@')} onPress={() => connecter(true)} />
-          <Bouton titre="J'ai déjà un compte" variante="contour" inactif={motDePasse.length < 8 || !email.includes('@')} onPress={() => connecter(false)} />
+          <Discret>Un compte garde ta progression : tu la retrouves à chaque ouverture.</Discret>
+          {etat.messageSync ? <Texte style={{ fontWeight: '700' }}>⚠ {etat.messageSync}</Texte> : null}
+          <Connexion creation />
         </>
       ) : (
         <Discret>Mode local : rien n'est sauvegardé quand tu fermes l'app. Lance le backend et renseigne EXPO_PUBLIC_API_URL dans .env pour créer un compte (voir ETAPES.md).</Discret>
@@ -93,7 +84,3 @@ export function Profil() {
     </Ecran>
   );
 }
-
-const s = StyleSheet.create({
-  champ: { minHeight: 54, borderRadius: 27, backgroundColor: C.encre2, color: C.ivoire, fontSize: 16, paddingHorizontal: 20 },
-});

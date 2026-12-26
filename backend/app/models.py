@@ -36,6 +36,21 @@ class Profil(SQLModel, table=True):
     consentement_sante_le: datetime | None = None
 
 
+class Carte(SQLModel, table=True):
+    """Où en est l'utilisateur sur sa carte, tel que l'app l'a enregistré (une ligne par utilisateur)."""
+    user_id: int = Field(primary_key=True, foreign_key="utilisateur.id")
+    jour: date  # dernier jour vécu par l'app : le suivi correspond à ce jour-là
+    case_actuelle: int = 0
+    efforts_case: list[str] = Field(default_factory=list, sa_column=Column(JSON))  # déjà faits dans la case (case double)
+    cases_sautees: list[int] = Field(default_factory=list, sa_column=Column(JSON))
+    points: int = 0
+    bilan_vu: int | None = None
+    course: dict | None = Field(default=None, sa_column=Column(JSON))  # la course visée : elle décide du plan
+    objectif_course: dict | None = Field(default=None, sa_column=Column(JSON))
+    suivi: dict = Field(default_factory=dict, sa_column=Column(JSON))  # série, semaine du plan, pause (src/core/journee.ts)
+    records: dict = Field(default_factory=dict, sa_column=Column(JSON))
+
+
 class Objectif(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(index=True, foreign_key="utilisateur.id")

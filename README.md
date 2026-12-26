@@ -103,12 +103,13 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 | Repas : goûts, semaine de repas, autre plat, repas mangés, liste de courses | Fait |
 | Progrès : rang et divisions, comparaison avec soi, graphiques d'avancement et de cases, effort, rythme, records, trophées, historique | Fait |
 | Profil : réglages, matériel, compte, suppression des données | Fait |
-| Backend : comptes, profil, objectifs, check-ins, séances, progression, export, suppression | Fait, 10 tests |
+| Session mémorisée, et données relues à l'ouverture (profil, objectifs, check-in du jour, séances, case) | Fait |
+| Backend : comptes, profil, carte, objectifs, check-ins, séances, progression, export, suppression | Fait, 14 tests |
 | Mascotte Kilo | Fait |
 
 ## Ce qui manque encore
 
-- **Relecture au démarrage** : l'app envoie au backend mais ne recharge pas encore tes données à la connexion, et la session n'est pas mémorisée (étape 2 de `ETAPES.md`).
+- **Utilisation hors ligne avec un compte** : si le serveur est injoignable à l'ouverture, l'app propose de réessayer ou de continuer sans compte ; ce qui est fait pendant une coupure n'est pas renvoyé ensuite.
 - **Vraie illustration** de la carte (le décor actuel est dessiné en SVG, en formes simples).
 - **Apple Santé, Health Connect**, envoi direct Garmin Connect (accès développeur), Apple Watch (WorkoutKit, app compilée), notifications, abonnement.
 - **Plan sur plusieurs mois** : pour l'instant la carte répète une semaine type par objectif.
@@ -124,9 +125,9 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 | `npm run prod` | Lancer le front en prod |
 | `npm run dev -- --web` | Lancer le front dans le navigateur du PC |
 | `npm run mobile` | Ouvrir le front web dans une fenêtre de téléphone |
-| `npm test` | 74 tests du moteur de règles |
+| `npm test` | 87 tests : règles, session et relecture |
 | `npm run typecheck` | Vérifier les types |
-| `cd backend; .venv\Scripts\python -m pytest` | 10 tests du backend |
+| `cd backend; .venv\Scripts\python -m pytest` | 14 tests du backend |
 
 Les commandes `npm run backend` et `npm run backend:prod` sont écrites pour Windows (`.venv\Scripts`).
 
