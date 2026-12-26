@@ -8,8 +8,9 @@ App mobile de coaching hybride (force + course). Réponses en français simple e
 - `AGENTS.md` : règles Expo. Doc Expo à consulter seulement pour une API Expo/RN incertaine (version dans `package.json`).
 
 ## Structure
-- `src/core/` : tout le métier (feu, plan en étapes 1-2 efforts, rythme, aléas, rangs, montre .FIT, carte, effort, repas), TS pur sans React/Expo. Chaque règle testée dans `src/core/*.test.ts`.
+- `src/core/` : tout le métier (feu, plan en étapes 1-2 efforts, rythme, aléas, rangs, montre .FIT, carte, sentier (refuges, paysages), effort, repas), TS pur sans React/Expo. Chaque règle testée dans `src/core/*.test.ts`.
 - `src/features/<ecran>/` : un dossier par écran, aucun calcul métier. `src/app/` ne fait que réexporter (Expo Router).
+- 3 onglets : Sentier (`features/sentier`, accueil), Repas, Moi (`features/moi`, avec Progrès et Profil).
 - État : `useApp()` (`src/state/store.tsx`). Réseau : `src/api/client.ts`.
 - `backend/` : FastAPI + SQLModel (SQLite local, PostgreSQL prod). Chaque route testée dans `backend/tests/`.
 
@@ -17,6 +18,7 @@ App mobile de coaching hybride (force + course). Réponses en français simple e
 - Identifiants métier en français sans accents (`calculerFeu`, `pointsEffort`).
 - Texte affiché : « points d'effort » (pas UA), « difficulté » (pas RPE), « max estimé » (pas 1RM).
 - Couleurs dans `src/constants/couleurs.ts` ; vert/orange/rouge = feu (seule exception : rythme de Progrès, vert = bien dosé, rouge = trop vite), jaune = objectifs.
+- Police : `fontFamily: P.gras` (`src/constants/polices.ts`), jamais `fontWeight`.
 - Pas d'IA. Seuils du moteur provisoires.
 - Santé : consentement explicite avant collecte, aucun secret dans l'app.
 - `npx expo install` pour toute lib, jamais `npm install`. Ne pas toucher `ios/` ni `android/`.

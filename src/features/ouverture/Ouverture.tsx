@@ -11,8 +11,8 @@ export function Ouverture() {
 
   if (etat.ouverture === 'chargement') {
     return (
-      <View accessibilityLabel="Chargement de tes données" style={{ flex: 1, backgroundColor: C.encre, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-        <ActivityIndicator color={C.ivoire} size="large" />
+      <View accessibilityLabel="Chargement de tes données" style={{ flex: 1, backgroundColor: C.papier, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+        <ActivityIndicator color={C.foret} size="large" />
         <Discret>On retrouve ta case…</Discret>
       </View>
     );

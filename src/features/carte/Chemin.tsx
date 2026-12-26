@@ -22,24 +22,21 @@ function trace(a: number, b: number, x: Props['x'], y: Props['y']) {
   return `${d} L${x(b).toFixed(1)} ${y(b).toFixed(1)}`;
 }
 
-/**
- * Le chemin : une vraie ligne (sentier de sable bordé) pour la partie parcourue,
- * des petits points blancs pour la suite.
- */
+/** Le chemin : un large sentier de terre. La partie parcourue garde les traces de pas de Kilo. */
 export const Chemin = memo(function Chemin({ largeur, hauteur, debut, fin, actuelle, x, y }: Props) {
-  const fait = trace(debut, Math.min(actuelle, fin), x, y);
-  const avenir = trace(Math.max(actuelle, debut), fin, x, y);
+  const tout = trace(debut, fin, x, y);
+  const pas = trace(debut, Math.min(actuelle, fin), x, y);
+  const trait = { strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Svg width={largeur} height={hauteur}>
-        {/* À venir : pointillés fins. */}
-        <Path d={avenir} stroke="rgba(0,0,0,0.12)" strokeWidth={5} strokeDasharray="0.1 12" strokeLinecap="round" fill="none" transform="translate(0 2)" />
-        <Path d={avenir} stroke={CARTE.cheminAVenir} strokeWidth={5} strokeDasharray="0.1 12" strokeLinecap="round" fill="none" />
-        {/* Parcouru : ombre, bord, sable, puis un reflet au centre pour le relief. */}
-        <Path d={fait} stroke="rgba(0,0,0,0.16)" strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" fill="none" transform="translate(0 3)" />
-        <Path d={fait} stroke={CARTE.cheminBord} strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        <Path d={fait} stroke={CARTE.chemin} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        <Path d={fait} stroke="rgba(255,255,255,0.55)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" transform="translate(-1 -1)" />
+        <Path d={tout} stroke="rgba(0,0,0,0.14)" strokeWidth={30} transform="translate(0 5)" {...trait} />
+        <Path d={tout} stroke={CARTE.cheminBord} strokeWidth={28} {...trait} />
+        <Path d={tout} stroke={CARTE.chemin} strokeWidth={22} {...trait} />
+        <Path d={tout} stroke={CARTE.cheminOrniere} strokeWidth={8} strokeDasharray="1 17" opacity={0.8} {...trait} />
+        {/* Les traces de pas : pied gauche, pied droit. */}
+        <Path d={pas} stroke={CARTE.cheminBord} strokeWidth={5} strokeDasharray="4 22" transform="translate(-5 0)" {...trait} />
+        <Path d={pas} stroke={CARTE.cheminBord} strokeWidth={5} strokeDasharray="4 22" strokeDashoffset={13} transform="translate(5 0)" {...trait} />
       </Svg>
     </View>
   );

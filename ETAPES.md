@@ -41,6 +41,8 @@ Chaque étape donne un résultat visible. On ne passe à la suivante que quand �
 
 ## Étape 5 : la carte illustrée
 
+**Déjà là.** Le sentier dessiné en SVG : 6 paysages, refuges, arche, Kilo qui saute.
+
 **Ce qu'on construit.** Une illustration par biome en image de fond, le chemin qui se dessine en s'animant, Kilo qui saute d'une case à l'autre (`npx expo install react-native-svg`, animations avec Reanimated, déjà installé).
 
 **Ce que tu fais.** Tu fais dessiner les biomes (illustrateur ou outil de génération d'images).

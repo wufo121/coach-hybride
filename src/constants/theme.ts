@@ -61,6 +61,6 @@ export const Spacing = {
   six: 64,
 } as const;
 
-// Place réservée en bas pour la barre d'onglets (sur le web : la barre flottante d'app-tabs.web.tsx).
-export const BottomTabInset = Platform.select({ ios: 50, android: 80, web: 92 }) ?? 0;
+// Place réservée en bas pour la barre d'onglets (sur le web : la barre d'app-tabs.web.tsx).
+export const BottomTabInset = Platform.select({ ios: 50, android: 80, web: 74 }) ?? 0;
 export const MaxContentWidth = 800;

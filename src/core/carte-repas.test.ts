@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  avancement, casesPour, GOUTS_PAR_DEFAUT, listeDeCourses, nomPlat, nomZone, placerObjectif, planDuJour,
-  platsValides, prochainObjectif, remplacer, seanceDeLaCase, sequence, zoneDeLaCase,
+  avancement, casesPour, GOUTS_PAR_DEFAUT, listeDeCourses, nomPlat, placerObjectif, planDuJour,
+  platsValides, prochainObjectif, remplacer, seanceDeLaCase, sequence,
 } from './index';
 
 const trail = { course: { type: 'Ultra-trail' as const, nom: 'UTMB', km: 140, date: '2027-08-27' }, seancesParSemaine: 6, enParallele: [] };
@@ -12,12 +12,6 @@ describe('carte', () => {
     expect(sequence(trail)).toEqual(['cotes', 'bas', 'ef45', 'haut', 'rando', 'long']);
     expect(seanceDeLaCase(trail, 0).id).toBe('cotes');
     expect(seanceDeLaCase(trail, 7).id).toBe('bas');
-  });
-  it('est infinie : les zones se suivent sans fin', () => {
-    expect(zoneDeLaCase(4)).toBe(0);
-    expect(zoneDeLaCase(5)).toBe(1);
-    expect(nomZone(1)).toBe('La forêt');
-    expect(nomZone(13)).toBe('La forêt 2');
   });
   it("place un objectif selon le rythme d'entraînement", () => {
     expect(casesPour(28, 6)).toBe(24);

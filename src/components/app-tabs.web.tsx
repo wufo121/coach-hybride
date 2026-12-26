@@ -5,24 +5,19 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View, type PressableProp
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { C } from '@/constants/couleurs';
+import { P } from '@/constants/polices';
+import { BottomTabInset } from '@/constants/theme';
 
-// La barre d'onglets du web (aperçu sur PC) : flottante en bas, icônes dessinées,
-// une pastille bleue glisse sous l'onglet actif. Sur téléphone, c'est la barre native (app-tabs.tsx).
+// La barre d'onglets du web (aperçu sur PC) : posée en bas, icônes dessinées,
+// une pastille claire glisse sous l'onglet actif. Sur téléphone, c'est la barre native (app-tabs.tsx).
 
 type Icone = (couleur: string) => React.ReactNode;
 const trait = { strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
 
 const ICONES: Record<string, Icone> = {
-  home: (c) => (
-    <>
-      <Circle cx={12} cy={12} r={4.2} stroke={c} {...trait} />
-      <Path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke={c} {...trait} />
-    </>
-  ),
-  carte: (c) => <Path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14" stroke={c} {...trait} />,
+  sentier: (c) => <Path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14" stroke={c} {...trait} />,
   repas: (c) => <Path d="M6 3v6.5a2 2 0 0 0 4 0V3M8 11.5V21M8 3v5M17.5 21V3c-2.5 1.8-3.5 5-3.5 8.5h3.5" stroke={c} {...trait} />,
-  progres: (c) => <Path d="M5 20v-7M12 20V5M19 20v-10M3 20.5h18" stroke={c} {...trait} />,
-  profil: (c) => (
+  moi: (c) => (
     <>
       <Circle cx={12} cy={8} r={4} stroke={c} {...trait} />
       <Path d="M4.5 20.5c1.4-3.9 4.3-5.8 7.5-5.8s6.1 1.9 7.5 5.8" stroke={c} {...trait} />
@@ -31,11 +26,9 @@ const ICONES: Record<string, Icone> = {
 };
 
 const ONGLETS = [
-  { name: 'home', href: '/', titre: "Aujourd'hui" },
-  { name: 'carte', href: '/carte', titre: 'Carte' },
+  { name: 'sentier', href: '/', titre: 'Sentier' },
   { name: 'repas', href: '/repas', titre: 'Repas' },
-  { name: 'progres', href: '/progres', titre: 'Progrès' },
-  { name: 'profil', href: '/profil', titre: 'Profil' },
+  { name: 'moi', href: '/moi', titre: 'Moi' },
 ] as const;
 
 export default function AppTabs() {
@@ -61,13 +54,13 @@ function Onglet({ nom, titre, isFocused, ...props }: TabTriggerSlotProps & { nom
   useEffect(() => {
     Animated.spring(actif, { toValue: isFocused ? 1 : 0, useNativeDriver: false, friction: 7 }).start();
   }, [isFocused, actif]);
-  const couleur = isFocused ? C.blanc : C.discretSombre;
+  const couleur = isFocused ? C.accent : C.discret;
   return (
     <Pressable {...(props as PressableProps)} accessibilityRole="tab" accessibilityLabel={titre} style={({ pressed }) => [s.onglet, pressed && { opacity: 0.6 }]}>
       <Animated.View style={{ transform: [{ scale: actif.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }, { translateY: actif.interpolate({ inputRange: [0, 1], outputRange: [0, -1] }) }] }}>
         <Svg width={24} height={24} viewBox="0 0 24 24">{ICONES[nom](couleur)}</Svg>
       </Animated.View>
-      <Text numberOfLines={1} style={[s.titre, { color: couleur, fontWeight: isFocused ? '800' : '600' }]}>{titre}</Text>
+      <Text numberOfLines={1} style={[s.titre, { color: isFocused ? C.foret : C.discret, fontFamily: isFocused ? P.gras : P.demi }]}>{titre}</Text>
     </Pressable>
   );
 }
@@ -99,15 +92,9 @@ function Barre({ children, ...props }: { children: React.ReactNode }) {
 const MARGE = 6;
 
 const s = StyleSheet.create({
-  conteneur: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingBottom: 14, alignItems: 'center' },
-  barre: {
-    flexDirection: 'row', width: '100%', maxWidth: 460, paddingHorizontal: MARGE, paddingVertical: 6,
-    backgroundColor: 'rgba(28,30,36,0.92)', borderRadius: 26, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
-    shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 8 },
-    // Effet verre dépoli sur le web.
-    backdropFilter: 'blur(14px)',
-  } as object,
-  pastille: { position: 'absolute', left: MARGE + 4, top: 6, bottom: 6, borderRadius: 20, backgroundColor: C.accent },
-  onglet: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 6, zIndex: 1 },
-  titre: { fontSize: 11, letterSpacing: 0.2 },
+  conteneur: { position: 'absolute', left: 0, right: 0, bottom: 0, height: BottomTabInset, backgroundColor: C.papier, borderTopWidth: 1, borderColor: C.ligne, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+  barre: { flexDirection: 'row', width: '100%', maxWidth: 460, paddingHorizontal: MARGE },
+  pastille: { position: 'absolute', left: MARGE + 4, top: 0, bottom: 0, borderRadius: 18, backgroundColor: C.mousse },
+  onglet: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 6, zIndex: 1 },
+  titre: { fontSize: 12.5 },
 });

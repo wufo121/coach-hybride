@@ -7,16 +7,20 @@ coach-hybride/
 ├─ src/
 │  ├─ app/              Les routes. Un fichier = une adresse. Ils réexportent juste un écran.
 │  │  ├─ _layout.tsx    Choisit quoi afficher : démarrage, séance en cours, ou les onglets
-│  │  ├─ index.tsx      Aujourd'hui      ├─ carte.tsx    Carte
-│  │  ├─ repas.tsx      Repas            ├─ progres.tsx  Progrès      └─ profil.tsx  Profil
+│  │  ├─ index.tsx      Sentier (l'accueil)
+│  │  ├─ repas.tsx      Repas
+│  │  └─ moi/           Moi, et ses deux pages : progres.tsx et profil.tsx
 │  ├─ features/         Les écrans, un dossier par fonctionnalité
 │  │  ├─ demarrage/     Profil, objectifs, rythme (3 étapes)
 │  │  ├─ ouverture/     Chargement, serveur injoignable, session expirée
 │  │  ├─ compte/        Formulaire de connexion
 │  │  ├─ checkin/       Les 4 questions du matin
-│  │  ├─ aujourdhui/    Feu du jour, phrase de Kilo, séance, raccourcis
-│  │  ├─ seance/        Force guidée (séries, chrono de repos), course, fin de séance
-│  │  ├─ carte/         La carte infinie, son décor, le formulaire d'objectif
+│  │  ├─ sentier/       L'accueil : la carte en fond, et la feuille du bas (check-in, séance, pause, bilan)
+│  │  ├─ carte/         Le dessin du sentier : cases, décor, refuges, arche d'arrivée
+│  │  ├─ objectifs/     Le formulaire d'objectif
+│  │  ├─ seance/        Force guidée (une série = une marche), course, fin de séance
+│  │  ├─ montre/        Envoi de la séance vers la montre
+│  │  ├─ moi/           La montagne des rangs
 │  │  ├─ repas/         Goûts, repas de la semaine, liste de courses
 │  │  ├─ progression/   Effort, rythme, records, trophées, historique
 │  │  └─ profil/        Réglages, matériel, compte, suppression des données
@@ -24,19 +28,20 @@ coach-hybride/
 │  │  ├─ feu.ts         Feu vert, orange, rouge
 │  │  ├─ effort.ts      Points d'effort, ratio de charge, max estimé
 │  │  ├─ plan.ts        Semaine type par objectif, adaptation au feu
-│  │  ├─ carte.ts       Cases, zones, placement des objectifs
+│  │  ├─ carte.ts       Cases, placement des objectifs
+│  │  ├─ sentier.ts     Refuges (allumés ou éteints) et paysages selon l'avancée du plan
 │  │  ├─ exercices.ts   Exercices selon le matériel
 │  │  ├─ nutrition.ts   Calories et macros du jour
 │  │  ├─ repas.ts       Plats, goûts, plan de la semaine, courses
-│  │  └─ *.test.ts      23 tests
+│  │  └─ *.test.ts      101 tests avec ceux de state/
 │  ├─ state/            L'état de l'app
 │  │  ├─ store.tsx      L'état et toutes les actions (useApp)
 │  │  ├─ session.ts     L'ouverture : session gardée, jeton expiré, serveur injoignable
 │  │  ├─ relecture.ts   Traduit les données du serveur vers l'état de l'app
 │  │  └─ jeton.ts       Garde le jeton sur le téléphone (jeton.web.ts : dans le navigateur)
 │  ├─ api/client.ts     Toutes les requêtes vers le backend
-│  ├─ components/ui/    Boutons, puces, compteurs, barres, Kilo
-│  └─ constants/        Couleurs
+│  ├─ components/ui/    Boutons, puces, compteurs, barres, Kilo, paysage, confettis
+│  └─ constants/        Couleurs et polices
 └─ backend/
    ├─ app/
    │  ├─ main.py        Point d'entrée FastAPI
@@ -47,7 +52,7 @@ coach-hybride/
    │  ├─ security.py    Mots de passe et jetons de connexion
    │  ├─ routers/       auth, profil, suivi (objectifs, check-ins, séances), risque
    │  └─ services/      Calculs partagés (points d'effort, ratio)
-   └─ tests/            8 tests
+   └─ tests/            14 tests
 ```
 
 ## Qui parle à qui

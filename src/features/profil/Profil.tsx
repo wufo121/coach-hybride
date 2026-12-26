@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { apiDisponible } from '@/api/client';
 import { Bloc, Bouton, Compteur, Discret, Ecran, Puce, Puces, Section, Texte, Titre } from '@/components/ui';
 import { C } from '@/constants/couleurs';
+import { P } from '@/constants/polices';
 import { borner, joursAvantCourse } from '@/core';
 import { Connexion } from '@/features/compte/Connexion';
 import { MATERIEL, ZONES } from '@/features/demarrage/Demarrage';
@@ -11,7 +12,7 @@ import { useApp } from '@/state/store';
 
 const basculer = (liste: string[], x: string) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
 
-/** Onglet Profil : réglages, matériel, compte, suppression des données. */
+/** Page Profil (onglet Moi) : réglages, matériel, compte, suppression des données. */
 export function Profil() {
   const app = useApp();
   const { etat, majProfil } = app;
@@ -22,7 +23,7 @@ export function Profil() {
     <Ecran>
       <View>
         <Discret>{p.age} ans · {p.tailleCm} cm</Discret>
-        <Titre taille={56}>{p.prenom}</Titre>
+        <Titre taille={44}>{p.prenom}</Titre>
       </View>
 
       <Bloc>
@@ -31,7 +32,7 @@ export function Profil() {
             <Discret>{p.course.type}{p.course.km ? ` · ${p.course.km} km` : ''} · {new Date(`${p.course.date}T00:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}</Discret>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
               <Titre taille={30} style={{ flex: 1 }}>{p.course.nom}</Titre>
-              <Titre taille={24} style={{ color: C.objectif }}>J-{joursAvantCourse(p.course.date)}</Titre>
+              <Titre taille={24}>J-{joursAvantCourse(p.course.date)}</Titre>
             </View>
           </>
         ) : <Titre taille={30}>Pas de course</Titre>}
@@ -66,7 +67,7 @@ export function Profil() {
       ) : apiDisponible ? (
         <>
           <Discret>Un compte garde ta progression : tu la retrouves à chaque ouverture.</Discret>
-          {etat.messageSync ? <Texte style={{ fontWeight: '700' }}>⚠ {etat.messageSync}</Texte> : null}
+          {etat.messageSync ? <Texte style={{ fontFamily: P.gras }}>⚠ {etat.messageSync}</Texte> : null}
           <Connexion creation />
         </>
       ) : (

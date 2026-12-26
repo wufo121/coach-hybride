@@ -5,6 +5,7 @@ import { apiDisponible } from '@/api/client';
 import { Bouton, Compteur, Discret, Ecran, Puce, Puces, Barre, Texte, Titre } from '@/components/ui';
 import { KiloDit } from '@/components/ui/Kilo';
 import { C } from '@/constants/couleurs';
+import { P } from '@/constants/polices';
 import { borner, dateDansSemaines, type ObjectifParallele, type Profil, type TypeCourse } from '@/core';
 import { Connexion } from '@/features/compte/Connexion';
 import { useApp } from '@/state/store';
@@ -56,7 +57,7 @@ export function Demarrage() {
       {etape === 0 ? (
         <>
           <KiloDit texte="Salut, moi c'est Kilo. On règle ton profil en une minute." />
-          <TextInput style={s.champ} placeholder="Ton prénom" placeholderTextColor={C.discretSombre} value={p.prenom} onChangeText={(prenom) => maj({ prenom })} autoComplete="given-name" />
+          <TextInput style={s.champ} placeholder="Ton prénom" placeholderTextColor={C.discret} value={p.prenom} onChangeText={(prenom) => maj({ prenom })} autoComplete="given-name" />
           <View>
             <Compteur libelle="Âge" valeur={`${p.age} ans`} onMoins={() => maj({ age: borner('age', p.age - 1) })} onPlus={() => maj({ age: borner('age', p.age + 1) })} />
             <Compteur libelle="Poids" valeur={`${p.poidsKg} kg`} onMoins={() => { const v = borner('poidsKg', p.poidsKg - 1); maj({ poidsKg: v, poidsCibleKg: v }); }} onPlus={() => { const v = borner('poidsKg', p.poidsKg + 1); maj({ poidsKg: v, poidsCibleKg: v }); }} />
@@ -77,7 +78,7 @@ export function Demarrage() {
           </Puces>
           {p.course ? (
             <View>
-              <TextInput style={s.champ} placeholder="Nom de la course" placeholderTextColor={C.discretSombre} value={p.course.nom} onChangeText={(nom) => maj({ course: { ...p.course!, nom } })} />
+              <TextInput style={s.champ} placeholder="Nom de la course" placeholderTextColor={C.discret} value={p.course.nom} onChangeText={(nom) => maj({ course: { ...p.course!, nom } })} />
               {p.course.type === 'Trail' || p.course.type === 'Ultra-trail' ? (
                 <Compteur libelle="Distance" valeur={`${p.course.km} km`} onMoins={() => maj({ course: { ...p.course!, km: Math.max(15, p.course!.km - 5) } })} onPlus={() => maj({ course: { ...p.course!, km: p.course!.km + 5 } })} />
               ) : null}
@@ -114,7 +115,7 @@ export function Demarrage() {
       ) : null}
 
       <View style={{ gap: 10, marginTop: 8 }}>
-        <Bouton titre={etape === 2 ? 'Créer mon plan' : 'Continuer'} variante="clair" inactif={etape === 2 && !consentement} onPress={suivant} />
+        <Bouton titre={etape === 2 ? 'Créer mon plan' : 'Continuer'} inactif={etape === 2 && !consentement} onPress={suivant} />
         {etape > 0 ? <Bouton titre="Retour" variante="contour" onPress={() => setEtape(etape - 1)} /> : null}
         {etape === 0 && apiDisponible && !etat.jeton ? <Bouton titre="J'ai déjà un compte" variante="contour" onPress={() => setConnexion(true)} /> : null}
       </View>
@@ -123,6 +124,6 @@ export function Demarrage() {
 }
 
 const s = StyleSheet.create({
-  champ: { minHeight: 54, borderRadius: 27, backgroundColor: C.encre2, color: C.ivoire, fontSize: 17, fontWeight: '600', paddingHorizontal: 20, marginBottom: 6 },
-  question: { fontSize: 18, fontWeight: '700' },
+  champ: { minHeight: 54, borderRadius: 18, backgroundColor: C.mousse, color: C.foret, fontSize: 17, fontFamily: P.demi, paddingHorizontal: 20, marginBottom: 6 },
+  question: { fontSize: 18, fontFamily: P.gras },
 });

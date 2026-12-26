@@ -3,12 +3,11 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { CARTE } from '@/constants/couleurs';
-import { CASES_PAR_ZONE, NOMBRE_DE_BIOMES } from '@/core';
 
 import { Flamme, Flocons, NuageVolant, Reflets } from './Animations';
 import { cheminX, PAS } from './geometrie';
 
-// Le décor de chaque zone, en « 2,5D » : chaque objet a une face claire (côté soleil, à gauche),
+// Le décor de chaque semaine, en « 2,5D » : chaque objet a une face claire (côté soleil, à gauche),
 // une face sombre et une ombre au sol. Pour ajouter un biome : un sol dans SOLS et un cas dans `choisir`.
 
 export const SOLS = ['#CFE39A', '#8FC97F', '#A9DCC2', '#DCC9A0', '#CBC6DE', '#F2F6FB'];
@@ -201,18 +200,27 @@ function detail(biome: number, r: () => number): ReactNode {
   return <Circle cx={0} cy={-2} r={1.6} fill="#FFFFFF" />;
 }
 
-type Props = { zone: number; largeur: number };
+type Props = {
+  semaine: number;
+  /** Cases de la semaine : elles donnent la hauteur du décor. */
+  cases: number;
+  /** Le paysage de cette semaine et celui de la suivante (indices dans PAYSAGES et SOLS). */
+  biome: number;
+  biomeSuivant: number;
+  largeur: number;
+  /** Où est le refuge, en haut de la semaine : on n'y pose rien. */
+  xRefuge: number;
+};
 
-/** Le décor d'une zone (5 cases). Le couloir du chemin reste libre. */
-export const Decor = memo(function Decor({ zone, largeur }: Props) {
-  const hauteur = CASES_PAR_ZONE * PAS;
-  const biome = zone % NOMBRE_DE_BIOMES;
-  const suivant = SOLS[(zone + 1) % NOMBRE_DE_BIOMES];
-  const r = hasard(zone * 977 + 13);
-  // dy = distance depuis le haut de la zone ; le haut de la zone est la case zone × 5 + 4,5.
-  const xChemin = (dy: number) => cheminX(zone * CASES_PAR_ZONE + 4.5 - dy / PAS, largeur);
+/** Le décor d'une semaine. Le couloir du chemin reste libre. */
+export const Decor = memo(function Decor({ semaine, cases, biome, biomeSuivant, largeur, xRefuge }: Props) {
+  const hauteur = cases * PAS;
+  const suivant = SOLS[biomeSuivant];
+  const r = hasard(semaine * 977 + 13);
+  // dy = distance depuis le haut du décor ; le haut est une demi-case après la dernière case de la semaine.
+  const xChemin = (dy: number) => cheminX((semaine + 1) * cases - 0.5 - dy / PAS, largeur);
   const libre = (px: number, py: number, demi: number) =>
-    Math.abs(px - xChemin(py)) > 46 + demi && Math.abs(px - xChemin(py - 30)) > 46 + demi;
+    Math.abs(px - xChemin(py)) > 50 + demi && Math.abs(px - xChemin(py - 30)) > 50 + demi && !(py < 135 && Math.abs(px - xRefuge) < 58 + demi);
 
   const poses: (Objet & { x: number; y: number })[] = [];
   // Un lac dans le biome du lac, un feu de camp au camp de base : ils ont leur place réservée.
@@ -220,7 +228,7 @@ export const Decor = memo(function Decor({ zone, largeur }: Props) {
     for (let essai = 0; essai < 40; essai++) {
       const l = 110 + r() * 40;
       const px = l / 2 + 8 + r() * (largeur - l - 16);
-      const py = 70 + r() * (hauteur - 120);
+      const py = 70 + r() * Math.max(0, hauteur - 100);
       if (libre(px, py, l / 2) && libre(px, py - l * 0.3, l / 2)) { poses.push({ noeud: <Lac l={l} />, demi: l / 2, x: px, y: py, anime: 'lac', l }); break; }
     }
   }
@@ -231,23 +239,23 @@ export const Decor = memo(function Decor({ zone, largeur }: Props) {
       if (libre(px, py, 20)) { poses.push({ noeud: <FeuDeCamp />, demi: 22, x: px, y: py, anime: 'flamme' }); break; }
     }
   }
-  for (let essai = 0; essai < 220 && poses.length < 24; essai++) {
+  for (let essai = 0; essai < 220 && poses.length < cases * 5; essai++) {
     const objet = choisir(biome, r);
     const px = objet.demi + 4 + r() * (largeur - 2 * objet.demi - 8);
     const py = 2 * objet.demi + 20 + r() * (hauteur - 2 * objet.demi - 20); // assez bas pour ne pas couper le haut d'une montagne
     if (!libre(px, py, objet.demi)) continue;
-    if (poses.some((p) => Math.abs(p.x - px) < p.demi + objet.demi && Math.abs(p.y - py) < 34 + (p.l ? p.l * 0.35 : 0))) continue;
+    if (poses.some((p) => Math.abs(p.x - px) < p.demi + objet.demi && Math.abs(p.y - py) < 44 + (p.l ? p.l * 0.35 : 0))) continue;
     poses.push({ ...objet, x: px, y: py });
   }
   const details: { x: number; y: number; noeud: ReactNode }[] = [];
-  for (let essai = 0; essai < 120 && details.length < 40; essai++) {
+  for (let essai = 0; essai < 120 && details.length < cases * 9; essai++) {
     const px = 8 + r() * (largeur - 16);
     const py = 8 + r() * (hauteur - 8);
     if (libre(px, py, -18)) details.push({ x: px, y: py, noeud: detail(biome, r) });
   }
   // Bosses du terrain : de grandes taches plus claires et plus sombres donnent du relief au sol.
-  const bosses = Array.from({ length: 5 }, () => ({ x: r() * largeur, y: r() * hauteur, rx: 70 + r() * 90, clair: r() > 0.5 }));
-  const id = `sol${zone}`;
+  const bosses = Array.from({ length: cases + 1 }, () => ({ x: r() * largeur, y: r() * hauteur, rx: 70 + r() * 90, clair: r() > 0.5 }));
+  const id = `sol${semaine}`;
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -267,8 +275,8 @@ export const Decor = memo(function Decor({ zone, largeur }: Props) {
       </Svg>
       {poses.map((p, i) => p.anime === 'flamme' ? <Flamme key={`a${i}`} x={p.x} y={p.y - 5} />
         : p.anime === 'lac' ? <Reflets key={`a${i}`} x={p.x} y={p.y - p.l! * 0.42} largeur={p.l! * 0.8} /> : null)}
-      {biome >= 4 ? <Flocons largeur={largeur} hauteur={hauteur} nombre={biome === 5 ? 12 : 6} graine={zone} /> : null}
-      <NuageVolant largeur={largeur} y={40 + (zone % 3) * 120} duree={26000 + (zone % 4) * 5000} delai={(zone % 5) * 3000} />
+      {biome >= 4 ? <Flocons largeur={largeur} hauteur={hauteur} nombre={biome === 5 ? 12 : 6} graine={semaine} /> : null}
+      <NuageVolant largeur={largeur} y={40 + (semaine % 3) * 90} duree={26000 + (semaine % 4) * 5000} delai={(semaine % 5) * 3000} />
     </View>
   );
 });

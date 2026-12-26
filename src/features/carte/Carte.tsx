@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Bouton, Compteur, Discret, HAUT_WEB, Ligne, Puce, Puces, Texte, Titre } from '@/components/ui';
-import { Kilo } from '@/components/ui/Kilo';
+import { Titre } from '@/components/ui';
+import { Kilo, type Humeur } from '@/components/ui/Kilo';
+import { SymboleEffort } from '@/components/ui/SymboleEffort';
 import { C, CARTE } from '@/constants/couleurs';
-import { BottomTabInset } from '@/constants/theme';
-import {
-  biomeDeLaZone, CASES_PAR_ZONE, casesPour, etapeDeLaCase, nomEtape, nomZone, pluriel, zoneDeLaCase,
-} from '@/core';
+import { P } from '@/constants/polices';
+import { caseSommet, etapeDeLaCase, etatRefuge, nomEtape, PAYSAGES, paysageDeLaSemaine, pluriel, SEANCES, semaineDeLaCase, type Etape } from '@/core';
 import { useApp } from '@/state/store';
 
 import { BordNuages, Deplace, Flotte, Pulsation } from './Animations';
@@ -16,41 +15,48 @@ import { Chemin } from './Chemin';
 import { Decor, SOLS } from './Decor';
 import { cheminX, PAS } from './geometrie';
 import { kilo } from './kilo';
+import { Arche, Refuge } from './Refuge';
 
 /**
- * La carte : un chemin qui monte, une case par séance, des zones qui se découvrent.
- * Dessinée en SVG « 2,5D » (faces claires et sombres, ombres au sol), avec de petites animations.
+ * Le sentier dessiné : une case par séance, un refuge au bout de chaque semaine, l'arche d'arrivée au sommet.
+ * Les règles sont dans src/core/sentier.ts. `basCache` : la hauteur couverte en bas par la feuille de la séance.
  */
-export function Carte() {
+export function Carte({ basCache, humeur, onLancer }: { basCache: number; humeur: Humeur; onLancer: () => void }) {
   const app = useApp();
-  const { etat, modeDev, blocage } = app;
-  const parSemaine = app.casesParSemaine;
+  const { etat, modeDev } = app;
+  const n = app.casesParSemaine;
+  const { height: hauteurEcran } = useWindowDimensions();
+  const { top } = useSafeAreaInsets();
   const [largeur, setLargeur] = useState(360);
-  const [formulaire, setFormulaire] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
   const defilement = useRef<ComponentRef<typeof ScrollView>>(null);
   const profil = etat.profil!;
   const c = etat.caseActuelle;
+  const sommet = caseSommet(etat.objectifs);
 
-  // Géométrie : on affiche les 3 dernières zones, puis les nuages.
-  // En dev : toute la carte, de la case 1 jusqu'au dernier objectif, sans nuages.
-  const zone = zoneDeLaCase(c);
-  const zoneBas = modeDev ? 0 : Math.max(0, zone - 2);
-  const zoneHaute = modeDev ? Math.max(zone + 1, ...etat.objectifs.map((o) => zoneDeLaCase(o.caseCible))) : zone;
-  const zonesVisibles = Array.from({ length: zoneHaute - zoneBas + 1 }, (_, i) => zoneBas + i);
-  const premiere = zoneBas * CASES_PAR_ZONE;
-  const derniere = (zoneHaute + 1) * CASES_PAR_ZONE - 1;
-  const tBas = zoneBas ? premiere - 0.8 : -1.3;
-  const tNuages = derniere + 0.55;
-  const hauteur = (tNuages + 1.7 - tBas) * PAS;
+  // Géométrie : les 2 dernières semaines, celle-ci et la suivante, puis les nuages.
+  // En dev : tout le sentier, de la case 1 au dernier objectif, sans nuages.
+  const semaine = semaineDeLaCase(c, n);
+  const premiereSemaine = modeDev ? 0 : Math.max(0, semaine - 2);
+  const derniereSemaine = modeDev ? Math.max(semaine + 1, ...etat.objectifs.map((o) => semaineDeLaCase(o.caseCible, n))) : semaine + 1;
+  const semaines = Array.from({ length: derniereSemaine - premiereSemaine + 1 }, (_, i) => premiereSemaine + i);
+  const premiere = premiereSemaine * n;
+  const derniere = (derniereSemaine + 1) * n - 1;
+  const tBas = premiereSemaine ? premiere - 0.5 : -1.3;
+  const tHaut = derniere + 0.5;
+  // En haut, assez de nuages pour lire leur texte sous les jetons du feu et de l'objectif.
+  const hauteur = (tHaut + (modeDev ? 1.7 : 2.6) - tBas) * PAS;
   const x = useCallback((t: number) => cheminX(t, largeur), [largeur]);
   const y = useCallback((t: number) => hauteur - (t - tBas) * PAS, [hauteur, tBas]);
+  const biome = (s: number) => paysageDeLaSemaine(s, n, sommet);
+  /** Du côté où il y a le plus de place par rapport au chemin. */
+  const xRefuge = (s: number) => (x((s + 1) * n - 0.7) > largeur / 2 ? 54 : largeur - 54);
 
   // Le message s'efface quand on avance d'une case.
   useEffect(() => setInfo(null), [c]);
 
   // Kilo reste sur son ancienne case tant que la séance est ouverte, puis saute sur la nouvelle
-  // une fois revenu sur la carte (petit délai : le temps que l'écran de séance se ferme).
+  // une fois revenu sur le sentier (petit délai : le temps que l'écran de séance se ferme).
   const [caseKilo, setCaseKilo] = useState(kilo.caseVue ?? c);
   useEffect(() => {
     if (etat.seanceEnCours) return;
@@ -58,163 +64,132 @@ export function Carte() {
     return () => clearTimeout(id);
   }, [c, etat.seanceEnCours]);
 
-  // On montre la case actuelle : quand on avance, et la première fois que la carte a sa taille.
+  // La case actuelle reste au milieu de la partie visible, au-dessus de la feuille.
   const centree = useRef(false);
-  const montrerCase = (anime: boolean) => defilement.current?.scrollTo({ y: Math.max(0, y(c) - 470), animated: anime });
+  const montrerCase = (anime: boolean) => defilement.current?.scrollTo({ y: Math.max(0, y(c) - (hauteurEcran - basCache) * 0.62), animated: anime });
   useEffect(() => {
-    const id = setTimeout(() => montrerCase(true), 80);
+    const id = setTimeout(() => montrerCase(centree.current), 80);
     return () => clearTimeout(id);
-  }, [c, largeur]);
+  }, [c, largeur, basCache]);
 
-  const prochain = app.prochain;
-  const caches = etat.objectifs.filter((o) => o.caseCible > derniere).sort((a, b) => a.caseCible - b.caseCible).slice(0, 3);
   const objectifDe = (g: number) => etat.objectifs.find((o) => o.caseCible === g);
-
-  // La case actuelle s'affiche dans l'en-tête : sur la carte, son étiquette recouvrait les cases voisines.
+  const caches = etat.objectifs.filter((o) => o.caseCible > derniere).sort((a, b) => a.caseCible - b.caseCible).slice(0, 2);
 
   const toucher = (g: number) => {
+    if (g === c) return onLancer();
     const o = objectifDe(g);
     const nom = `Case ${g + 1} : ${o ? `objectif ${o.libelle} · ` : ''}${nomEtape(etapeDeLaCase(profil, g))}`;
-    if (g < c) return setInfo(etat.casesSautees.includes(g) ? `${nom} · sautée, sans points` : `${nom} · faite ✓`);
-    if (g > c) return setInfo(`${nom} · à venir. Termine d'abord la case ${c + 1}.`);
-    if (modeDev) return app.demarrerCaseDev();
-    // Chaque blocage a sa phrase, affichée en gros sous l'en-tête.
-    if (app.enPause) return setInfo('Plan en pause : repose-toi. Pour reprendre, va dans Aujourd\'hui.');
-    if (app.feuRouge) return setInfo(`${app.feuRouge.texte} (Dans Aujourd'hui.)`);
-    if (blocage) return setInfo(`${blocage} (En démo : « passer au jour suivant » dans Aujourd'hui.)`);
-    if (etat.repos) return setInfo("Pas envie aujourd'hui, c'est noté. Pour t'entraîner quand même : « Finalement, je m'entraîne » dans Aujourd'hui.");
-    if (!app.feu) return setInfo("Fais d'abord ton check-in (onglet Aujourd'hui) : il adapte la séance à ta forme.");
-    return app.demarrerSeance();
+    setInfo(g > c ? `${nom}. À venir.` : etat.casesSautees.includes(g) ? `${nom}. Sautée, sans points.` : `${nom}. Faite !`);
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.encre }} edges={['top']}>
-      <ScrollView ref={defilement} onLayout={(e) => setLargeur(e.nativeEvent.layout.width)}
-        onContentSizeChange={() => { if (!centree.current) { centree.current = true; montrerCase(false); } }} contentContainerStyle={{ paddingBottom: BottomTabInset + 30 }}>
-        <View style={{ height: hauteur, overflow: 'hidden', backgroundColor: SOLS[biomeDeLaZone(zoneBas)] }}>
-          {zonesVisibles.map((zi) => (
-            <View key={zi} style={{ position: 'absolute', left: 0, right: 0, top: y(zi * CASES_PAR_ZONE + 4.5), height: CASES_PAR_ZONE * PAS }}>
-              <Decor zone={zi} largeur={largeur} />
+    <View style={{ flex: 1, backgroundColor: SOLS[biome(premiereSemaine)] }}>
+      <ScrollView
+        ref={defilement} showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" onLayout={(e) => setLargeur(e.nativeEvent.layout.width)}
+        onContentSizeChange={() => { if (!centree.current) { montrerCase(false); centree.current = true; } }} contentContainerStyle={{ paddingBottom: Math.max(0, basCache - 28) }}>
+        <View style={{ height: hauteur, overflow: 'hidden' }}>
+          {semaines.map((sem) => (
+            <View key={sem} style={{ position: 'absolute', left: 0, right: 0, top: y((sem + 1) * n - 0.5), height: n * PAS }}>
+              <Decor semaine={sem} cases={n} biome={biome(sem)} biomeSuivant={biome(sem + 1)} largeur={largeur} xRefuge={xRefuge(sem)} />
             </View>
           ))}
 
-          <Chemin largeur={largeur} hauteur={hauteur} debut={zoneBas ? tBas : -0.9} fin={tNuages} actuelle={c} x={x} y={y} />
+          <Chemin largeur={largeur} hauteur={hauteur} debut={premiereSemaine ? tBas : -0.9} fin={tHaut + 0.4} actuelle={c} x={x} y={y} />
 
-          {/* Les nuages cachent la zone suivante (pas en dev : toute la carte est visible). */}
-          {modeDev ? null : (
-            <>
-              <View style={[s.nuages, { height: y(tNuages) - 20 }]}>
-                <Titre taille={28} style={{ color: C.encre }}>Zone {zone + 2}</Titre>
-                <Text style={s.nuagesTexte}>Encore {pluriel((zone + 1) * CASES_PAR_ZONE - c, 'case')} pour la découvrir</Text>
-                {caches.map((o) => <Text key={o.id} style={s.etiquetteObjectif}>★ {o.libelle} · dans {pluriel(o.caseCible - c, 'case')}</Text>)}
-              </View>
-              <BordNuages largeur={largeur} y={y(tNuages) - 20} />
-            </>
-          )}
+          {/* L'arche d'arrivée derrière la case du sommet. */}
+          {sommet !== null && sommet >= premiere && sommet <= derniere ? <Arche x={x(sommet)} y={y(sommet)} /> : null}
 
-          {zonesVisibles.map((zi) => {
-            const t = zi ? zi * CASES_PAR_ZONE - 0.5 : -0.95;
-            return <Text key={zi} style={[s.panneau, { top: y(t) - 16 }, x(t) > largeur / 2 ? { left: 12 } : { right: 12 }]}>{nomZone(zi).toUpperCase()}</Text>;
+          {semaines.map((sem) => (
+            <Refuge key={sem} semaine={sem} etat={etatRefuge(sem, n, c, etat.casesSautees)} x={xRefuge(sem)} y={y((sem + 1) * n - 0.75)} />
+          ))}
+
+          {/* Le nom du paysage, là où il change. */}
+          {semaines.filter((sem) => sem === 0 || biome(sem) !== biome(sem - 1)).map((sem) => {
+            const t = sem ? sem * n - 0.05 : -0.8;
+            return <Text key={sem} style={[s.panneau, { top: y(t) - 14 }, x(t) > largeur / 2 ? { left: 12 } : { right: 12 }]}>{PAYSAGES[biome(sem)]}</Text>;
           })}
 
           {Array.from({ length: derniere - premiere + 1 }, (_, i) => premiere + i).map((g) => {
             const o = objectifDe(g);
+            const etape = etapeDeLaCase(profil, g);
             const etatCase = g < c ? (etat.casesSautees.includes(g) ? 'sautee' : 'faite') : g === c ? 'encours' : 'avenir';
-            const nbEfforts = etapeDeLaCase(profil, g).efforts.length;
-            const debutSemaine = g > 0 && g % parSemaine === 0;
             const aGauche = x(g) > largeur / 2;
             return (
               <View key={g}>
                 <Case3D
-                  x={x(g)} y={y(g)} etat={etatCase} objectif={!!o}
-                  libelle={`Case ${g + 1}${o ? `, objectif ${o.libelle}` : ''}, ${nomEtape(etapeDeLaCase(profil, g))}`}
+                  x={x(g)} y={y(g)} etat={etatCase} objectif={!!o} etape={etape} faits={etatCase === 'encours' ? etat.effortsCase.length : 0}
+                  libelle={`Case ${g + 1}${o ? `, objectif ${o.libelle}` : ''}, ${nomEtape(etape)}${g === c ? ', à faire' : ''}`}
                   texte={o ? '★' : etatCase === 'faite' ? '✓' : etatCase === 'sautee' ? '↷' : String(g + 1)}
-                  efforts={nbEfforts}
-                  faits={etatCase === 'faite' ? nbEfforts : etatCase === 'encours' ? etat.effortsCase.length : 0}
                   onPress={() => toucher(g)}
                 />
-                {debutSemaine && !o ? (
-                  <Text style={[s.semaine, { top: y(g) - 13 }, aGauche ? { right: largeur - x(g) + 44 } : { left: x(g) + 44 }]}>Semaine {g / parSemaine + 1}</Text>
-                ) : null}
                 {o && g !== c ? (
-                  <Text style={[s.etiquetteObjectif, { position: 'absolute', top: y(g) - 16, maxWidth: 150 }, aGauche ? { right: largeur - x(g) + 40 } : { left: x(g) + 40 }]}>
-                    {o.libelle}{g > c ? ` · dans ${pluriel(g - c, 'case')}` : ''}
-                  </Text>
+                  <Text style={[s.etiquetteObjectif, { position: 'absolute', top: y(g) + 38, maxWidth: 170 }, aGauche ? { right: largeur - x(g) - 40 } : { left: x(g) - 40 }]}>{o.libelle}</Text>
                 ) : null}
               </View>
             );
           })}
 
           {/* Kilo attend sur la case actuelle, et y saute quand on avance. */}
-          <Deplace x={x(caseKilo) > largeur / 2 ? x(caseKilo) - 104 : x(caseKilo) + 40} y={y(caseKilo) - 44} cle={caseKilo}>
-            <Flotte>
-              <View style={s.ombreKilo} />
-              <Kilo taille={66} dort={!!blocage} />
-            </Flotte>
+          <Deplace x={x(caseKilo) > largeur / 2 ? x(caseKilo) - 132 : x(caseKilo) + 42} y={y(caseKilo) - 46} cle={caseKilo}>
+            <View style={s.ombreKilo} />
+            <Flotte amplitude={4}><Kilo taille={90} humeur={humeur} /></Flotte>
           </Deplace>
+
+          {/* Les nuages cachent la suite (pas en dev : tout le sentier est visible). */}
+          {modeDev ? null : (
+            <>
+              <View style={[s.nuages, { height: y(tHaut) - 20 }]}>
+                <Titre taille={24}>{PAYSAGES[biome(derniereSemaine + 1)]}</Titre>
+                <Text style={s.nuagesTexte}>Atteins le prochain refuge pour voir plus loin</Text>
+                {caches.map((o) => <Text key={o.id} style={s.etiquetteObjectif}>{o.libelle} · dans {pluriel(o.caseCible - c, 'case')}</Text>)}
+              </View>
+              <BordNuages largeur={largeur} y={y(tHaut) - 20} />
+            </>
+          )}
         </View>
       </ScrollView>
 
-      {/* Le rond jaune : nombre de cases jusqu'au prochain objectif. Le toucher ouvre les objectifs. */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={prochain ? `Objectif ${prochain.libelle} : encore ${pluriel(prochain.caseCible - c, 'case')}` : 'Ajouter un objectif'}
-        onPress={() => setFormulaire(true)}
-        style={({ pressed }) => [s.rond, { top: 12 + HAUT_WEB }, pressed && { transform: [{ translateY: 3 }] }]}>
-        <Text style={s.rondEtoile}>★</Text>
-        <Text style={s.rondNombre}>{prochain ? prochain.caseCible - c : '+'}</Text>
-      </Pressable>
-
-      {/* Le message d'une case touchée (faite, à venir, ou pourquoi elle est bloquée). */}
+      {/* Le message d'une case touchée. */}
       {info ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Fermer le message" onPress={() => setInfo(null)} style={[s.info, { top: 12 + HAUT_WEB }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${info} Fermer le message`} onPress={() => setInfo(null)} style={[s.info, { top: top + 74 }]}>
           <Text style={s.infoTexte}>{info}</Text>
           <Text style={s.infoFermer}>✕</Text>
         </Pressable>
       ) : null}
-
-      {formulaire ? <FormulaireObjectif fermer={() => setFormulaire(false)} /> : null}
-    </SafeAreaView>
+    </View>
   );
 }
 
-const TRANCHE = 7; // épaisseur de la case, en points
+const TRANCHE = 8; // épaisseur de la case, en points
 
-/** Une case en relief : la face du dessus, la tranche plus sombre, l'ombre au sol. Elle s'enfonce quand on appuie. */
-function Case3D({ x, y, etat, objectif, libelle, texte, efforts, faits, onPress }: {
+/** Une case : un disque de fonte posé sur le chemin (rainure, reflet, tranche). Elle s'enfonce quand on appuie. */
+function Case3D({ x, y, etat, objectif, libelle, texte, etape, faits, onPress }: {
   x: number; y: number; etat: 'faite' | 'sautee' | 'encours' | 'avenir'; objectif: boolean; libelle: string; texte: string;
-  /** Nombre d'efforts de la case (2 = case double) et combien sont faits. */
-  efforts: number; faits: number; onPress: () => void;
+  etape: Etape; faits: number; onPress: () => void;
 }) {
-  const t = objectif ? 70 : etat === 'encours' ? 68 : 60;
+  const t = objectif ? 74 : etat === 'encours' ? 74 : 58;
   const dessus = objectif ? C.objectif : etat === 'faite' ? CARTE.caseFaite : etat === 'sautee' ? CARTE.caseSautee : etat === 'encours' ? C.accent : CARTE.caseAVenir;
   const tranche = objectif ? CARTE.caseObjectifTranche : etat === 'faite' ? CARTE.caseFaiteTranche : etat === 'sautee' ? CARTE.caseSauteeTranche : etat === 'encours' ? CARTE.caseEnCoursTranche : CARTE.caseAVenirTranche;
-  const couleurTexte = objectif ? C.encre : etat === 'avenir' ? '#5B5F6A' : C.ivoire;
+  const clair = objectif || etat === 'avenir';
   return (
     <View style={{ position: 'absolute', left: x - t / 2, top: y - t / 2, width: t, height: t + TRANCHE }}>
-      <View style={[s.ombreCase, { width: t * 0.92, height: t * 0.26, left: t * 0.04, top: t + TRANCHE - t * 0.15 }]} />
-      {/* L'anneau qui pulse, centré sur la case entière (face + tranche). */}
-      {etat === 'encours' || (objectif && etat === 'avenir') ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left: -2, top: TRANCHE / 2 - 2 }}>
-          <Pulsation taille={t + 4} couleur={etat === 'encours' ? C.accent : C.objectif} />
-        </View>
+      <View style={[s.ombreCase, { width: t * 1.04, height: t * 0.34, left: -t * 0.02, top: t + TRANCHE - t * 0.2 }]} />
+      {etat === 'encours' ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: -2, top: TRANCHE / 2 - 2 }}><Pulsation taille={t + 4} couleur={objectif ? C.objectif : C.accent} /></View>
       ) : null}
-      <Pressable accessibilityRole="button" accessibilityLabel={libelle} onPress={onPress} style={{ width: t, height: t + TRANCHE }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={libelle} onPress={onPress} hitSlop={6} style={{ width: t, height: t + TRANCHE }}>
         {({ pressed }) => (
           <>
             <View style={{ position: 'absolute', top: TRANCHE, width: t, height: t, borderRadius: t / 2, backgroundColor: tranche }} />
-            <View style={[s.dessus, { top: pressed ? TRANCHE - 2 : 0, width: t, height: t, borderRadius: t / 2, backgroundColor: dessus }]}>
-              <View style={[s.reflet, { width: t * 0.42, height: t * 0.16, top: t * 0.1, left: t * 0.18 }]} />
-              <Text style={[s.caseTexte, { color: couleurTexte }]}>{texte}</Text>
+            <View style={[s.dessus, { top: pressed ? TRANCHE - 2 : 0, width: t, height: t, borderRadius: t / 2, backgroundColor: dessus, borderColor: etat === 'faite' ? '#3E6353' : C.blanc }]}>
+              <View style={[s.rainure, { width: t - 17, height: t - 17, borderRadius: t / 2, borderColor: clair ? 'rgba(18,41,31,0.14)' : 'rgba(255,255,255,0.26)' }]} />
+              <View style={[s.reflet, { width: t * 0.34, height: t * 0.12, top: t * 0.08, left: t * 0.16 }]} />
+              <Text style={[s.caseTexte, { color: clair ? C.foret : C.blanc, fontSize: t * 0.34, lineHeight: t * 0.42 }]}>{texte}</Text>
             </View>
-            {/* Case double : 2 pastilles, remplies au fur et à mesure des efforts. */}
-            {efforts > 1 ? (
-              <View style={[s.pastilles, { top: (pressed ? TRANCHE - 2 : 0) - 10, left: t - 36 }]}>
-                {Array.from({ length: efforts }, (_, i) => (
-                  <View key={i} style={[s.pastille, i < faits && s.pastillePleine]}>
-                    {i < faits ? <Text style={s.pastilleCoche}>✓</Text> : null}
-                  </View>
-                ))}
+            {/* Ce qui attend sur la case : un rond bleu pour la course, un carré sombre pour le renfo. */}
+            {etat === 'avenir' || etat === 'encours' ? (
+              <View style={[s.pastilles, { top: (pressed ? TRANCHE - 2 : 0) - 9 }]}>
+                {etape.efforts.map((id, i) => <SymboleEffort key={i} type={SEANCES[id].type} fait={i < faits} />)}
               </View>
             ) : null}
           </>
@@ -224,86 +199,24 @@ function Case3D({ x, y, etat, objectif, libelle, texte, efforts, faits, onPress 
   );
 }
 
-type Type = 'course' | 'poids' | 'force';
-const TEMPS: Record<string, number> = { '5 km': 20, '10 km': 40, Semi: 90, Marathon: 195 };
-const duree = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : `${min} min`);
-
-/** Le formulaire qui place un objectif sur la carte. */
-function FormulaireObjectif({ fermer }: { fermer: () => void }) {
-  const { etat, ajouterObjectif, supprimerObjectif } = useApp();
-  const profil = etat.profil!;
-  const [type, setType] = useState<Type>('course');
-  const [distance, setDistance] = useState('10 km');
-  const [minutes, setMinutes] = useState(40);
-  const [poids, setPoids] = useState(profil.poidsCibleKg);
-  const [exercice, setExercice] = useState('Squat');
-  const [charge, setCharge] = useState(120);
-  const [jours, setJours] = useState(28);
-  const libelle = type === 'course' ? `${distance} en ${duree(minutes)}` : type === 'poids' ? `Peser ${poids} kg` : `${exercice} à ${String(charge).replace('.', ',')} kg`;
-  const cases = casesPour(jours, profil.seancesParSemaine);
-
-  return (
-    <View style={s.feuille}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: BottomTabInset + 30 }}>
-        <View style={s.rang}><Titre taille={26}>Nouvel objectif</Titre><Puce libelle="Fermer" onPress={fermer} /></View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {([['course', 'Course'], ['poids', 'Poids'], ['force', 'Force']] as const).map(([cle, nom]) => <Puce key={cle} etire libelle={nom} actif={type === cle} onPress={() => setType(cle)} />)}
-        </View>
-        {type === 'course' ? (
-          <>
-            <Puces>{Object.keys(TEMPS).map((d) => <Puce key={d} libelle={d} actif={distance === d} onPress={() => { setDistance(d); setMinutes(TEMPS[d]); }} />)}</Puces>
-            <Compteur libelle="Temps visé" valeur={duree(minutes)} onMoins={() => setMinutes(Math.max(10, minutes - 1))} onPlus={() => setMinutes(minutes + 1)} />
-          </>
-        ) : type === 'poids' ? (
-          <Compteur libelle="Poids visé" valeur={`${poids} kg`} onMoins={() => setPoids(poids - 1)} onPlus={() => setPoids(poids + 1)} />
-        ) : (
-          <>
-            <Puces>{['Squat', 'Développé couché', 'Soulevé de terre'].map((e) => <Puce key={e} libelle={e} actif={exercice === e} onPress={() => setExercice(e)} />)}</Puces>
-            <Compteur libelle="Charge visée" valeur={`${String(charge).replace('.', ',')} kg`} onMoins={() => setCharge(Math.max(20, charge - 2.5))} onPlus={() => setCharge(charge + 2.5)} />
-          </>
-        )}
-        <Compteur libelle="Dans" valeur={`${jours} jours`} onMoins={() => setJours(Math.max(7, jours - 7))} onPlus={() => setJours(jours + 7)} />
-        <Text style={s.jaune}>★ {libelle} · case {etat.caseActuelle + cases + 1}, dans {pluriel(cases, 'séance')}</Text>
-        <Bouton titre="Placer sur la carte" onPress={() => { ajouterObjectif(libelle, type, jours); fermer(); }} />
-        {etat.objectifs.map((o) => (
-          <Ligne key={o.id}>
-            <Texte style={{ flex: 1, fontWeight: '600' }}>{o.libelle}</Texte>
-            <Discret>case {o.caseCible + 1}</Discret>
-            {o.id === 'course' ? null : <Puce libelle="✕" onPress={() => supprimerObjectif(o.id)} />}
-          </Ligne>
-        ))}
-      </ScrollView>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
-  rang: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
-  jaune: { color: C.objectif, fontSize: 14, fontWeight: '700' },
-  info: { position: 'absolute', left: 14, right: 92, flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: C.encre2, borderColor: C.accent, borderWidth: 2, borderRadius: 16, padding: 12 },
-  rond: {
-    position: 'absolute', right: 14, width: 66, height: 66, borderRadius: 33, backgroundColor: C.objectif,
-    alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: C.blanc,
-    borderBottomWidth: 8, borderBottomColor: CARTE.caseObjectifTranche,
-    shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6,
+  info: {
+    position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: C.papier, borderRadius: 18, padding: 14,
+    shadowColor: C.foret, shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
-  rondEtoile: { color: C.encre, fontSize: 12, lineHeight: 13, fontWeight: '900' },
-  rondNombre: { color: C.encre, fontSize: 24, lineHeight: 26, fontWeight: '900' },
-  infoTexte: { flex: 1, color: C.ivoire, fontSize: 15, fontWeight: '600', lineHeight: 21 },
-  infoFermer: { color: C.discretSombre, fontSize: 16, fontWeight: '700' },
-  nuages: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: '#F4F6FA', alignItems: 'center', paddingTop: 16, gap: 6, zIndex: 2 },
-  nuagesTexte: { color: C.encre, fontWeight: '700', fontSize: 15 },
-  panneau: { position: 'absolute', backgroundColor: C.encre, color: C.ivoire, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, fontWeight: '900', fontSize: 15, overflow: 'hidden', borderBottomWidth: 4, borderColor: '#000000' },
-  pastilles: { position: 'absolute', flexDirection: 'row', gap: 3, backgroundColor: C.encre, borderRadius: 10, paddingHorizontal: 5, paddingVertical: 4, borderWidth: 2, borderColor: C.blanc },
-  pastille: { width: 15, height: 15, borderRadius: 8, borderWidth: 2, borderColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' },
-  pastillePleine: { backgroundColor: C.ivoire, borderColor: C.ivoire },
-  pastilleCoche: { color: C.encre, fontSize: 10, fontWeight: '900', lineHeight: 12 },
-  semaine: { position: 'absolute', backgroundColor: 'rgba(14,15,18,0.78)', color: C.ivoire, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 4, fontSize: 12.5, fontWeight: '800', overflow: 'hidden' },
-  dessus: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: 'rgba(255,255,255,0.92)' },
-  reflet: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.3)' },
+  infoTexte: { flex: 1, color: C.foret, fontSize: 15, fontFamily: P.demi, lineHeight: 21 },
+  infoFermer: { color: C.discret, fontSize: 16, fontFamily: P.gras },
+  nuages: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: '#F4F6FA', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 26, gap: 6 },
+  nuagesTexte: { color: C.discret, fontFamily: P.demi, fontSize: 15 },
+  panneau: {
+    position: 'absolute', backgroundColor: C.foret, color: C.blanc, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 5, fontFamily: P.noir, fontSize: 16, overflow: 'hidden',
+  },
+  pastilles: { position: 'absolute', right: -8, flexDirection: 'row', gap: 4, backgroundColor: C.blanc, borderRadius: 11, paddingHorizontal: 5, paddingVertical: 4, borderWidth: 1, borderColor: 'rgba(18,41,31,0.15)' },
+  dessus: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderWidth: 3 },
+  rainure: { position: 'absolute', borderWidth: 2.5 },
+  reflet: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.4)', transform: [{ rotate: '-24deg' }] },
   ombreCase: { position: 'absolute', borderRadius: 999, backgroundColor: CARTE.ombre },
-  ombreKilo: { position: 'absolute', left: 14, top: 50, width: 40, height: 10, borderRadius: 20, backgroundColor: CARTE.ombre },
-  caseTexte: { fontSize: 21, fontWeight: '900' },
-  etiquetteObjectif: { backgroundColor: C.objectif, color: C.encre, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, fontSize: 13.5, fontWeight: '700', overflow: 'hidden' },
-  feuille: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 90, backgroundColor: '#14161B', borderTopLeftRadius: 28, borderTopRightRadius: 28 },
+  ombreKilo: { position: 'absolute', left: 18, top: 64, width: 54, height: 12, borderRadius: 20, backgroundColor: CARTE.ombre },
+  caseTexte: { fontFamily: P.noir, textAlign: 'center' },
+  etiquetteObjectif: { backgroundColor: C.objectif, color: C.encre, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, fontSize: 13.5, fontFamily: P.gras, overflow: 'hidden' },
 });

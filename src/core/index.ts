@@ -12,6 +12,7 @@ export * from './journee';
 export * from './profil';
 export * from './demo';
 export * from './rythme';
+export * from './sentier';
 export * from './aleas';
 export * from './montre';
 export * from './rang';

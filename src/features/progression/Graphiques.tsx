@@ -3,14 +3,15 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 
 import { C } from '@/constants/couleurs';
+import { P } from '@/constants/polices';
 
 // Les graphiques de Progrès, en SVG. Règles : traits fins (2 px), une seule échelle,
 // grille discrète, peu d'étiquettes ; on touche une semaine pour voir ses valeurs.
 
 const H = 150; // hauteur du tracé
 const M = { haut: 14, bas: 22, gauche: 6, droite: 34 };
-const GRILLE = 'rgba(255,255,255,0.08)';
-const PLAN = 'rgba(243,241,236,0.55)';
+const GRILLE = 'rgba(18,41,31,0.09)';
+const PLAN = 'rgba(18,41,31,0.5)';
 
 const etiquette = (i: number, n: number) => (i === n - 1 ? 'Cette sem.' : `S-${n - 1 - i}`);
 
@@ -59,12 +60,12 @@ export function CourbeAvancement({ parSemaine, plan }: { parSemaine: number[]; p
       <View onLayout={(e) => setLargeur(e.nativeEvent.layout.width)} accessible accessibilityLabel={`Avancement : ${cumul[n - 1]} cases faites, le plan en prévoit ${prevu[n - 1]}`}>
         <Svg width={largeur} height={H + M.haut + M.bas}>
           {[0.25, 0.5, 0.75, 1].map((f) => <Line key={f} x1={M.gauche} x2={largeur - M.droite} y1={y(max * f / 1.1)} y2={y(max * f / 1.1)} stroke={GRILLE} strokeWidth={1} />)}
-          <Line x1={M.gauche} x2={largeur - M.droite} y1={y(0)} y2={y(0)} stroke="rgba(255,255,255,0.25)" strokeWidth={1} />
+          <Line x1={M.gauche} x2={largeur - M.droite} y1={y(0)} y2={y(0)} stroke="rgba(18,41,31,0.3)" strokeWidth={1} />
           <Path d={aire} fill={C.accent} opacity={0.18} />
           <Path d={trace(prevu)} stroke={PLAN} strokeWidth={2} strokeDasharray="5 5" fill="none" />
           <Path d={trace(cumul)} stroke={C.accent} strokeWidth={2.5} strokeLinejoin="round" fill="none" />
-          {choix !== null ? <Line x1={x(choix)} x2={x(choix)} y1={M.haut} y2={y(0)} stroke="rgba(255,255,255,0.35)" strokeWidth={1} /> : null}
-          {cumul.map((v, i) => <Circle key={i} cx={x(i)} cy={y(v)} r={choix === i || i === n - 1 ? 5 : 3} fill={C.accent} stroke={C.encre} strokeWidth={2} />)}
+          {choix !== null ? <Line x1={x(choix)} x2={x(choix)} y1={M.haut} y2={y(0)} stroke="rgba(18,41,31,0.35)" strokeWidth={1} /> : null}
+          {cumul.map((v, i) => <Circle key={i} cx={x(i)} cy={y(v)} r={choix === i || i === n - 1 ? 5 : 3} fill={C.accent} stroke={C.papier} strokeWidth={2} />)}
         </Svg>
         {/* Étiquettes : la valeur finale à droite, et les semaines en bas. */}
         <Text style={[s.valeur, { top: y(cumul[n - 1]) - 9, left: x(n - 1) + 8 }]}>{cumul[n - 1]}</Text>
@@ -81,9 +82,9 @@ const s = StyleSheet.create({
   legende: { flexDirection: 'row', gap: 16, marginBottom: 4 },
   cle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   trait: { width: 18, height: 3, borderRadius: 2 },
-  legendeTexte: { color: C.discretSombre, fontSize: 13, fontWeight: '600' },
-  bulle: { color: C.ivoire, fontSize: 13, fontWeight: '700', minHeight: 18, marginBottom: 4 },
-  valeur: { position: 'absolute', color: C.ivoire, fontSize: 14, fontWeight: '800' },
+  legendeTexte: { color: C.discret, fontSize: 13, fontFamily: P.demi },
+  bulle: { color: C.foret, fontSize: 13, fontFamily: P.gras, minHeight: 18, marginBottom: 4 },
+  valeur: { position: 'absolute', color: C.foret, fontSize: 14, fontFamily: P.noir },
   axe: { position: 'absolute', left: 0, right: 0, top: H + M.haut + 4, flexDirection: 'row' },
-  axeTexte: { color: C.discretSombre, fontSize: 11, textAlign: 'center' },
+  axeTexte: { color: C.discret, fontSize: 11, textAlign: 'center' },
 });

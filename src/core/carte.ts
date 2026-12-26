@@ -9,25 +9,7 @@ export function libelleCourse(course: NonNullable<Profil['course']>): string {
 }
 
 // La carte : une case = une séance. On avance quand on veut, sans jour imposé.
-// La carte est infinie : les zones s'enchaînent, 5 cases par zone.
-
-export const CASES_PAR_ZONE = 5;
-
-const NOMS_ZONES = [
-  'Camp de base', 'La forêt', 'Le lac', 'Le col', 'La crête', 'Les neiges',
-  'La vallée', 'Les grands pins', 'Les étangs', 'Les éboulis', 'Les aiguilles', 'Le glacier',
-];
-
-/** 6 décors existent pour l'instant ; ils se répètent en attendant les nouveaux biomes. */
-export const NOMBRE_DE_BIOMES = 6;
-
-export const zoneDeLaCase = (c: number) => Math.floor(c / CASES_PAR_ZONE);
-export const biomeDeLaZone = (zone: number) => zone % NOMBRE_DE_BIOMES;
-
-export function nomZone(zone: number): string {
-  const tour = Math.floor(zone / NOMS_ZONES.length);
-  return NOMS_ZONES[zone % NOMS_ZONES.length] + (tour > 0 ? ` ${tour + 1}` : '');
-}
+// Semaines, refuges et paysages : voir sentier.ts.
 
 type ProfilPlan = Pick<Profil, 'course' | 'seancesParSemaine' | 'enParallele'>;
 
