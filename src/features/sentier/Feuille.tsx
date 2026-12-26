@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Bouton, Discret, Lien, Puce, Puces, Texte, Titre } from '@/components/ui';
+import { Bandeau, Bouton, Discret, Lien, Puce, Puces, Texte, Titre } from '@/components/ui';
 import { SymboleEffort } from '@/components/ui/SymboleEffort';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { adapterSeance, ajusterSeance, casesAvantRefuge, DUREES_PAUSE, pluriel, RAISONS, SEANCES, semaineDeLaCase, type IdSeance, type Raison, type Seance } from '@/core';
+import { adapterSeance, ajusterSeance, casesAvantRavito, caseSommet, PAYSAGES, paysageDeLaSemaine, DUREES_PAUSE, pluriel, RAISONS, SEANCES, semaineDeLaCase, type IdSeance, type Raison, type Seance } from '@/core';
 import { CheckIn } from '@/features/checkin/CheckIn';
 import { EnvoyerMontre } from '@/features/montre/EnvoyerMontre';
 import { useApp } from '@/state/store';
@@ -26,15 +26,13 @@ export function Feuille() {
   if (vue === 'bilan' && app.bilan) return <Bilan fermer={() => setVue('seance')} />;
 
   const semaine = semaineDeLaCase(etat.caseActuelle, app.casesParSemaine);
-  const avant = casesAvantRefuge(etat.caseActuelle, app.casesParSemaine);
-  // Entre deux semaines (la suivante ouvre lundi), Kilo est au refuge.
-  const auRefuge = !!app.blocage && avant === app.casesParSemaine && etat.caseActuelle > 0;
+  const monde = PAYSAGES[paysageDeLaSemaine(semaine, app.casesParSemaine, caseSommet(etat.objectifs))].toLowerCase();
+  const avant = casesAvantRavito(etat.caseActuelle, app.casesParSemaine);
+  // Entre deux semaines (la suivante ouvre lundi), Kilo est au ravito.
+  const auRavito = !!app.blocage && avant === app.casesParSemaine && etat.caseActuelle > 0;
   return (
     <View style={{ gap: 14 }}>
-      <View style={s.rang}>
-        <Discret>Case {etat.caseActuelle + 1}, semaine {semaine + 1}</Discret>
-        <Discret>{auRefuge ? 'Au refuge' : avant === 1 ? 'Refuge au bout de cette case' : `Refuge dans ${pluriel(avant, 'case')}`}</Discret>
-      </View>
+      <Bandeau gauche={`Semaine ${semaine + 1}, ${monde}`} droite={auRavito ? 'Au ravito' : avant === 1 ? 'Ravito juste après' : `Ravito dans ${pluriel(avant, 'case')}`} />
       {app.seanceDuJour && !etat.repos ? <SeanceDuJour empeche={() => setVue('empeche')} /> : <PasDeSeance />}
       {app.bilan ? <Lien titre="Voir le bilan de la semaine" onPress={() => setVue('bilan')} /> : null}
       {app.modeDev ? <Lien titre="Démo : passer au jour suivant" onPress={app.jourSuivant} /> : null}
@@ -60,10 +58,15 @@ function SeanceDuJour({ empeche }: { empeche: () => void }) {
     <>
       <View style={{ gap: 5 }}>
         <View style={s.titre}>
-          <SymboleEffort type={seance.type} taille={22} />
-          <Titre taille={30} style={{ flex: 1 }}>{seance.nom}</Titre>
+          <Text accessibilityLabel={`Case ${etat.caseActuelle + 1}`} style={s.dossard}>{etat.caseActuelle + 1}</Text>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Titre taille={27}>{seance.nom}</Titre>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <SymboleEffort type={seance.type} taille={14} />
+              <Texte style={{ fontFamily: P.gras, flex: 1 }}>{details(seance)}</Texte>
+            </View>
+          </View>
         </View>
-        <Texte style={{ fontFamily: P.gras }}>{details(seance)}</Texte>
         {pourquoi ? <Texte>{pourquoi}</Texte> : null}
         {app.enReprise ? <Discret>Semaine de reprise : séances à 70 % (encore {pluriel(etat.suivi.reprise, 'jour')}).</Discret> : null}
       </View>
@@ -98,7 +101,7 @@ function PasDeSeance() {
   const fait = etat.faitsAujourdhui.length > 0;
   const recupFaite = etat.recupDuJour;
   const [titre, texte] = blocage
-    ? fait ? ['Belle journée', blocage] : ['Bien arrivé au refuge', blocage]
+    ? fait ? ['Belle journée', blocage] : ['Bien arrivé au ravito', blocage]
     : recupFaite ? ['Récup faite', 'Ta journée est validée. Ta case t\'attend, reviens en forme.']
     : feuRouge ? etat.repos && feuRouge.recup
       ? ['Repos complet', 'C\'est noté. Ta case t\'attend, et la récup reste possible si tu changes d\'avis.']
@@ -129,6 +132,7 @@ function JeNePeuxPas({ fermer }: { fermer: () => void }) {
   const puis = (action: () => void) => () => { fermer(); action(); };
   return (
     <View style={{ gap: 14 }}>
+      <Bandeau gauche={`Case ${app.etat.caseActuelle + 1}`} droite="Je ne peux pas" />
       <Titre taille={28}>Qu'est-ce qui se passe ?</Titre>
       <Puces>
         {RAISONS.map((r) => <Puce key={r.cle} libelle={r.libelle} actif={raison === r.cle} onPress={() => setRaison(r.cle)} />)}
@@ -156,6 +160,7 @@ function Bilan({ fermer }: { fermer: () => void }) {
   const jours = app.bilan!.proposerJours;
   return (
     <View style={{ gap: 14 }}>
+      <Bandeau gauche="Bilan" />
       <Titre taille={28}>Bilan de la semaine</Titre>
       {app.bilan!.messages.map((m) => <Texte key={m}>{m}</Texte>)}
       {jours ? <Bouton titre={`Passer à ${pluriel(jours, 'jour')}`} onPress={() => { fermer(); app.accepterBilan(jours); }} /> : null}
@@ -169,10 +174,10 @@ function EnPause() {
   const app = useApp();
   return (
     <View style={{ gap: 14 }}>
-      <Discret>Encore {pluriel(app.etat.suivi.pause, 'jour')}</Discret>
+      <Bandeau gauche="Plan en pause" droite={`Encore ${pluriel(app.etat.suivi.pause, 'jour')}`} />
       <View style={{ gap: 6 }}>
-        <Titre taille={30}>Plan en pause</Titre>
-        <Texte>Repose-toi, Kilo t'attend. Ta série et ta semaine sont gelées : tu ne perds rien. Au retour, une semaine de reprise à 70 %.</Texte>
+        <Titre taille={30}>Kilo garde ta place</Titre>
+        <Texte>Repose-toi. Ta série et ta semaine sont gelées : tu ne perds rien. Au retour, une semaine de reprise à 70 %.</Texte>
       </View>
       <Bouton titre="Je reprends le plan" onPress={app.reprendre} />
       {app.modeDev ? <Lien titre="Démo : passer au jour suivant" onPress={app.jourSuivant} /> : null}
@@ -181,9 +186,9 @@ function EnPause() {
 }
 
 const s = StyleSheet.create({
-  rang: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
-  titre: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  autre: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, backgroundColor: C.mousse, borderRadius: 17, paddingHorizontal: 14, paddingVertical: 8 },
-  autreNom: { color: C.foret, fontFamily: P.gras, fontSize: 16, lineHeight: 21 },
-  autreAction: { color: C.foret, fontFamily: P.gras, fontSize: 14 },
+  titre: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  dossard: { color: C.accent, fontFamily: P.noir, fontSize: 92, lineHeight: 84 },
+  autre: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, backgroundColor: C.craie, borderRadius: 17, paddingHorizontal: 14, paddingVertical: 8 },
+  autreNom: { color: C.nuit, fontFamily: P.gras, fontSize: 16, lineHeight: 21 },
+  autreAction: { color: C.nuit, fontFamily: P.gras, fontSize: 14 },
 });

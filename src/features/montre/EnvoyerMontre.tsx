@@ -51,7 +51,7 @@ export function EnvoyerMontre({ id, format, fermer }: { id: IdSeance; format: Fo
         {message ? <Texte style={{ fontFamily: P.gras }}>{message}</Texte> : null}
 
         <Bloc style={{ gap: 6 }}>
-          <Texte style={{ fontFamily: P.noir }}>Mettre la séance sur la montre</Texte>
+          <Texte style={{ fontFamily: P.gras }}>Mettre la séance sur la montre</Texte>
           <Discret>1. Branche ta montre à l'ordinateur avec son câble USB.</Discret>
           <Discret>2. Ouvre le dossier GARMIN, puis NewFiles.</Discret>
           <Discret>3. Copie le fichier dedans, puis débranche la montre.</Discret>
@@ -75,6 +75,6 @@ const s = StyleSheet.create({
   rang: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   fermerZone: { width: 48, height: 48, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
   fermer: { color: C.discret, fontSize: 20, fontFamily: P.gras },
-  pas: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.mousse, borderRadius: 14, padding: 12 },
-  numero: { color: C.blanc, backgroundColor: C.accent, width: 26, height: 26, borderRadius: 13, textAlign: 'center', lineHeight: 26, fontFamily: P.noir, overflow: 'hidden' },
+  pas: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.craie, borderRadius: 14, padding: 12 },
+  numero: { color: C.blanc, backgroundColor: C.accent, width: 26, height: 26, borderRadius: 13, textAlign: 'center', lineHeight: 26, fontFamily: P.gras, overflow: 'hidden' },
 });

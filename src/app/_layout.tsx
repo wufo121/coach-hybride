@@ -18,7 +18,7 @@ SplashScreen.preventAutoHideAsync();
 
 /**
  * Choisit ce qui s'affiche : l'ouverture (relecture du compte), le démarrage, ou les onglets. La séance en cours passe par-dessus les onglets
- * sans les retirer : au retour, on retrouve l'onglet où on était (et le sentier peut montrer Kilo qui avance).
+ * sans les retirer : au retour, on retrouve l'onglet où on était (et le parcours peut montrer Kilo qui avance).
  */
 function Contenu() {
   const { etat } = useApp();
@@ -32,7 +32,7 @@ function Contenu() {
   );
 }
 
-const THEME = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: C.papier, card: C.papier, text: C.foret, primary: C.accent } };
+const THEME = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: C.papier, card: C.papier, text: C.nuit, primary: C.accent } };
 
 export default function Racine() {
   // Si la police ne se charge pas, l'app s'ouvre quand même avec celle du téléphone.

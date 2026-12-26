@@ -3,11 +3,11 @@ import { StyleSheet, TextInput, View } from 'react-native';
 
 import { apiDisponible } from '@/api/client';
 import { Bouton, Compteur, Discret, Ecran, Puce, Puces, Barre, Texte, Titre } from '@/components/ui';
-import { KiloDit } from '@/components/ui/Kilo';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import { borner, dateDansSemaines, type ObjectifParallele, type Profil, type TypeCourse } from '@/core';
 import { Connexion } from '@/features/compte/Connexion';
+import { DecorCourse } from '@/features/seance/Decors';
 import { useApp } from '@/state/store';
 
 const COURSES: TypeCourse[] = ['Hyrox', '10 km', 'Semi', 'Marathon', 'Trail', 'Ultra-trail'];
@@ -56,7 +56,8 @@ export function Demarrage() {
 
       {etape === 0 ? (
         <>
-          <KiloDit texte="Salut, moi c'est Kilo. On règle ton profil en une minute." />
+          <View style={s.accueil}><DecorCourse /></View>
+          <Texte>Salut, moi c'est Kilo. On règle ton profil en une minute.</Texte>
           <TextInput style={s.champ} placeholder="Ton prénom" placeholderTextColor={C.discret} value={p.prenom} onChangeText={(prenom) => maj({ prenom })} autoComplete="given-name" />
           <View>
             <Compteur libelle="Âge" valeur={`${p.age} ans`} onMoins={() => maj({ age: borner('age', p.age - 1) })} onPlus={() => maj({ age: borner('age', p.age + 1) })} />
@@ -124,6 +125,7 @@ export function Demarrage() {
 }
 
 const s = StyleSheet.create({
-  champ: { minHeight: 54, borderRadius: 18, backgroundColor: C.mousse, color: C.foret, fontSize: 17, fontFamily: P.demi, paddingHorizontal: 20, marginBottom: 6 },
+  accueil: { height: 230, marginHorizontal: -20 },
+  champ: { minHeight: 54, borderRadius: 18, backgroundColor: C.craie, color: C.nuit, fontSize: 17, fontFamily: P.demi, paddingHorizontal: 20, marginBottom: 6 },
   question: { fontSize: 18, fontFamily: P.gras },
 });

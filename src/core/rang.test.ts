@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { comparerSoi, DERNIERE_MARCHE, peutSauter, rangMonte, rangPour, seancesPourMonter, seuilMarche } from './index';
 
 describe('rangs', () => {
-  it('commence en Sentier I et monte par divisions', () => {
-    expect(rangPour(0)).toMatchObject({ nom: 'Sentier I', palier: 0, reste: 500, prochain: 'Sentier II' });
-    expect(rangPour(500).nom).toBe('Sentier II');
-    expect(rangPour(seuilMarche(3)).nom).toBe('Forêt I');
-    expect(rangPour(seuilMarche(3) - 1).nom).toBe('Sentier III');
+  it('commence en Gomme I et monte par divisions', () => {
+    expect(rangPour(0)).toMatchObject({ nom: 'Gomme I', palier: 0, reste: 500, prochain: 'Gomme II' });
+    expect(rangPour(500).nom).toBe('Gomme II');
+    expect(rangPour(seuilMarche(3)).nom).toBe('Fonte I');
+    expect(rangPour(seuilMarche(3) - 1).nom).toBe('Gomme III');
   });
   it('donne l’avancement vers la marche suivante', () => {
     expect(rangPour(250).progression).toBeCloseTo(0.5);
@@ -17,7 +17,7 @@ describe('rangs', () => {
     expect(r).toMatchObject({ nom: 'Légende', division: null, progression: 1, reste: 0, prochain: null });
   });
   it('détecte une montée de rang', () => {
-    expect(rangMonte(450, 520)).toBe('Sentier II');
+    expect(rangMonte(450, 520)).toBe('Gomme II');
     expect(rangMonte(520, 600)).toBeNull();
   });
   it('estime les séances pour monter', () => expect(seancesPourMonter(340, 250)).toBe(2));

@@ -25,7 +25,7 @@ export function Progression() {
 
   return (
     <Ecran>
-      {demo ? <Text style={{ color: C.discret, fontSize: 12, fontFamily: P.noir, textAlign: 'center' }}>Données de démo, mode dev</Text> : null}
+      {demo ? <Text style={{ color: C.discret, fontSize: 13, fontFamily: P.gras, textAlign: 'center' }}>Données de démo, mode dev</Text> : null}
 
       {/* Toi contre toi. */}
       {comparaisons.length ? (
@@ -66,7 +66,7 @@ export function Progression() {
         <Ligne style={{ borderBottomWidth: 0, minHeight: 0 }}>
           <Discret>Rythme</Discret>
           {/* Exception à la règle des couleurs, voulue : le rythme reprend le vert (bien dosé) et le rouge (trop vite). */}
-          <Text style={{ fontSize: 24, fontFamily: P.noir, color: etatRythme === 'Trop vite' ? '#B52A22' : etatRythme === 'Bien dosé' ? '#0E7040' : C.foret }}>{etatRythme ? etatRythme : 'À venir'}</Text>
+          <Text style={{ fontSize: 32, fontFamily: P.noir, color: etatRythme === 'Trop vite' ? '#B52A22' : etatRythme === 'Bien dosé' ? '#0E7040' : C.nuit }}>{etatRythme ? etatRythme : 'À venir'}</Text>
         </Ligne>
         <View style={{ height: 22, justifyContent: 'center' }}>
           <View style={{ flexDirection: 'row', gap: 3, height: 12 }}>
@@ -75,15 +75,15 @@ export function Progression() {
             <View style={{ flex: JAUGE_MAX - 1.3, borderRadius: 6, backgroundColor: C.rouge }} />
           </View>
           {ratio !== null ? (
-            <View style={{ position: 'absolute', left: `${(Math.min(ratio, JAUGE_MAX) / JAUGE_MAX) * 100}%`, marginLeft: -3, width: 6, height: 22, borderRadius: 3, backgroundColor: C.foret }} />
+            <View style={{ position: 'absolute', left: `${(Math.min(ratio, JAUGE_MAX) / JAUGE_MAX) * 100}%`, marginLeft: -3, width: 6, height: 22, borderRadius: 3, backgroundColor: C.nuit }} />
           ) : null}
         </View>
       </Bloc>
 
       <View>
         <Section>Records</Section>
-        <Ligne><Texte>Squat · max estimé</Texte><Texte style={{ fontFamily: P.noir, fontSize: 20 }}>{records.squat ? `${records.squat} kg` : '—'}</Texte></Ligne>
-        <Ligne><Texte>Développé couché · max estimé</Texte><Texte style={{ fontFamily: P.noir, fontSize: 20 }}>{records.couche ? `${records.couche} kg` : '—'}</Texte></Ligne>
+        <Ligne><Texte>Squat · max estimé</Texte><Texte style={{ fontFamily: P.noir, fontSize: 26 }}>{records.squat ? `${records.squat} kg` : '—'}</Texte></Ligne>
+        <Ligne><Texte>Développé couché · max estimé</Texte><Texte style={{ fontFamily: P.noir, fontSize: 26 }}>{records.couche ? `${records.couche} kg` : '—'}</Texte></Ligne>
       </View>
 
       {historique.length ? (

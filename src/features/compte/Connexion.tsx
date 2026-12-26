@@ -33,5 +33,5 @@ export function Connexion({ creation = false }: { creation?: boolean }) {
 }
 
 const s = StyleSheet.create({
-  champ: { minHeight: 54, borderRadius: 18, backgroundColor: C.mousse, color: C.foret, fontSize: 16, paddingHorizontal: 20 },
+  champ: { minHeight: 54, borderRadius: 18, backgroundColor: C.craie, color: C.nuit, fontSize: 16, paddingHorizontal: 20 },
 });

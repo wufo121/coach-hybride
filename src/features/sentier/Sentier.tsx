@@ -3,7 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Humeur } from '@/components/ui/Kilo';
-import { C, CARTE, FEU } from '@/constants/couleurs';
+import { C, FEU } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import { BottomTabInset } from '@/constants/theme';
 import { pluriel } from '@/core';
@@ -13,7 +13,7 @@ import { useApp } from '@/state/store';
 
 import { Feuille } from './Feuille';
 
-/** L'accueil : le sentier en plein écran, le feu et l'objectif en haut, la séance du jour dans la feuille du bas. */
+/** L'accueil : le parcours en plein écran, le feu et l'objectif en haut, la séance du jour dans la feuille du bas. */
 export function Sentier() {
   const app = useApp();
   const { etat, feu, prochain } = app;
@@ -44,7 +44,7 @@ export function Sentier() {
           </Pressable>
         ) : <View />}
         <Pressable accessibilityRole="button" accessibilityLabel={prochain ? `Objectif ${prochain.libelle}, dans ${pluriel(prochain.caseCible - etat.caseActuelle, 'case')}. Voir les objectifs` : 'Ajouter un objectif'}
-          onPress={() => setObjectifs(true)} style={({ pressed }) => [s.jeton, { flexShrink: 0, maxWidth: '55%', backgroundColor: C.objectif, borderColor: CARTE.caseObjectifTranche }, pressed && s.appuye]}>
+          onPress={() => setObjectifs(true)} style={({ pressed }) => [s.jeton, { flexShrink: 0, maxWidth: '55%', backgroundColor: C.objectif, borderColor: C.objectifTranche }, pressed && s.appuye]}>
           <Text numberOfLines={1} style={s.jetonTitre}>{prochain ? prochain.libelle : 'Objectif'}</Text>
           <Text numberOfLines={1} style={s.jetonDetail}>{prochain ? (prochain.caseCible > etat.caseActuelle ? `dans ${pluriel(prochain.caseCible - etat.caseActuelle, 'case')}` : 'c\'est maintenant !') : 'en ajouter un'}</Text>
         </Pressable>
@@ -64,7 +64,7 @@ const s = StyleSheet.create({
   haut: { position: 'absolute', left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
   jeton: { flexShrink: 1, minHeight: 52, justifyContent: 'center', borderRadius: 18, borderBottomWidth: 5, paddingHorizontal: 14, paddingTop: 5, paddingBottom: 3 },
   appuye: { borderBottomWidth: 2, marginTop: 3, minHeight: 49 },
-  jetonTitre: { color: C.encre, fontSize: 15.5, lineHeight: 19, fontFamily: P.noir },
+  jetonTitre: { color: C.encre, fontSize: 22, lineHeight: 23, fontFamily: P.noir },
   jetonDetail: { color: C.encre, fontSize: 13, lineHeight: 17, fontFamily: P.demi },
   feuille: {
     position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.papier, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden',

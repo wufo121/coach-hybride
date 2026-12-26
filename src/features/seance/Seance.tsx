@@ -6,17 +6,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Barre, Bloc, Bouton, Compteur, Discret, Ecran, Lien, Puce, Texte, Titre } from '@/components/ui';
 import { Confettis } from '@/components/ui/Confettis';
 import { Embleme } from '@/components/ui/Embleme';
-import { Kilo, KiloSaute } from '@/components/ui/Kilo';
-import { Paysage } from '@/components/ui/Paysage';
+import { Kilo } from '@/components/ui/Kilo';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { DessinRefuge } from '@/features/carte/Refuge';
 import { kilo } from '@/features/carte/kilo';
 import { EnvoyerMontre } from '@/features/montre/EnvoyerMontre';
-import { etatRefuge, semaineDeLaCase, pluriel, ajusterExercices, ajusterSeance, estGuidee, exercicesPour, pointsEffort, SEANCES, type Exercice, type Seance } from '@/core';
+import { etatRavito, semaineDeLaCase, pluriel, ajusterExercices, ajusterSeance, estGuidee, exercicesPour, pointsEffort, SEANCES, type Exercice, type Seance } from '@/core';
 import { useApp, type SerieFaite } from '@/state/store';
 
-import { Marches } from './Marches';
+import { DecorCourse, DecorForce, DecorPodium, VOILE } from './Decors';
 
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, Math.round(s)) % 60).padStart(2, '0')}`;
 const kg = (n: number) => String(n).replace('.', ',');
@@ -72,10 +70,10 @@ function Force({ seance, exercices, onFin, onQuitter }: { seance: Seance; exerci
 
   const restantes = ex.series - si;
   return (
-    <Scene titre={`${seance.nom}, exercice ${ei + 1} sur ${exercices.length}`} onQuitter={onQuitter} decor={<Marches key={ei} series={ex.series} serie={si} repos={!!repos && si > 0} />}>
+    <Scene titre={`${seance.nom}, exercice ${ei + 1} sur ${exercices.length}`} onQuitter={onQuitter} decor={<DecorForce key={ei} series={ex.series} serie={si} repos={!!repos} />}>
       <View style={{ gap: 4 }}>
         <Titre taille={32}>{ex.nom}</Titre>
-        <Discret>{repos ? (si === 0 ? 'Exercice suivant, après le repos' : `Série ${si + 1} après le repos`) : restantes === 1 ? 'Dernière marche !' : `Série ${si + 1} sur ${ex.series}, encore ${pluriel(restantes, 'marche')}`}</Discret>
+        <Discret>{repos ? (si === 0 ? 'Exercice suivant, après le repos' : `Série ${si + 1} après le repos`) : restantes === 1 ? 'Dernière série !' : `Série ${si + 1} sur ${ex.series}, chaque série charge la barre`}</Discret>
       </View>
       {repos ? (
         <>
@@ -109,7 +107,7 @@ function Scene({ titre, decor, onQuitter, children }: { titre: string; decor: Re
         {decor}
         <View style={[s.entete, { top: top + 14 }]}>
           <Pressable accessibilityRole="button" accessibilityLabel="Quitter sans enregistrer" onPress={onQuitter} style={({ pressed }) => [s.quitter, pressed && { opacity: 0.7 }]}><Text style={s.quitterTexte}>✕</Text></Pressable>
-          <Text numberOfLines={2} style={s.enteteTexte}>{titre}</Text>
+          <Text numberOfLines={2} style={[s.enteteTexte, VOILE]}>{titre}</Text>
         </View>
       </View>
       <View style={[s.feuille, { maxHeight: height * 0.68 }]}>
@@ -136,16 +134,6 @@ function Reglage({ libelle, valeur, onMoins, onPlus }: { libelle: string; valeur
   );
 }
 
-/** Kilo dans le paysage, pour les séances sans séries et la fin de séance. */
-function DecorKilo({ enfant }: { enfant: (taille: number) => ReactNode }) {
-  const [{ l, h }, setTaille] = useState({ l: 0, h: 0 });
-  return (
-    <View style={StyleSheet.absoluteFill} onLayout={(e) => setTaille({ l: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      {l ? <Paysage largeur={l} hauteur={h} sol={Math.max(54, h * 0.24)}><View style={s.poseKilo}>{enfant(Math.min(180, h * 0.5))}</View></Paysage> : null}
-    </View>
-  );
-}
-
 /** Séance de course (ou atelier libre) : le brief, puis la saisie à la fin. La montre arrive en V2. */
 function Course({ seance, onFin, onQuitter }: { seance: Seance; onFin: () => void; onQuitter: () => void }) {
   const { etat } = useApp();
@@ -153,7 +141,7 @@ function Course({ seance, onFin, onQuitter }: { seance: Seance; onFin: () => voi
   const chiffre = (valeur: string, libelle: string) => <View key={libelle} style={s.chiffre}><Text style={s.reglageValeur}>{valeur}</Text><Discret>{libelle}</Discret></View>;
   return (
     <>
-      <Scene titre={seance.type === 'course' ? 'Séance de course' : 'Séance libre'} onQuitter={onQuitter} decor={<DecorKilo enfant={(t) => <KiloSaute taille={t} humeur="calme" hauteur={8} />} />}>
+      <Scene titre={seance.type === 'course' ? 'Séance de course' : 'Séance libre'} onQuitter={onQuitter} decor={<DecorCourse />}>
         <Titre taille={32}>{seance.nom}</Titre>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {chiffre(`${seance.dureeMin}`, 'minutes')}
@@ -181,7 +169,7 @@ function Fin({ seance, series, minutesEcoulees }: { seance: Seance; series: Seri
   const [resultat, setResultat] = useState<ReturnType<typeof terminerSeance> | null>(null);
   const [caseAvant] = useState(etat.caseActuelle);
 
-  /** Retour sur le sentier : Kilo part de l'ancienne case et saute sur la nouvelle. */
+  /** Retour sur le parcours : Kilo part de l'ancienne case et court jusqu'à la nouvelle. */
   const retour = () => {
     kilo.caseVue = caseAvant;
     abandonnerSeance();
@@ -189,26 +177,21 @@ function Fin({ seance, series, minutesEcoulees }: { seance: Seance; series: Seri
   };
 
   if (resultat) {
-    // La case finie était-elle la dernière de la semaine ? Alors Kilo arrive au refuge.
+    // La case finie était-elle la dernière de la semaine ? Alors Kilo arrive au ravito.
     const semaine = semaineDeLaCase(caseAvant, casesParSemaine);
-    const refuge = resultat.caseFinie && semaineDeLaCase(caseAvant + 1, casesParSemaine) > semaine
-      ? etatRefuge(semaine, casesParSemaine, caseAvant + 1, etat.casesSautees) : null;
-    const titre = refuge ? 'Refuge atteint !' : resultat.recup ? 'Récup faite' : resultat.caseFinie ? `Case ${caseAvant + 1} finie !` : 'Un effort sur deux';
-    const texte = refuge === 'allume' ? `Semaine ${semaine + 1} complète : la lanterne s'allume.`
-      : refuge ? `Semaine ${semaine + 1} terminée. Une case a été sautée, alors la lanterne reste éteinte, mais tu es arrivé.`
-      : resultat.recup ? "Ta journée est validée. Ta case t'attend sur le sentier."
+    const ravito = resultat.caseFinie && semaineDeLaCase(caseAvant + 1, casesParSemaine) > semaine
+      ? etatRavito(semaine, casesParSemaine, caseAvant + 1, etat.casesSautees) : null;
+    const titre = ravito ? 'Ravito atteint !' : resultat.recup ? 'Récup faite' : resultat.caseFinie ? `Case ${caseAvant + 1} finie !` : 'Un effort sur deux';
+    const texte = ravito === 'allume' ? `Semaine ${semaine + 1} complète : la guirlande s'allume.`
+      : ravito ? `Semaine ${semaine + 1} terminée. Une case a été sautée, alors la guirlande reste éteinte, mais tu es arrivé.`
+      : resultat.recup ? "Ta journée est validée. Ta case t'attend sur le parcours."
       : resultat.caseFinie ? 'Kilo passe à la case suivante.'
       : `Encore « ${resultat.reste?.nom} » pour finir la case, maintenant ou plus tard.`;
     return (
       <View style={{ flex: 1 }}>
         <Scene
           titre={seance.nom} onQuitter={retour}
-          decor={<DecorKilo enfant={(t) => (
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-              {refuge ? <DessinRefuge allume={refuge === 'allume'} taille={t * 0.9} /> : null}
-              <KiloSaute taille={refuge ? t * 0.75 : t} />
-            </View>
-          )} />}>
+          decor={ravito ? <DecorCourse ravito={ravito} /> : <DecorPodium />}>
           <View style={{ gap: 4 }}>
             <Titre taille={36}>{titre}</Titre>
             <Texte>{texte}</Texte>
@@ -219,12 +202,12 @@ function Fin({ seance, series, minutesEcoulees }: { seance: Seance; series: Seri
           </View>
           {resultat.nouveauRang ? (
             <Bloc style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <Embleme palier={rang.palier} division={rang.division} taille={56} />
+              <Embleme palier={rang.palier} taille={76} />
               <View style={{ flex: 1 }}><Discret>Nouveau rang</Discret><Titre taille={24}>{resultat.nouveauRang}</Titre></View>
             </Bloc>
           ) : null}
           {resultat.record ? <Bloc><Discret>Nouveau record, max estimé</Discret><Titre taille={22}>{resultat.record}</Titre></Bloc> : null}
-          <Bouton titre={resultat.caseFinie ? 'Voir Kilo avancer' : 'Retour au sentier'} onPress={retour} />
+          <Bouton titre={resultat.caseFinie ? 'Voir Kilo avancer' : 'Retour au parcours'} onPress={retour} />
         </Scene>
         {resultat.recup ? null : <Confettis />}
       </View>
@@ -236,9 +219,9 @@ function Fin({ seance, series, minutesEcoulees }: { seance: Seance; series: Seri
       <Discret>{seance.nom}</Discret>
       <Titre>C'était dur ?</Titre>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-        <Kilo taille={130} humeur={difficulte >= 7 ? 'effort' : difficulte <= 3 ? 'content' : 'calme'} />
+        <Kilo taille={170} humeur={difficulte >= 7 ? 'effort' : difficulte <= 3 ? 'content' : 'calme'} />
         <View style={{ flex: 1 }}>
-          <Titre taille={72}>{difficulte}</Titre>
+          <Titre taille={84}>{difficulte}</Titre>
           <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>{DIFFICULTES[difficulte]}</Texte>
         </View>
       </View>
@@ -275,17 +258,16 @@ function PointsQuiMontent({ total }: { total: number }) {
 
 const s = StyleSheet.create({
   entete: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  enteteTexte: { flex: 1, color: C.foret, fontFamily: P.gras, fontSize: 15 },
+  enteteTexte: { flexShrink: 1, color: C.nuit, fontFamily: P.gras, fontSize: 15 },
   quitter: { width: 48, height: 48, borderRadius: 18, backgroundColor: C.blanc, alignItems: 'center', justifyContent: 'center' },
-  quitterTexte: { color: C.foret, fontFamily: P.gras, fontSize: 18 },
+  quitterTexte: { color: C.nuit, fontFamily: P.gras, fontSize: 18 },
   feuille: { backgroundColor: C.papier, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' },
-  chrono: { color: C.foret, fontSize: 76, lineHeight: 82, fontFamily: P.noir, fontVariant: ['tabular-nums'], textAlign: 'center' },
-  reglage: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.mousse, borderRadius: 20, padding: 8 },
+  chrono: { color: C.nuit, fontSize: 112, lineHeight: 104, fontFamily: P.noir, fontVariant: ['tabular-nums'], textAlign: 'center' },
+  reglage: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.craie, borderRadius: 20, padding: 8 },
   reglageBouton: { width: 60, height: 60, borderRadius: 16, backgroundColor: C.papier, alignItems: 'center', justifyContent: 'center' },
-  reglageSigne: { color: C.foret, fontSize: 28, lineHeight: 34, fontFamily: P.demi },
-  reglageValeur: { color: C.foret, fontSize: 28, lineHeight: 33, fontFamily: P.noir },
-  chiffre: { flex: 1, backgroundColor: C.mousse, borderRadius: 18, paddingVertical: 12, alignItems: 'center' },
-  poseKilo: { position: 'absolute', left: 0, right: 0, bottom: 40, alignItems: 'center' },
+  reglageSigne: { color: C.nuit, fontSize: 28, lineHeight: 34, fontFamily: P.demi },
+  reglageValeur: { color: C.nuit, fontSize: 38, lineHeight: 38, fontFamily: P.noir },
+  chiffre: { flex: 1, backgroundColor: C.craie, borderRadius: 18, paddingVertical: 12, alignItems: 'center' },
   points: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  pointsTexte: { color: C.accent, fontFamily: P.noir, fontSize: 52, lineHeight: 58, minWidth: 118, fontVariant: ['tabular-nums'] },
+  pointsTexte: { color: C.accent, fontFamily: P.noir, fontSize: 80, lineHeight: 76, minWidth: 118, fontVariant: ['tabular-nums'] },
 });

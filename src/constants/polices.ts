@@ -1,18 +1,19 @@
-import { BricolageGrotesque_400Regular } from '@expo-google-fonts/bricolage-grotesque/400Regular';
-import { BricolageGrotesque_600SemiBold } from '@expo-google-fonts/bricolage-grotesque/600SemiBold';
-import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
-import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque/800ExtraBold';
+import { SofiaSans_500Medium } from '@expo-google-fonts/sofia-sans/500Medium';
+import { SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans/700Bold';
+import { SofiaSans_800ExtraBold } from '@expo-google-fonts/sofia-sans/800ExtraBold';
+import { SofiaSansExtraCondensed_900Black } from '@expo-google-fonts/sofia-sans-extra-condensed/900Black';
 
 /** À charger une fois au démarrage (src/app/_layout.tsx). */
-export const FICHIERS_POLICES = { BricolageGrotesque_400Regular, BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold };
+export const FICHIERS_POLICES = { SofiaSans_500Medium, SofiaSans_700Bold, SofiaSans_800ExtraBold, SofiaSansExtraCondensed_900Black };
 
 /**
  * La police de l'app, une famille par graisse : sur téléphone, `fontWeight` ne marche pas avec une police ajoutée.
  * On écrit donc `fontFamily: P.gras`, jamais `fontWeight: '700'`.
+ * `noir` est très étroite et très grasse, comme les chiffres d'un dossard : pour les titres et les nombres, en grand.
  */
 export const P = {
-  normal: 'BricolageGrotesque_400Regular',
-  demi: 'BricolageGrotesque_600SemiBold',
-  gras: 'BricolageGrotesque_700Bold',
-  noir: 'BricolageGrotesque_800ExtraBold',
+  normal: 'SofiaSans_500Medium',
+  demi: 'SofiaSans_700Bold',
+  gras: 'SofiaSans_800ExtraBold',
+  noir: 'SofiaSansExtraCondensed_900Black',
 } as const;

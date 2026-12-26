@@ -7,7 +7,7 @@ coach-hybride/
 ├─ src/
 │  ├─ app/              Les routes. Un fichier = une adresse. Ils réexportent juste un écran.
 │  │  ├─ _layout.tsx    Choisit quoi afficher : démarrage, séance en cours, ou les onglets
-│  │  ├─ index.tsx      Sentier (l'accueil)
+│  │  ├─ index.tsx      Parcours (l'accueil)
 │  │  ├─ repas.tsx      Repas
 │  │  └─ moi/           Moi, et ses deux pages : progres.tsx et profil.tsx
 │  ├─ features/         Les écrans, un dossier par fonctionnalité
@@ -16,11 +16,11 @@ coach-hybride/
 │  │  ├─ compte/        Formulaire de connexion
 │  │  ├─ checkin/       Les 4 questions du matin
 │  │  ├─ sentier/       L'accueil : la carte en fond, et la feuille du bas (check-in, séance, pause, bilan)
-│  │  ├─ carte/         Le dessin du sentier : cases, décor, refuges, arche d'arrivée
+│  │  ├─ carte/         Le parcours en 3D : mondes, cases, ravitos, arche d'arrivée, Kilo qui court
 │  │  ├─ objectifs/     Le formulaire d'objectif
-│  │  ├─ seance/        Force guidée (une série = une marche), course, fin de séance
+│  │  ├─ seance/        Force guidée (une série = un disque de plus sur la barre), course, fin de séance
 │  │  ├─ montre/        Envoi de la séance vers la montre
-│  │  ├─ moi/           La montagne des rangs
+│  │  ├─ moi/           Les disques des rangs
 │  │  ├─ repas/         Goûts, repas de la semaine, liste de courses
 │  │  ├─ progression/   Effort, rythme, records, trophées, historique
 │  │  └─ profil/        Réglages, matériel, compte, suppression des données
@@ -29,7 +29,7 @@ coach-hybride/
 │  │  ├─ effort.ts      Points d'effort, ratio de charge, max estimé
 │  │  ├─ plan.ts        Semaine type par objectif, adaptation au feu
 │  │  ├─ carte.ts       Cases, placement des objectifs
-│  │  ├─ sentier.ts     Refuges (allumés ou éteints) et paysages selon l'avancée du plan
+│  │  ├─ sentier.ts     Ravitos (allumés ou éteints) et mondes selon l'avancée du plan
 │  │  ├─ exercices.ts   Exercices selon le matériel
 │  │  ├─ nutrition.ts   Calories et macros du jour
 │  │  ├─ repas.ts       Plats, goûts, plan de la semaine, courses
@@ -40,8 +40,9 @@ coach-hybride/
 │  │  ├─ relecture.ts   Traduit les données du serveur vers l'état de l'app
 │  │  └─ jeton.ts       Garde le jeton sur le téléphone (jeton.web.ts : dans le navigateur)
 │  ├─ api/client.ts     Toutes les requêtes vers le backend
-│  ├─ components/ui/    Boutons, puces, compteurs, barres, Kilo, paysage, confettis
-│  └─ constants/        Couleurs et polices
+│  ├─ components/ui/    Boutons, puces, compteurs, barres, Kilo, confettis
+│  └─ constants/        Couleurs, polices, et la liste des images 3D
+├─ studio/              Les scripts Python qui fabriquent les images 3D (voir studio/README.md)
 └─ backend/
    ├─ app/
    │  ├─ main.py        Point d'entrée FastAPI

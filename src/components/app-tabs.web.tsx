@@ -15,7 +15,7 @@ type Icone = (couleur: string) => React.ReactNode;
 const trait = { strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
 
 const ICONES: Record<string, Icone> = {
-  sentier: (c) => <Path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14" stroke={c} {...trait} />,
+  sentier: (c) => <Path d="M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zM9.500 8h5a1.500 1.500 0 0 1 1.500 1.500v5a1.500 1.500 0 0 1-1.500 1.500h-5A1.500 1.500 0 0 1 8 14.500v-5A1.500 1.500 0 0 1 9.500 8zM3 12h5" stroke={c} {...trait} />,
   repas: (c) => <Path d="M6 3v6.5a2 2 0 0 0 4 0V3M8 11.5V21M8 3v5M17.5 21V3c-2.5 1.8-3.5 5-3.5 8.5h3.5" stroke={c} {...trait} />,
   moi: (c) => (
     <>
@@ -26,7 +26,7 @@ const ICONES: Record<string, Icone> = {
 };
 
 const ONGLETS = [
-  { name: 'sentier', href: '/', titre: 'Sentier' },
+  { name: 'sentier', href: '/', titre: 'Parcours' },
   { name: 'repas', href: '/repas', titre: 'Repas' },
   { name: 'moi', href: '/moi', titre: 'Moi' },
 ] as const;
@@ -60,7 +60,7 @@ function Onglet({ nom, titre, isFocused, ...props }: TabTriggerSlotProps & { nom
       <Animated.View style={{ transform: [{ scale: actif.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }, { translateY: actif.interpolate({ inputRange: [0, 1], outputRange: [0, -1] }) }] }}>
         <Svg width={24} height={24} viewBox="0 0 24 24">{ICONES[nom](couleur)}</Svg>
       </Animated.View>
-      <Text numberOfLines={1} style={[s.titre, { color: isFocused ? C.foret : C.discret, fontFamily: isFocused ? P.gras : P.demi }]}>{titre}</Text>
+      <Text numberOfLines={1} style={[s.titre, { color: isFocused ? C.nuit : C.discret, fontFamily: isFocused ? P.gras : P.demi }]}>{titre}</Text>
     </Pressable>
   );
 }
@@ -94,7 +94,7 @@ const MARGE = 6;
 const s = StyleSheet.create({
   conteneur: { position: 'absolute', left: 0, right: 0, bottom: 0, height: BottomTabInset, backgroundColor: C.papier, borderTopWidth: 1, borderColor: C.ligne, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   barre: { flexDirection: 'row', width: '100%', maxWidth: 460, paddingHorizontal: MARGE },
-  pastille: { position: 'absolute', left: MARGE + 4, top: 0, bottom: 0, borderRadius: 18, backgroundColor: C.mousse },
+  pastille: { position: 'absolute', left: MARGE + 4, top: 0, bottom: 0, borderRadius: 18, backgroundColor: C.craie },
   onglet: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 6, zIndex: 1 },
   titre: { fontSize: 12.5 },
 });

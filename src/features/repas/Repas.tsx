@@ -105,8 +105,8 @@ function Semaine({ gouts }: { gouts: Gouts }) {
               <View key={k} style={{ borderBottomWidth: 1, borderColor: C.ligne, paddingBottom: 10, gap: 8 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: fait }} accessibilityLabel={`${CRENEAUX[c]} mangé`} onPress={() => app.basculerMange(k)}
-                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: fait ? C.accent : C.mousse, borderWidth: fait ? 0 : 2, borderColor: C.ligne, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: C.blanc, fontFamily: P.noir }}>{fait ? '✓' : ''}</Text>
+                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: fait ? C.accent : C.craie, borderWidth: fait ? 0 : 2, borderColor: C.ligne, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: C.blanc, fontFamily: P.gras }}>{fait ? '✓' : ''}</Text>
                   </Pressable>
                   <Pressable style={{ flex: 1 }} onPress={() => setOuvert(ouvert === k ? null : k)}>
                     <Discret>{CRENEAUX[c]} · {plat.minutes} min</Discret>
@@ -134,7 +134,7 @@ function Semaine({ gouts }: { gouts: Gouts }) {
               return (
                 <Pressable key={`${l.nom}${l.unite}`} accessibilityRole="checkbox" accessibilityState={{ checked: coche }} onPress={() => app.basculerCoche(l.nom)}>
                   <Ligne>
-                    <Texte style={{ flex: 1, fontFamily: P.demi, textDecorationLine: coche ? 'line-through' : 'none', color: coche ? C.discret : C.foret }}>{coche ? '✓ ' : ''}{l.nom}</Texte>
+                    <Texte style={{ flex: 1, fontFamily: P.demi, textDecorationLine: coche ? 'line-through' : 'none', color: coche ? C.discret : C.nuit }}>{coche ? '✓ ' : ''}{l.nom}</Texte>
                     <Discret>{quantiteLisible(l.quantite, l.unite, true)}</Discret>
                   </Ligne>
                 </Pressable>

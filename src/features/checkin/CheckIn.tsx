@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Barre, Discret, Lien, Puce, Puces, Titre } from '@/components/ui';
+import { Bandeau, Barre, Discret, Lien, Puce, Puces, Titre } from '@/components/ui';
 import type { CheckIn as Reponses } from '@/core';
 import { useApp } from '@/state/store';
 
@@ -14,7 +14,7 @@ const QUESTIONS: { cle: Cle; titre: string; choix: string[] }[] = [
 ];
 const ZONES = ['Genou', 'Dos', 'Épaule', 'Cheville', 'Hanche', 'Mollet'];
 
-/** Le check-in du matin, dans la feuille du sentier : une question à la fois, on touche, on passe à la suivante. */
+/** Le check-in du matin, dans la feuille du parcours : une question à la fois, on touche, on passe à la suivante. */
 export function CheckIn() {
   const { validerCheckIn } = useApp();
   const [r, setR] = useState<Partial<Record<Cle, number>>>({});
@@ -38,10 +38,7 @@ export function CheckIn() {
 
   return (
     <View style={{ gap: 14 }}>
-      <View style={s.haut}>
-        <Discret>Check-in du matin</Discret>
-        <Discret>{i + 1} sur {QUESTIONS.length}</Discret>
-      </View>
+      <Bandeau gauche="Check-in du matin" droite={`${i + 1} sur ${QUESTIONS.length}`} />
       <Barre ratio={(i + 1) / QUESTIONS.length} hauteur={8} />
       <Titre taille={30}>{zoneDemandee ? 'Où ça ?' : q.titre}</Titre>
       {zoneDemandee ? (
@@ -64,7 +61,6 @@ export function CheckIn() {
 }
 
 const s = StyleSheet.create({
-  haut: { flexDirection: 'row', justifyContent: 'space-between' },
   rang: { flexDirection: 'row', gap: 8 },
   grille: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   moitie: { flexGrow: 1, flexBasis: '45%' },

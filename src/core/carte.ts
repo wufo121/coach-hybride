@@ -9,7 +9,7 @@ export function libelleCourse(course: NonNullable<Profil['course']>): string {
 }
 
 // La carte : une case = une séance. On avance quand on veut, sans jour imposé.
-// Semaines, refuges et paysages : voir sentier.ts.
+// Semaines, ravitos et paysages : voir sentier.ts.
 
 type ProfilPlan = Pick<Profil, 'course' | 'seancesParSemaine' | 'enParallele'>;
 

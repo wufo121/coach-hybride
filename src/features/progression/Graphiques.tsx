@@ -83,8 +83,8 @@ const s = StyleSheet.create({
   cle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   trait: { width: 18, height: 3, borderRadius: 2 },
   legendeTexte: { color: C.discret, fontSize: 13, fontFamily: P.demi },
-  bulle: { color: C.foret, fontSize: 13, fontFamily: P.gras, minHeight: 18, marginBottom: 4 },
-  valeur: { position: 'absolute', color: C.foret, fontSize: 14, fontFamily: P.noir },
+  bulle: { color: C.nuit, fontSize: 13, fontFamily: P.gras, minHeight: 18, marginBottom: 4 },
+  valeur: { position: 'absolute', color: C.nuit, fontSize: 14, fontFamily: P.gras },
   axe: { position: 'absolute', left: 0, right: 0, top: H + M.haut + 4, flexDirection: 'row' },
   axeTexte: { color: C.discret, fontSize: 11, textAlign: 'center' },
 });

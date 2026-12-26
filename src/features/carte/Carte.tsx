@@ -1,24 +1,25 @@
+import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Titre } from '@/components/ui';
-import { Kilo, type Humeur } from '@/components/ui/Kilo';
+import type { Humeur } from '@/components/ui/Kilo';
 import { SymboleEffort } from '@/components/ui/SymboleEffort';
-import { C, CARTE } from '@/constants/couleurs';
+import { C, CIELS, SCENE } from '@/constants/couleurs';
+import { CASES, MONDES, PARCOURS } from '@/constants/images';
 import { P } from '@/constants/polices';
-import { caseSommet, etapeDeLaCase, etatRefuge, nomEtape, PAYSAGES, paysageDeLaSemaine, pluriel, SEANCES, semaineDeLaCase, type Etape } from '@/core';
+import { caseSommet, etapeDeLaCase, etatRavito, nomEtape, PAYSAGES, paysageDeLaSemaine, pluriel, SEANCES, semaineDeLaCase, type Etape } from '@/core';
 import { useApp } from '@/state/store';
 
-import { BordNuages, Deplace, Flotte, Pulsation } from './Animations';
-import { Chemin } from './Chemin';
-import { Decor, SOLS } from './Decor';
-import { cheminX, PAS } from './geometrie';
+import { KiloSurLaPiste, NuageVolant, Pulsation } from './Animations';
+import { CASES_PAR_MODULE, IMAGE_MODULE, LARGEUR_MAX, moduleDe, PAS_U, pisteX, UNITES } from './geometrie';
 import { kilo } from './kilo';
-import { Arche, Refuge } from './Refuge';
+import { Arche, Ravito } from './Ravito';
 
 /**
- * Le sentier dessiné : une case par séance, un refuge au bout de chaque semaine, l'arche d'arrivée au sommet.
+ * Le parcours en 3D : une case par séance, un ravito au bout de chaque semaine, l'arche d'arrivée le jour de la course.
  * Les règles sont dans src/core/sentier.ts. `basCache` : la hauteur couverte en bas par la feuille de la séance.
  */
 export function Carte({ basCache, humeur, onLancer }: { basCache: number; humeur: Humeur; onLancer: () => void }) {
@@ -35,28 +36,41 @@ export function Carte({ basCache, humeur, onLancer }: { basCache: number; humeur
   const sommet = caseSommet(etat.objectifs);
 
   // Géométrie : les 2 dernières semaines, celle-ci et la suivante, puis les nuages.
-  // En dev : tout le sentier, de la case 1 au dernier objectif, sans nuages.
+  // En dev : tout le parcours, de la case 1 au dernier objectif, sans nuages.
   const semaine = semaineDeLaCase(c, n);
   const premiereSemaine = modeDev ? 0 : Math.max(0, semaine - 2);
   const derniereSemaine = modeDev ? Math.max(semaine + 1, ...etat.objectifs.map((o) => semaineDeLaCase(o.caseCible, n))) : semaine + 1;
-  const semaines = Array.from({ length: derniereSemaine - premiereSemaine + 1 }, (_, i) => premiereSemaine + i);
-  const premiere = premiereSemaine * n;
-  const derniere = (derniereSemaine + 1) * n - 1;
-  const tBas = premiereSemaine ? premiere - 0.5 : -1.3;
-  const tHaut = derniere + 0.5;
-  // En haut, assez de nuages pour lire leur texte sous les jetons du feu et de l'objectif.
-  const hauteur = (tHaut + (modeDev ? 1.7 : 2.6) - tBas) * PAS;
-  const x = useCallback((t: number) => cheminX(t, largeur), [largeur]);
-  const y = useCallback((t: number) => hauteur - (t - tBas) * PAS, [hauteur, tBas]);
-  const biome = (s: number) => paysageDeLaSemaine(s, n, sommet);
-  /** Du côté où il y a le plus de place par rapport au chemin. */
-  const xRefuge = (s: number) => (x((s + 1) * n - 0.7) > largeur / 2 ? 54 : largeur - 54);
+  const derniere = (derniereSemaine + 1) * n - 1; // la dernière case avant les nuages
+  // On dessine des modules entiers (4 cases), même si la semaine s'arrête au milieu de l'un d'eux.
+  const premierModule = moduleDe(premiereSemaine * n);
+  const dernierModule = moduleDe(derniere);
+  const premiere = premierModule * CASES_PAR_MODULE;
+  const fin = modeDev ? (dernierModule + 1) * CASES_PAR_MODULE - 1 : derniere;
+  const largeurMonde = Math.min(largeur, LARGEUR_MAX);
+  const u = largeurMonde / UNITES;
+  const pas = PAS_U * u;
+  const tBas = premiere - 0.5 - 0.55;
+  const hauteur = (fin + 0.5 - tBas) * pas + (modeDev ? 3.6 * u : 330);
+  const x = useCallback((t: number) => largeur / 2 + pisteX(t) * u, [largeur, u]);
+  const y = useCallback((t: number) => hauteur - (t - tBas) * pas, [hauteur, tBas, pas]);
+  const monde = (sem: number) => paysageDeLaSemaine(sem, n, sommet);
+  /** Le monde d'un module : celui de la semaine de sa case du milieu. */
+  const mondeDuModule = (k: number) => monde(semaineDeLaCase(Math.max(0, k) * CASES_PAR_MODULE + 2, n));
+
+  // On ne dessine que ce qui est proche de l'écran : le parcours peut faire 20 modules.
+  const [zone, setZone] = useState(() => Math.round(y(c) / 300));
+  const visible = (haut: number, bas: number) => bas > zone * 300 - 700 && haut < zone * 300 + hauteurEcran + 700;
+  const modules = Array.from({ length: dernierModule - premierModule + 1 }, (_, i) => dernierModule - i) // du plus loin au plus proche
+    .map((k) => ({ k, sol: y(k * CASES_PAR_MODULE - 0.5), haut: y((k + 1) * CASES_PAR_MODULE - 0.5) }))
+    .filter((m) => visible(m.haut - 4 * u, m.sol + 2 * u));
+  const cases = Array.from({ length: fin - premiere + 1 }, (_, i) => fin - i).filter((g) => visible(y(g) - 60, y(g) + 60));
+  const semaines = Array.from({ length: derniereSemaine - premiereSemaine + 1 }, (_, i) => derniereSemaine - i);
 
   // Le message s'efface quand on avance d'une case.
   useEffect(() => setInfo(null), [c]);
 
-  // Kilo reste sur son ancienne case tant que la séance est ouverte, puis saute sur la nouvelle
-  // une fois revenu sur le sentier (petit délai : le temps que l'écran de séance se ferme).
+  // Kilo reste sur son ancienne case tant que la séance est ouverte, puis court jusqu'à la nouvelle
+  // une fois revenu sur le parcours (petit délai : le temps que l'écran de séance se ferme).
   const [caseKilo, setCaseKilo] = useState(kilo.caseVue ?? c);
   useEffect(() => {
     if (etat.seanceEnCours) return;
@@ -66,7 +80,7 @@ export function Carte({ basCache, humeur, onLancer }: { basCache: number; humeur
 
   // La case actuelle reste au milieu de la partie visible, au-dessus de la feuille.
   const centree = useRef(false);
-  const montrerCase = (anime: boolean) => defilement.current?.scrollTo({ y: Math.max(0, y(c) - (hauteurEcran - basCache) * 0.62), animated: anime });
+  const montrerCase = (anime: boolean) => defilement.current?.scrollTo({ y: Math.max(0, y(c) - (hauteurEcran - basCache) * 0.66), animated: anime });
   useEffect(() => {
     const id = setTimeout(() => montrerCase(centree.current), 80);
     return () => clearTimeout(id);
@@ -83,67 +97,71 @@ export function Carte({ basCache, humeur, onLancer }: { basCache: number; humeur
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: SOLS[biome(premiereSemaine)] }}>
+    <View style={{ flex: 1, backgroundColor: CIELS[mondeDuModule(premierModule)].fond }}>
       <ScrollView
         ref={defilement} showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" onLayout={(e) => setLargeur(e.nativeEvent.layout.width)}
+        scrollEventThrottle={64} onScroll={(e) => setZone(Math.round(e.nativeEvent.contentOffset.y / 300))}
         onContentSizeChange={() => { if (!centree.current) { montrerCase(false); centree.current = true; } }} contentContainerStyle={{ paddingBottom: Math.max(0, basCache - 28) }}>
         <View style={{ height: hauteur, overflow: 'hidden' }}>
-          {semaines.map((sem) => (
-            <View key={sem} style={{ position: 'absolute', left: 0, right: 0, top: y((sem + 1) * n - 0.5), height: n * PAS }}>
-              <Decor semaine={sem} cases={n} biome={biome(sem)} biomeSuivant={biome(sem + 1)} largeur={largeur} xRefuge={xRefuge(sem)} />
-            </View>
-          ))}
-
-          <Chemin largeur={largeur} hauteur={hauteur} debut={premiereSemaine ? tBas : -0.9} fin={tHaut + 0.4} actuelle={c} x={x} y={y} />
-
-          {/* L'arche d'arrivée derrière la case du sommet. */}
-          {sommet !== null && sommet >= premiere && sommet <= derniere ? <Arche x={x(sommet)} y={y(sommet)} /> : null}
-
-          {semaines.map((sem) => (
-            <Refuge key={sem} semaine={sem} etat={etatRefuge(sem, n, c, etat.casesSautees)} x={xRefuge(sem)} y={y((sem + 1) * n - 0.75)} />
-          ))}
-
-          {/* Le nom du paysage, là où il change. */}
-          {semaines.filter((sem) => sem === 0 || biome(sem) !== biome(sem - 1)).map((sem) => {
-            const t = sem ? sem * n - 0.05 : -0.8;
-            return <Text key={sem} style={[s.panneau, { top: y(t) - 14 }, x(t) > largeur / 2 ? { left: 12 } : { right: 12 }]}>{PAYSAGES[biome(sem)]}</Text>;
+          {/* Le ciel : la couleur d'un monde se fond dans celle du suivant. */}
+          {modules.map(({ k, sol, haut }) => {
+            const bout = k === dernierModule;
+            const enHaut = bout ? 0 : haut;
+            return <Ciel key={k} id={`ciel${k}`} haut={enHaut} hauteur={sol - enHaut + (k === premierModule ? pas : 1)} largeur={largeur} de={CIELS[mondeDuModule(k)].fond} a={CIELS[mondeDuModule(bout ? k : k + 1)].fond} />;
           })}
+          {modules.map(({ k, haut }) => (
+            <NuageVolant key={k} largeur={largeur} y={haut - 1.2 * u} duree={30000 + (k % 3) * 7000} delai={(k % 4) * 1500} taille={2.6 * u} />
+          ))}
 
-          {Array.from({ length: derniere - premiere + 1 }, (_, i) => premiere + i).map((g) => {
+          {/* Les modules du circuit, du plus loin au plus proche : un objet haut passe devant le module de derrière. */}
+          {modules.map(({ k, haut }) => (
+            <Image
+              key={k} source={MONDES[mondeDuModule(k)]} contentFit="fill" transition={150} accessible={false}
+              style={{ position: 'absolute', left: (largeur - largeurMonde) / 2, top: haut - IMAGE_MODULE.auDessus * u, width: largeurMonde, height: IMAGE_MODULE.hauteur * u }}
+            />
+          ))}
+
+          {/* Pas de ravito juste avant l'arrivée : l'arche prend la place. */}
+          {semaines.filter((sem) => sommet !== (sem + 1) * n && visible(y((sem + 1) * n) - 100, y((sem + 1) * n) + 100)).map((sem) => (
+            <Ravito key={sem} semaine={sem} etat={etatRavito(sem, n, c, etat.casesSautees)} x={x((sem + 1) * n - 0.58)} y={y((sem + 1) * n - 0.58)} u={0.9 * u} />
+          ))}
+
+          {cases.map((g) => {
             const o = objectifDe(g);
             const etape = etapeDeLaCase(profil, g);
             const etatCase = g < c ? (etat.casesSautees.includes(g) ? 'sautee' : 'faite') : g === c ? 'encours' : 'avenir';
             const aGauche = x(g) > largeur / 2;
             return (
-              <View key={g}>
+              <View key={g} pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: 0, width: largeur }}>
+                {/* L'arche d'arrivée, derrière la case de la course et devant les suivantes. */}
+                {g === sommet ? <Arche x={x(g)} y={y(g) - 0.3 * u} u={u} /> : null}
                 <Case3D
-                  x={x(g)} y={y(g)} etat={etatCase} objectif={!!o} etape={etape} faits={etatCase === 'encours' ? etat.effortsCase.length : 0}
+                  x={x(g)} y={y(g)} u={u} etat={etatCase} objectif={!!o} etape={etape} faits={etatCase === 'encours' ? etat.effortsCase.length : 0}
                   libelle={`Case ${g + 1}${o ? `, objectif ${o.libelle}` : ''}, ${nomEtape(etape)}${g === c ? ', à faire' : ''}`}
-                  texte={o ? '★' : etatCase === 'faite' ? '✓' : etatCase === 'sautee' ? '↷' : String(g + 1)}
+                  texte={g === caseKilo ? '' : o ? '★' : etatCase === 'faite' ? '✓' : etatCase === 'sautee' ? '↷' : String(g + 1)}
                   onPress={() => toucher(g)}
                 />
-                {o && g !== c ? (
-                  <Text style={[s.etiquetteObjectif, { position: 'absolute', top: y(g) + 38, maxWidth: 170 }, aGauche ? { right: largeur - x(g) - 40 } : { left: x(g) - 40 }]}>{o.libelle}</Text>
+                {o && g !== c && g !== sommet ? (
+                  <Text numberOfLines={1} style={[s.etiquetteObjectif, { position: 'absolute', top: y(g) + 1.05 * u, width: 150, textAlign: 'center' }, { left: Math.max(8, Math.min(largeur - 158, x(g) - 75 + (aGauche ? -10 : 10))) }]}>{o.libelle}</Text>
                 ) : null}
               </View>
             );
           })}
 
-          {/* Kilo attend sur la case actuelle, et y saute quand on avance. */}
-          <Deplace x={x(caseKilo) > largeur / 2 ? x(caseKilo) - 132 : x(caseKilo) + 42} y={y(caseKilo) - 46} cle={caseKilo}>
-            <View style={s.ombreKilo} />
-            <Flotte amplitude={4}><Kilo taille={90} humeur={humeur} /></Flotte>
-          </Deplace>
+          {/* Kilo est debout sur la case actuelle. Quand on avance, il court jusqu'à la suivante. */}
+          <KiloSurLaPiste numero={caseKilo} x={x} y={(t) => y(t) - 0.2 * u} taille={3.5 * u} humeur={humeur} />
 
-          {/* Les nuages cachent la suite (pas en dev : tout le sentier est visible). */}
+          {/* Les nuages cachent la suite (pas en dev : tout le parcours est visible). */}
           {modeDev ? null : (
             <>
-              <View style={[s.nuages, { height: y(tHaut) - 20 }]}>
-                <Titre taille={24}>{PAYSAGES[biome(derniereSemaine + 1)]}</Titre>
-                <Text style={s.nuagesTexte}>Atteins le prochain refuge pour voir plus loin</Text>
+              <View style={[s.nuages, { height: Math.max(0, y(derniere + 0.5) - 2.6 * u) }]}>
+                <Titre taille={28}>{PAYSAGES[monde(derniereSemaine + 1)]}</Titre>
+                <Text style={s.nuagesTexte}>Atteins le prochain ravito pour voir plus loin</Text>
                 {caches.map((o) => <Text key={o.id} style={s.etiquetteObjectif}>{o.libelle} · dans {pluriel(o.caseCible - c, 'case')}</Text>)}
               </View>
-              <BordNuages largeur={largeur} y={y(tHaut) - 20} />
+              <View pointerEvents="none" style={{ position: 'absolute', left: -0.02 * largeur, top: y(derniere + 0.5) - 1.2 * u - 0.3 * largeur }}>
+                <Image source={PARCOURS.nuages} contentFit="fill" style={{ width: largeur * 1.04, height: largeur * 0.4815 }} />
+              </View>
             </>
           )}
         </View>
@@ -160,39 +178,40 @@ export function Carte({ basCache, humeur, onLancer }: { basCache: number; humeur
   );
 }
 
-const TRANCHE = 8; // épaisseur de la case, en points
+/** Un morceau de ciel, de la couleur `de` en bas à la couleur `a` en haut. */
+function Ciel({ id, haut, hauteur, largeur, de, a }: { id: string; haut: number; hauteur: number; largeur: number; de: string; a: string }) {
+  return (
+    <Svg width={largeur} height={hauteur} style={{ position: 'absolute', left: 0, top: haut }}>
+      <Defs><LinearGradient id={id} x1="0" y1="1" x2="0" y2="0"><Stop offset="0.25" stopColor={de} /><Stop offset="1" stopColor={a} /></LinearGradient></Defs>
+      <Rect width={largeur} height={hauteur} fill={`url(#${id})`} />
+    </Svg>
+  );
+}
 
-/** Une case : un disque de fonte posé sur le chemin (rainure, reflet, tranche). Elle s'enfonce quand on appuie. */
-function Case3D({ x, y, etat, objectif, libelle, texte, etape, faits, onPress }: {
-  x: number; y: number; etat: 'faite' | 'sautee' | 'encours' | 'avenir'; objectif: boolean; libelle: string; texte: string;
+/** Une case : un disque de musculation couché sur la piste, avec son numéro peint dessus. Il s'enfonce quand on appuie. */
+function Case3D({ x, y, u, etat, objectif, libelle, texte, etape, faits, onPress }: {
+  x: number; y: number; u: number; etat: 'faite' | 'sautee' | 'encours' | 'avenir'; objectif: boolean; libelle: string; texte: string;
   etape: Etape; faits: number; onPress: () => void;
 }) {
-  const t = objectif ? 74 : etat === 'encours' ? 74 : 58;
-  const dessus = objectif ? C.objectif : etat === 'faite' ? CARTE.caseFaite : etat === 'sautee' ? CARTE.caseSautee : etat === 'encours' ? C.accent : CARTE.caseAVenir;
-  const tranche = objectif ? CARTE.caseObjectifTranche : etat === 'faite' ? CARTE.caseFaiteTranche : etat === 'sautee' ? CARTE.caseSauteeTranche : etat === 'encours' ? CARTE.caseEnCoursTranche : CARTE.caseAVenirTranche;
+  // L'image fait 2,6 × 2,2 unités ; le dessus du disque est un peu plus haut que son centre.
+  const [l, h] = [2.6 * u, 2.206 * u];
+  const dessus = 0.27 * u;
   const clair = objectif || etat === 'avenir';
   return (
-    <View style={{ position: 'absolute', left: x - t / 2, top: y - t / 2, width: t, height: t + TRANCHE }}>
-      <View style={[s.ombreCase, { width: t * 1.04, height: t * 0.34, left: -t * 0.02, top: t + TRANCHE - t * 0.2 }]} />
-      {etat === 'encours' ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left: -2, top: TRANCHE / 2 - 2 }}><Pulsation taille={t + 4} couleur={objectif ? C.objectif : C.accent} /></View>
-      ) : null}
-      <Pressable accessibilityRole="button" accessibilityLabel={libelle} onPress={onPress} hitSlop={6} style={{ width: t, height: t + TRANCHE }}>
+    <View style={{ position: 'absolute', left: x - l / 2, top: y - h / 2 - 0.135 * u, width: l, height: h }}>
+      {etat === 'encours' ? <View pointerEvents="none" style={{ position: 'absolute', left: 0.1 * u, top: h / 2 - 1.2 * u }}><Pulsation taille={2.4 * u} couleur={C.blanc} /></View> : null}
+      <Pressable accessibilityRole="button" accessibilityLabel={libelle} onPress={onPress} style={{ width: l, height: h }}>
         {({ pressed }) => (
-          <>
-            <View style={{ position: 'absolute', top: TRANCHE, width: t, height: t, borderRadius: t / 2, backgroundColor: tranche }} />
-            <View style={[s.dessus, { top: pressed ? TRANCHE - 2 : 0, width: t, height: t, borderRadius: t / 2, backgroundColor: dessus, borderColor: etat === 'faite' ? '#3E6353' : C.blanc }]}>
-              <View style={[s.rainure, { width: t - 17, height: t - 17, borderRadius: t / 2, borderColor: clair ? 'rgba(18,41,31,0.14)' : 'rgba(255,255,255,0.26)' }]} />
-              <View style={[s.reflet, { width: t * 0.34, height: t * 0.12, top: t * 0.08, left: t * 0.16 }]} />
-              <Text style={[s.caseTexte, { color: clair ? C.foret : C.blanc, fontSize: t * 0.34, lineHeight: t * 0.42 }]}>{texte}</Text>
-            </View>
+          <View style={{ width: l, height: h, transform: [{ translateY: pressed ? 4 : 0 }] }}>
+            <Image source={CASES[objectif ? 'objectif' : etat]} style={StyleSheet.absoluteFill} contentFit="contain" />
+            <Text style={[s.caseTexte, { top: h / 2 - dessus / 2 - 0.5 * u, fontSize: 1.05 * u, lineHeight: 1.05 * u, color: clair ? C.nuit : C.blanc }]}>{texte}</Text>
             {/* Ce qui attend sur la case : un rond bleu pour la course, un carré sombre pour le renfo. */}
-            {etat === 'avenir' || etat === 'encours' ? (
-              <View style={[s.pastilles, { top: (pressed ? TRANCHE - 2 : 0) - 9 }]}>
+            {etat === 'avenir' || (etat === 'encours' && texte) ? (
+              <View style={[s.pastilles, { left: l / 2 + 0.55 * u, top: h / 2 - 1.05 * u }]}>
                 {etape.efforts.map((id, i) => <SymboleEffort key={i} type={SEANCES[id].type} fait={i < faits} />)}
               </View>
             ) : null}
-          </>
+          </View>
         )}
       </Pressable>
     </View>
@@ -202,21 +221,13 @@ function Case3D({ x, y, etat, objectif, libelle, texte, etape, faits, onPress }:
 const s = StyleSheet.create({
   info: {
     position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: C.papier, borderRadius: 18, padding: 14,
-    shadowColor: C.foret, shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6,
+    shadowColor: C.nuit, shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
-  infoTexte: { flex: 1, color: C.foret, fontSize: 15, fontFamily: P.demi, lineHeight: 21 },
+  infoTexte: { flex: 1, color: C.nuit, fontSize: 15, fontFamily: P.demi, lineHeight: 21 },
   infoFermer: { color: C.discret, fontSize: 16, fontFamily: P.gras },
-  nuages: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: '#F4F6FA', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 26, gap: 6 },
+  nuages: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: SCENE.nuages, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 10, gap: 6 },
   nuagesTexte: { color: C.discret, fontFamily: P.demi, fontSize: 15 },
-  panneau: {
-    position: 'absolute', backgroundColor: C.foret, color: C.blanc, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 5, fontFamily: P.noir, fontSize: 16, overflow: 'hidden',
-  },
-  pastilles: { position: 'absolute', right: -8, flexDirection: 'row', gap: 4, backgroundColor: C.blanc, borderRadius: 11, paddingHorizontal: 5, paddingVertical: 4, borderWidth: 1, borderColor: 'rgba(18,41,31,0.15)' },
-  dessus: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderWidth: 3 },
-  rainure: { position: 'absolute', borderWidth: 2.5 },
-  reflet: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.4)', transform: [{ rotate: '-24deg' }] },
-  ombreCase: { position: 'absolute', borderRadius: 999, backgroundColor: CARTE.ombre },
-  ombreKilo: { position: 'absolute', left: 18, top: 64, width: 54, height: 12, borderRadius: 20, backgroundColor: CARTE.ombre },
-  caseTexte: { fontFamily: P.noir, textAlign: 'center' },
+  pastilles: { position: 'absolute', flexDirection: 'row', gap: 4, backgroundColor: C.blanc, borderRadius: 11, paddingHorizontal: 5, paddingVertical: 4 },
+  caseTexte: { position: 'absolute', left: 0, right: 0, fontFamily: P.noir, textAlign: 'center', transform: [{ scaleY: 0.77 }] },
   etiquetteObjectif: { backgroundColor: C.objectif, color: C.encre, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, fontSize: 13.5, fontFamily: P.gras, overflow: 'hidden' },
 });

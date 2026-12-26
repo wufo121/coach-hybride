@@ -37,7 +37,7 @@ Pour ouvrir l'app **dans le navigateur de ton PC** plutôt que sur le téléphon
 Pour une **vraie vue mobile** sur le PC : une fois le front lancé avec `--web`, ouvre un troisième terminal et tape `npm run mobile`. Chrome s'ouvre dans une fenêtre de la taille d'un iPhone (390 × 844), sans barre d'adresse, avec le tactile simulé. Ta fenêtre Chrome habituelle n'est pas touchée.
 
 Ce que le mode dev ajoute dans l'app :
-- **Sentier** : toutes les cases sont visibles, sans nuages. Touche la case bleue pour faire l'effort suivant tout de suite, sans check-in ni limite par jour ou par semaine.
+- **Parcours** : toutes les cases sont visibles, sans nuages. Touche la case bleue pour faire l'effort suivant tout de suite, sans check-in ni limite par jour ou par semaine.
 - **Moi > Progrès et records** : bouton « Dev : remplir 4 semaines de données » pour voir le graphique, le rythme, les records et l'historique remplis.
 
 Outils de test, sur http://localhost:8000/docs, section « Dev » :
@@ -70,10 +70,10 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 | Badge DEV | Oui | Non |
 | Carte entière, cases enchaînées, données de démo | Oui | Non (2 efforts par jour, 1 semaine d'avance au plus) |
 
-## Le plan et le sentier
+## Le plan et le parcours
 
-- **Avancer** : un entraînement terminé fait avancer Kilo d'une case. Les cases d'une semaine mènent à un refuge, qui s'allume si aucune case n'a été sautée.
-- **Paysages** : ils suivent le plan, de la vallée au départ jusqu'aux neiges à l'approche de la course. L'arche au sommet, c'est le jour de la course. Règles : `src/core/sentier.ts`.
+- **Avancer** : un entraînement terminé fait avancer Kilo d'une case. Les cases d'une semaine mènent à un ravito, qui s'allume si aucune case n'a été sautée.
+- **Mondes** : ils suivent le plan, du réveil au départ jusqu'à la finale de nuit à l'approche de la course (les haies, le bassin, la salle et les gradins entre les deux). L'arche d'arrivée, c'est le jour de la course. Règles : `src/core/sentier.ts`.
 - **Une case = une étape du plan, pas un jour.** Chaque semaine du plan a autant de cases que de jours d'entraînement choisis ; tu les fais quand tu veux.
 - **Course + renfo** selon le profil (objectif course, objectifs en parallèle, matériel). Quand il y a plus d'efforts que de jours, un renfo rejoint une course facile : la case devient **double** (2 pastilles sur la carte, la case est finie quand les 2 sont faites).
 - **Garde-fous** : 2 efforts par jour au plus, et pas plus d'une semaine d'avance (les cases de la semaine suivante s'ouvrent lundi). En retard, tu continues à ton rythme.
@@ -86,7 +86,7 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 - **Bilan de la semaine** : propose un jour de moins si on fait moins de la moitié des cases 2 semaines de suite, et prévient si la course est trop proche pour le rythme réel. Il propose, il n'impose jamais. Règles dans `src/core/aleas.ts`.
 - **Objectif** : le jeton jaune en haut à droite donne le nombre de cases jusqu'au prochain objectif (le toucher ouvre les objectifs).
 - **Sauter une case** (« Je ne peux pas » ou feu rouge) : on passe à la case suivante, sans points. La case devient grise (↷) sur la carte. Impossible pour prendre de l'avance sur la semaine.
-- **Rangs** : les points d'effort font monter de Sentier à Glacier (divisions I, II, III), puis Légende. Ils ne se perdent jamais. L'onglet Moi les montre sur une montagne ; Progrès et records montre la comparaison avec tes semaines d'avant et les graphiques d'avancement. Règles : `src/core/rang.ts`.
+- **Rangs** : les points d'effort font changer la matière du disque : Gomme, Fonte, Acier, Bronze, Argent, Or (divisions I, II, III), puis Légende. Ils ne se perdent jamais. L'onglet Moi montre les 7 disques ; Progrès et records montre la comparaison avec tes semaines d'avant et les graphiques d'avancement. Règles : `src/core/rang.ts`.
 - **Montre Garmin** : « Vers ma montre » (sous la séance du jour, et dans la séance de course) montre la séance étape par étape et crée un vrai fichier d'entraînement `.FIT` (échauffement, fractions, récup, zones cardio ; séries et repos pour le renfo). On le copie dans `GARMIN/NewFiles` en branchant la montre en USB. L'envoi direct par Garmin Connect demande un accès développeur Garmin (à demander). Code : `src/core/montre.ts`.
 - Le plan est simulé par des règles (`planSemaine` dans `src/core/plan.ts`), en attendant le vrai calcul du plan. Le rythme est dans `src/core/rythme.ts`.
 
@@ -97,13 +97,13 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 | Démarrage : profil, course et date, objectifs en parallèle, poids cible, rythme, matériel, zones sensibles, consentement | Fait |
 | Check-in du matin et feu du jour avec sa raison | Fait |
 | Séance adaptée au feu, « Je ne peux pas » | Fait |
-| Séance de force guidée en marches : séries, charges, chrono de repos, exercices selon le matériel | Fait |
+| Séance de force guidée (chaque série charge un disque sur la barre de Kilo) : séries, charges, chrono de repos, exercices selon le matériel | Fait |
 | Séance de course : brief puis saisie de la durée, distance, dénivelé | Fait (montre : plus tard) |
 | Fin de séance : difficulté, points d'effort, record, une case de plus | Fait |
-| Sentier : cases en relief, 6 paysages dessinés en SVG, refuges de semaine, arche d'arrivée, nuages, Kilo qui saute, animations (feu de camp, lac, neige) | Fait |
+| Parcours : 6 mondes en 3D, ravitos de semaine, arche d'arrivée, nuages, Kilo qui saute, animations (feu de camp, lac, neige) | Fait |
 | Objectifs en étoile sur la carte (course, poids, force) | Fait |
 | Repas : goûts, semaine de repas, autre plat, repas mangés, liste de courses | Fait |
-| Moi : montagne des rangs, comparaison avec soi, graphiques d'avancement et de cases, effort, rythme, records, trophées, historique | Fait |
+| Moi : disques des rangs, comparaison avec soi, graphiques d'avancement et de cases, effort, rythme, records, trophées, historique | Fait |
 | Profil : réglages, matériel, compte, suppression des données | Fait |
 | Session mémorisée, et données relues à l'ouverture (profil, objectifs, check-in du jour, séances, case) | Fait |
 | Backend : comptes, profil, carte, objectifs, check-ins, séances, progression, export, suppression | Fait, 14 tests |
@@ -112,7 +112,6 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 ## Ce qui manque encore
 
 - **Utilisation hors ligne avec un compte** : si le serveur est injoignable à l'ouverture, l'app propose de réessayer ou de continuer sans compte ; ce qui est fait pendant une coupure n'est pas renvoyé ensuite.
-- **Vraie illustration** de la carte (le décor actuel est dessiné en SVG, en formes simples).
 - **Apple Santé, Health Connect**, envoi direct Garmin Connect (accès développeur), Apple Watch (WorkoutKit, app compilée), notifications, abonnement.
 - **Plan sur plusieurs mois** : pour l'instant la carte répète une semaine type par objectif.
 - **Validation** des seuils par un coach et des repas par un diététicien.

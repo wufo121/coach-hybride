@@ -12,7 +12,7 @@ type Type = 'course' | 'poids' | 'force';
 const TEMPS: Record<string, number> = { '5 km': 20, '10 km': 40, Semi: 90, Marathon: 195 };
 const duree = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : `${min} min`);
 
-/** La feuille des objectifs : en ajouter un sur le sentier, ou en retirer. */
+/** La feuille des objectifs : en ajouter un sur le parcours, ou en retirer. */
 export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
   const { etat, ajouterObjectif, supprimerObjectif } = useApp();
   const profil = etat.profil!;
@@ -51,7 +51,7 @@ export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
         )}
         <Compteur libelle="Dans" valeur={`${jours} jours`} onMoins={() => setJours(Math.max(7, jours - 7))} onPlus={() => setJours(jours + 7)} />
         <Text style={s.resume}>{libelle} · case {etat.caseActuelle + cases + 1}, dans {pluriel(cases, 'séance')}</Text>
-        <Bouton titre="Placer sur le sentier" onPress={() => { ajouterObjectif(libelle, type, jours); fermer(); }} />
+        <Bouton titre="Placer sur le parcours" onPress={() => { ajouterObjectif(libelle, type, jours); fermer(); }} />
         {etat.objectifs.map((o) => (
           <Ligne key={o.id}>
             <Texte style={{ flex: 1, fontFamily: P.demi }}>{o.libelle}</Texte>

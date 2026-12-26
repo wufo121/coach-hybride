@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { caseSommet, casesAvantRefuge, etatRefuge, paysageDeLaSemaine, placerObjectif, refugesAllumes } from './index';
+import { caseSommet, casesAvantRavito, etatRavito, paysageDeLaSemaine, placerObjectif, ravitosAllumes } from './index';
 
 describe('sentier', () => {
   it('va de la vallée aux neiges, quelle que soit la longueur du plan', () => {
@@ -24,13 +24,13 @@ describe('sentier', () => {
     expect(caseSommet([a, b])).toBe(28);
     expect(caseSommet([b, placerObjectif('Semi', 21, 0, 7, 'course')])).toBe(21);
   });
-  it('allume le refuge quand toute la semaine est faite, pas quand une case est sautée', () => {
-    expect(etatRefuge(0, 4, 3, [])).toBe('avenir');
-    expect(etatRefuge(0, 4, 4, [])).toBe('allume');
-    expect(etatRefuge(0, 4, 4, [2])).toBe('eteint');
-    expect(etatRefuge(1, 4, 8, [2])).toBe('allume');
-    expect(refugesAllumes(4, 13, [2])).toBe(2);
-    expect(casesAvantRefuge(3, 4)).toBe(1);
-    expect(casesAvantRefuge(4, 4)).toBe(4);
+  it('allume le ravito quand toute la semaine est faite, pas quand une case est sautée', () => {
+    expect(etatRavito(0, 4, 3, [])).toBe('avenir');
+    expect(etatRavito(0, 4, 4, [])).toBe('allume');
+    expect(etatRavito(0, 4, 4, [2])).toBe('eteint');
+    expect(etatRavito(1, 4, 8, [2])).toBe('allume');
+    expect(ravitosAllumes(4, 13, [2])).toBe(2);
+    expect(casesAvantRavito(3, 4)).toBe(1);
+    expect(casesAvantRavito(4, 4)).toBe(4);
   });
 });
