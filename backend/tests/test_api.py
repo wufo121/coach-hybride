@@ -36,7 +36,7 @@ def test_inscription_puis_connexion(client):
 
 
 def test_sans_jeton_tout_est_refuse(client):
-    for chemin in ("/moi", "/objectifs", "/seances", "/progression", "/risque"):
+    for chemin in ("/moi", "/carte", "/objectifs", "/seances", "/progression", "/risque"):
         assert client.get(chemin).status_code == 401
 
 
@@ -77,6 +77,45 @@ def test_une_seance_donne_des_points_et_avance_d_une_case(client):
     progression = client.get("/progression", headers=h).json()
     assert progression["case_actuelle"] == 1 and progression["points_7_jours"] == 480
     assert client.get("/risque", headers=h).json()["niveau"] == "faible"
+
+
+CARTE = {"jour": "2026-11-12", "case_actuelle": 7, "efforts_case": ["ef45"], "cases_sautees": [2], "points": 1200,
+         "course": {"type": "Trail", "nom": "Trail du lac", "km": 40, "date": "2027-03-01"},
+         "suivi": {"semaine": 1, "pause": 0}, "records": {"squat": 110, "couche": 80}}
+
+
+def test_la_carte_est_relue_telle_quelle(client):
+    h = compte(client)
+    assert client.get("/carte", headers=h).json() is None
+    assert client.put("/carte", headers=h, json=CARTE).status_code == 200
+    assert client.put("/carte", headers=h, json={**CARTE, "case_actuelle": 8, "efforts_case": []}).status_code == 200
+    carte = client.get("/carte", headers=h).json()
+    assert carte["case_actuelle"] == 8 and carte["efforts_case"] == [] and carte["course"]["nom"] == "Trail du lac"
+    assert carte["suivi"] == CARTE["suivi"] and carte["cases_sautees"] == [2]
+    assert client.get("/moi", headers=h).json()["case_actuelle"] == 8
+    assert client.put("/carte", headers=h, json={**CARTE, "case_actuelle": -1}).status_code == 422
+
+
+def test_une_seance_ne_deplace_pas_une_carte_tenue_par_l_app(client):
+    h = compte(client)
+    client.put("/carte", headers=h, json=CARTE)
+    # Une récup, ou la moitié d'une case double : la séance est notée, la case ne bouge pas.
+    client.post("/seances", headers=h, json={"seance_faite": "recov", "type": "course", "duree_min": 20, "difficulte": 2})
+    assert client.get("/progression", headers=h).json()["case_actuelle"] == 7
+
+
+def test_la_carte_est_cloisonnee_exportee_et_supprimee(client):
+    a, b = compte(client, "a@exemple.fr"), compte(client, "b@exemple.fr")
+    client.put("/carte", headers=a, json=CARTE)
+    assert client.get("/carte", headers=b).json() is None
+    assert client.get("/moi/export", headers=a).json()["carte"][0]["case_actuelle"] == 7
+    assert client.delete("/moi", headers=a).status_code == 204
+
+
+def test_un_jeton_expire_est_refuse(client, monkeypatch):
+    monkeypatch.setattr("app.security.JETON_VALIDE_JOURS", -1)
+    h = compte(client)
+    assert client.get("/moi", headers=h).status_code == 401
 
 
 def test_les_donnees_sont_cloisonnees(client):

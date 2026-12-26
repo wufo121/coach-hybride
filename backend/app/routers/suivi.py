@@ -1,12 +1,12 @@
-"""Objectifs, check-ins, séances, progression."""
+"""Carte, objectifs, check-ins, séances, progression."""
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import Session, select
 
 from ..db import get_session
-from ..models import CheckIn, DouleurHebdo, Objectif, Profil, Seance, Utilisateur
-from ..schemas import CheckInCreation, DouleurCreation, ObjectifCreation, SeanceCreation
+from ..models import Carte, CheckIn, DouleurHebdo, Objectif, Profil, Seance, Utilisateur
+from ..schemas import CarteMaj, CheckInCreation, DouleurCreation, ObjectifCreation, SeanceCreation
 from ..security import utilisateur_courant
 from ..services import effort
 
@@ -16,6 +16,27 @@ router = APIRouter(tags=["Suivi"])
 def cases_pour(jours: int, seances_par_semaine: int) -> int:
     """Une case = une séance. Un objectif dans N jours tombe N × séances par semaine / 7 cases plus loin."""
     return max(1, round(jours * seances_par_semaine / 7))
+
+
+@router.get("/carte", response_model=Carte | None)
+def lire_carte(user: Utilisateur = Depends(utilisateur_courant), session: Session = Depends(get_session)):
+    """`null` tant que l'app n'a rien enregistré (compte créé avant cette route)."""
+    return session.get(Carte, user.id)
+
+
+@router.put("/carte", response_model=Carte)
+def enregistrer_carte(donnees: CarteMaj, user: Utilisateur = Depends(utilisateur_courant), session: Session = Depends(get_session)):
+    """L'app connaît les règles (cases doubles, cases sautées, récups) : c'est elle qui dit où on en est."""
+    carte = session.get(Carte, user.id) or Carte(user_id=user.id, jour=donnees.jour)
+    for cle, valeur in donnees.model_dump().items():
+        setattr(carte, cle, valeur)
+    profil = session.get(Profil, user.id)
+    profil.case_actuelle = donnees.case_actuelle
+    session.add(carte)
+    session.add(profil)
+    session.commit()
+    session.refresh(carte)
+    return carte
 
 
 @router.get("/objectifs", response_model=list[Objectif])
@@ -71,16 +92,20 @@ def checkins(user: Utilisateur = Depends(utilisateur_courant), session: Session 
 
 @router.post("/seances", response_model=Seance, status_code=status.HTTP_201_CREATED)
 def enregistrer_seance(donnees: SeanceCreation, user: Utilisateur = Depends(utilisateur_courant), session: Session = Depends(get_session)):
-    """Enregistre la séance, calcule ses points d'effort et avance d'une case sur la carte."""
+    """Enregistre la séance, calcule ses points d'effort et avance d'une case sur la carte.
+
+    Si l'app enregistre elle-même sa position (PUT /carte), on n'y touche pas ici.
+    """
     champs = donnees.model_dump(exclude={"jour"})
     seance = Seance(
         user_id=user.id, jour=donnees.jour or date.today(),
         points_effort=effort.points_effort(donnees.duree_min, donnees.difficulte), **champs,
     )
-    profil = session.get(Profil, user.id)
-    profil.case_actuelle += 1
+    if session.get(Carte, user.id) is None:
+        profil = session.get(Profil, user.id)
+        profil.case_actuelle += 1
+        session.add(profil)
     session.add(seance)
-    session.add(profil)
     session.commit()
     session.refresh(seance)
     return seance

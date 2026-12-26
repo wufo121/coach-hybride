@@ -11,6 +11,8 @@ coach-hybride/
 │  │  ├─ repas.tsx      Repas            ├─ progres.tsx  Progrès      └─ profil.tsx  Profil
 │  ├─ features/         Les écrans, un dossier par fonctionnalité
 │  │  ├─ demarrage/     Profil, objectifs, rythme (3 étapes)
+│  │  ├─ ouverture/     Chargement, serveur injoignable, session expirée
+│  │  ├─ compte/        Formulaire de connexion
 │  │  ├─ checkin/       Les 4 questions du matin
 │  │  ├─ aujourdhui/    Feu du jour, phrase de Kilo, séance, raccourcis
 │  │  ├─ seance/        Force guidée (séries, chrono de repos), course, fin de séance
@@ -27,7 +29,11 @@ coach-hybride/
 │  │  ├─ nutrition.ts   Calories et macros du jour
 │  │  ├─ repas.ts       Plats, goûts, plan de la semaine, courses
 │  │  └─ *.test.ts      23 tests
-│  ├─ state/store.tsx   L'état de l'app et toutes les actions (useApp)
+│  ├─ state/            L'état de l'app
+│  │  ├─ store.tsx      L'état et toutes les actions (useApp)
+│  │  ├─ session.ts     L'ouverture : session gardée, jeton expiré, serveur injoignable
+│  │  ├─ relecture.ts   Traduit les données du serveur vers l'état de l'app
+│  │  └─ jeton.ts       Garde le jeton sur le téléphone (jeton.web.ts : dans le navigateur)
 │  ├─ api/client.ts     Toutes les requêtes vers le backend
 │  ├─ components/ui/    Boutons, puces, compteurs, barres, Kilo
 │  └─ constants/        Couleurs
@@ -36,7 +42,7 @@ coach-hybride/
    │  ├─ main.py        Point d'entrée FastAPI
    │  ├─ config.py      Réglages (.env)
    │  ├─ db.py          Connexion à la base
-   │  ├─ models.py      Les 6 tables
+   │  ├─ models.py      Les 7 tables
    │  ├─ schemas.py     Ce que l'API reçoit et renvoie
    │  ├─ security.py    Mots de passe et jetons de connexion
    │  ├─ routers/       auth, profil, suivi (objectifs, check-ins, séances), risque
@@ -69,6 +75,7 @@ Le code est le même dans les deux cas : seule la ligne `DATABASE_URL` de `backe
 | --- | --- |
 | `utilisateur` | E-mail et mot de passe haché |
 | `profil` | Profil, matériel, goûts, case actuelle sur la carte, date du consentement santé |
+| `carte` | Position sur la carte, efforts de la case en cours, cases sautées, course visée, suivi (série, semaine, pause), records |
 | `objectif` | Libellé, délai, case de départ et case cible |
 | `checkin` | Les 4 réponses du jour, le feu et sa raison (un par jour) |
 | `seance` | Séance faite, durée, difficulté, points d'effort, séries |
@@ -81,9 +88,10 @@ Le code est le même dans les deux cas : seule la ligne `DATABASE_URL` de `backe
 | `POST /auth/inscription`, `POST /auth/connexion` | Créer un compte, se connecter (renvoie un jeton) |
 | `GET /moi`, `PATCH /moi` | Lire et modifier le profil |
 | `GET /moi/export`, `DELETE /moi` | RGPD : exporter ses données, supprimer son compte |
+| `GET /carte`, `PUT /carte` | Lire et enregistrer la position sur la carte (c'est l'app qui la tient) |
 | `GET /objectifs`, `POST /objectifs`, `DELETE /objectifs/{id}` | Objectifs, placés sur la carte par le serveur |
 | `PUT /checkins`, `GET /checkins` | Check-in du jour |
-| `POST /seances`, `GET /seances` | Enregistrer une séance (calcule les points, avance d'une case) |
+| `POST /seances`, `GET /seances` | Enregistrer une séance (calcule les points ; avance d'une case seulement si l'app n'a pas enregistré de carte) |
 | `GET /progression` | Points des 7 derniers jours, ratio, rythme, case actuelle |
 | `GET /risque` | Niveau de risque (règle du ratio pour l'instant) |
 | `PUT /douleurs` | Réponse hebdomadaire sur les blessures |

@@ -1,21 +1,30 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { api, ENV, ErreurApi } from '@/api/client';
 import {
   adapterSeance, apresCheckIn, blocage as calculerBlocage, casesParSemaine, donneesDemo, effortsRestants, etapeDeLaCase, jourDeLaSemaine,
-  libelleCourse, SEANCES, apresSeance, calculerFeu, GOUTS_PAR_DEFAUT, joursAvantCourse, lendemain, maxEstime,
+  libelleCourse, SEANCES, apresSeance, calculerFeu, dateLocale, GOUTS_PAR_DEFAUT, joursAvantCourse, lendemain, maxEstime,
   ajusterSeance, apresCase, peutSauter, rangMonte, rangPour, bilanSemaines, commencerPause, conseilFeuRouge, JOURS_REPRISE, prochainObjectif, RECUP, reprendre, type Format,
   nouveauSuivi, placerObjectif, pointsEffort, ratioDuSuivi,
   type CheckIn, type Etape, type Feu, type Gouts, type IdSeance, type ObjectifCarte, type Profil, type Seance, type Suivi,
 } from '@/core';
 
-// L'état de l'app, en mémoire. Les écrans le lisent avec useApp() et le modifient par les actions.
-// Quand un compte est connecté, chaque action importante est aussi envoyée au backend.
+import { garderSession, lireSession, oublierSession } from './jeton';
+import { cartePourApi, detailCourse, jourAffiche, type EntreeHistorique } from './relecture';
+import { ouvrirSession, relire } from './session';
 
-export type EntreeHistorique = { jour: string; nom: string; dureeMin: number; difficulte: number; points: number; detail: string };
+// L'état de l'app, en mémoire. Les écrans le lisent avec useApp() et le modifient par les actions.
+// Quand un compte est connecté, chaque action importante est aussi envoyée au backend, et tout est relu à l'ouverture (session.ts).
+
 export type SerieFaite = { exercice: string; reps: number; chargeKg: number; cle?: 'squat' | 'couche' };
 
+/** Ce que l'app affiche à l'ouverture : on relit le compte, un problème empêche de le relire, ou tout est prêt. */
+export type PhaseOuverture = 'chargement' | 'injoignable' | 'expiree' | 'prete';
+
 type Etat = {
+  ouverture: PhaseOuverture;
+  /** Le jour auquel correspond l'état, `suivi` compris (AAAA-MM-JJ). */
+  jour: string;
   profil: Profil | null;
   checkin: CheckIn | null;
   caseActuelle: number;
@@ -54,6 +63,7 @@ type Etat = {
 };
 
 const DEPART: Etat = {
+  ouverture: 'prete', jour: dateLocale(new Date()),
   profil: null, checkin: null, caseActuelle: 0, objectifs: [], seanceEnCours: null, effortEnCours: null, effortsCase: [], faitsAujourdhui: [], repos: false,
   format: 'normal', recupEnCours: false, recupDuJour: false, bilanVu: null, points: 0, casesSautees: [],
   suivi: nouveauSuivi(), historique: [], records: { squat: 0, couche: 0 },
@@ -61,6 +71,24 @@ const DEPART: Etat = {
 };
 
 export type FinDeSeance = { dureeMin: number; difficulte: number; km?: number; denivele?: number; series?: SerieFaite[] };
+
+/** Les envois partent un par un, dans l'ordre des actions : le serveur finit toujours sur le dernier état. */
+let file: Promise<unknown> = Promise.resolve();
+
+/** Envoie au backend en arrière-plan : l'app ne bloque jamais sur le réseau. */
+function envoyerAuServeur(jeton: string, action: (jeton: string) => Promise<unknown>, maj: (f: (e: Etat) => Etat) => void) {
+  file = file
+    .then(() => action(jeton))
+    .then(() => maj((e) => (e.jeton === jeton ? { ...e, messageSync: 'Synchronisé' } : e)))
+    .catch((err: unknown) => maj((e) => {
+      if (e.jeton !== jeton) return e;
+      // Jeton refusé en cours d'usage : on garde ce qui est à l'écran, il faut juste se reconnecter.
+      if (err instanceof ErreurApi && err.statut === 401) return { ...e, jeton: null, messageSync: SESSION_EXPIREE };
+      return { ...e, messageSync: err instanceof ErreurApi ? err.message : 'Erreur de synchronisation' };
+    }));
+}
+
+const SESSION_EXPIREE = "Ta session a expiré : reconnecte-toi. Ta dernière action n'a pas été enregistrée sur le serveur.";
 
 function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
   const { profil, checkin, caseActuelle } = etat;
@@ -94,12 +122,8 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
     })
     : null;
 
-  // Envoi au backend en arrière-plan : l'app ne bloque jamais sur le réseau.
   const envoyer = (action: (jeton: string) => Promise<unknown>) => {
-    if (!etat.jeton) return;
-    action(etat.jeton)
-      .then(() => maj((e) => ({ ...e, messageSync: 'Synchronisé' })))
-      .catch((err: unknown) => maj((e) => ({ ...e, messageSync: err instanceof ErreurApi ? err.message : 'Erreur de synchronisation' })));
+    if (etat.jeton) envoyerAuServeur(etat.jeton, action, maj);
   };
 
   const profilPourApi = (p: Profil) => ({
@@ -107,6 +131,22 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
     seances_par_semaine: p.seancesParSemaine, lieu: p.lieu, materiel_maison: p.materielMaison,
     zones_sensibles: p.zonesSensibles, en_parallele: p.enParallele, consentement_sante: true,
   });
+
+  const checkinPourApi = (c: CheckIn) => {
+    const f = calculerFeu(c, { ratio: ratio ?? 1 });
+    return { jour: dateLocale(new Date()), sommeil: c.sommeil, courbatures: c.courbatures, douleur: c.douleur, stress: c.stress, zone_douleur: c.zoneDouleur ?? null, feu: f.niveau, raison: f.raison };
+  };
+  // On garde l'id donné par le serveur pour pouvoir supprimer l'objectif plus tard.
+  const creerObjectif = (jeton: string, o: ObjectifCarte) => api.creerObjectif(jeton, { libelle: o.libelle, type: o.type ?? 'course', jours: o.jours }).then(({ id }) =>
+    maj((e) => ({ ...e, objectifs: e.objectifs.map((x) => (x.id === o.id ? { ...x, idServeur: id } : x)) })));
+  /** Un compte sans données reçoit ce qui est déjà dans l'app (sauf les séances faites avant de créer le compte). */
+  const remplirCompte = async (jeton: string) => {
+    if (!profil) return;
+    await api.majProfil(jeton, profilPourApi(profil));
+    await api.enregistrerCarte(jeton, cartePourApi(etat));
+    if (checkin) await api.envoyerCheckIn(jeton, checkinPourApi(checkin));
+    for (const o of etat.objectifs) if (o.id !== 'course') await creerObjectif(jeton, o);
+  };
 
   return {
     etat, ratio, feu, seancePrevue, seanceDuJour, etape, restants, blocage, casesParSemaine: nParSemaine,
@@ -131,7 +171,7 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
       const objectifs = p.course
         ? [placerObjectif(libelleCourse(p.course), joursAvantCourse(p.course.date), 0, p.seancesParSemaine, 'course')]
         : [];
-      maj((e) => ({ ...e, profil: p, objectifs, suivi: nouveauSuivi() }));
+      maj((e) => ({ ...e, profil: p, objectifs, suivi: nouveauSuivi(), jour: dateLocale(new Date()) }));
       envoyer((j) => api.majProfil(j, profilPourApi(p)));
     },
     majProfil(partiel: Partial<Profil>) {
@@ -141,9 +181,8 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
       envoyer((j) => api.majProfil(j, profilPourApi(p)));
     },
     validerCheckIn(c: CheckIn) {
-      const f = calculerFeu(c, { ratio: ratio ?? 1 });
       maj((e) => ({ ...e, checkin: c, suivi: apresCheckIn(e.suivi) }));
-      envoyer((j) => api.envoyerCheckIn(j, { sommeil: c.sommeil, courbatures: c.courbatures, douleur: c.douleur, stress: c.stress, zone_douleur: c.zoneDouleur ?? null, feu: f.niveau, raison: f.raison }));
+      envoyer((j) => api.envoyerCheckIn(j, checkinPourApi(c)));
     },
     refaireCheckIn: () => maj((e) => ({ ...e, checkin: null })),
     /**
@@ -183,7 +222,7 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
       if (!profil || !modeDev) return null;
       const { suivi, seances } = donneesDemo(profil, jourDeLaSemaine());
       const historique: EntreeHistorique[] = [...seances].reverse().map((d) => ({
-        jour: new Date(Date.now() - d.joursAvant * 86_400_000).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }),
+        jour: jourAffiche(new Date(Date.now() - d.joursAvant * 86_400_000)),
         nom: SEANCES[d.id].nom, dureeMin: d.dureeMin, difficulte: d.difficulte, points: d.points,
         detail: SEANCES[d.id].km ? `${String(SEANCES[d.id].km).replace('.', ',')} km` : '',
       }));
@@ -205,13 +244,13 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
           record = `${s.exercice} : ${estime} kg`;
         }
       }
-      const detail = seance.type === 'course' && fin.km ? `${String(fin.km).replace('.', ',')} km${fin.denivele ? ` · D+ ${fin.denivele} m` : ''}` : '';
+      const detail = seance.type === 'course' ? detailCourse(fin.km, fin.denivele) : '';
       const nouveauRang = rangMonte(etat.points, etat.points + points);
-      const entree = { jour: new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }), nom: seance.nom, dureeMin: fin.dureeMin, difficulte: fin.difficulte, points, detail };
+      const entree = { jour: jourAffiche(new Date()), nom: seance.nom, dureeMin: fin.dureeMin, difficulte: fin.difficulte, points, detail };
       // Une récup compte dans l'effort et valide la journée, mais ne fait pas avancer la carte.
       if (etat.recupEnCours) {
         maj((e) => ({ ...e, recupEnCours: false, recupDuJour: true, points: e.points + points, suivi: apresSeance(e.suivi, points), historique: [entree, ...e.historique] }));
-        envoyer((j) => api.envoyerSeance(j, { seance_prevue: null, seance_faite: seance.id, type: seance.type, duree_min: fin.dureeMin, difficulte: fin.difficulte, km: fin.km ?? null, denivele_m: null, series: [] }));
+        envoyer((j) => api.envoyerSeance(j, { jour: dateLocale(new Date()), seance_prevue: null, seance_faite: seance.id, type: seance.type, duree_min: fin.dureeMin, difficulte: fin.difficulte, km: fin.km ?? null, denivele_m: null, series: [] }));
         return { points, record: null, caseFinie: false, reste: null, recup: true, nouveauRang };
       }
       const prevu = etat.effortEnCours ?? restants[0] ?? seance.id;
@@ -227,7 +266,7 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
         historique: [entree, ...e.historique],
       }));
       envoyer((j) => api.envoyerSeance(j, {
-        seance_prevue: prevu, seance_faite: seance.id, type: seance.type, duree_min: fin.dureeMin,
+        jour: dateLocale(new Date()), seance_prevue: prevu, seance_faite: seance.id, type: seance.type, duree_min: fin.dureeMin,
         difficulte: fin.difficulte, km: fin.km ?? null, denivele_m: fin.denivele ?? null,
         series: (fin.series ?? []).map((s) => ({ exercice: s.exercice, reps: s.reps, charge_kg: s.chargeKg })),
       }));
@@ -237,11 +276,9 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
     jourSuivant: () => maj((e) => ({ ...e, checkin: null, faitsAujourdhui: [], repos: false, recupDuJour: false, manges: {}, suivi: lendemain(e.suivi, JOURS_REPRISE) })),
     ajouterObjectif(libelle: string, type: string, jours: number) {
       if (!profil) return;
-      const objectif = placerObjectif(libelle, jours, caseActuelle, profil.seancesParSemaine);
+      const objectif = { ...placerObjectif(libelle, jours, caseActuelle, profil.seancesParSemaine), type };
       maj((e) => ({ ...e, objectifs: [...e.objectifs, objectif] }));
-      // On garde l'id donné par le serveur pour pouvoir supprimer l'objectif plus tard.
-      envoyer((j) => api.creerObjectif(j, { libelle, type, jours }).then(({ id }) =>
-        maj((e) => ({ ...e, objectifs: e.objectifs.map((o) => (o.id === objectif.id ? { ...o, idServeur: id } : o)) }))));
+      envoyer((j) => creerObjectif(j, objectif));
     },
     supprimerObjectif(id: string) {
       const idServeur = etat.objectifs.find((o) => o.id === id)?.idServeur;
@@ -254,30 +291,68 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
     autrePlat: (cle: string) => maj((e) => ({ ...e, decalages: { ...e.decalages, [cle]: (e.decalages[cle] ?? 0) + 1 } })),
     basculerMange: (cle: string) => maj((e) => ({ ...e, manges: { ...e.manges, [cle]: !e.manges[cle] } })),
     basculerCoche: (nom: string) => maj((e) => ({ ...e, coches: { ...e.coches, [nom]: !e.coches[nom] } })),
+    /** Compte existant : ses données remplacent celles de l'app. Compte sans données : il reçoit celles de l'app. */
     async seConnecter(email: string, motDePasse: string, nouveau: boolean): Promise<string | null> {
       try {
         const { jeton } = nouveau ? await api.inscription(email, motDePasse) : await api.connexion(email, motDePasse);
-        maj((e) => ({ ...e, jeton, email, messageSync: 'Connecté' }));
-        if (profil) api.majProfil(jeton, profilPourApi(profil)).catch(() => undefined);
+        const donnees = nouveau ? null : await relire(api, jeton);
+        // Sans stockage disponible, on reste connecté jusqu'à la fermeture de l'app.
+        await garderSession({ jeton, email }).catch(() => undefined);
+        maj((e) => ({ ...(donnees ? { ...DEPART, ...donnees } : e), ouverture: 'prete', jeton, email, messageSync: 'Connecté' }));
+        if (!donnees) envoyerAuServeur(jeton, remplirCompte, maj);
         return null;
       } catch (err) {
         return err instanceof ErreurApi ? err.message : 'Connexion impossible';
       }
     },
-    seDeconnecter: () => maj((e) => ({ ...e, jeton: null, email: null, messageSync: null })),
+    seDeconnecter() {
+      void oublierSession().catch(() => undefined);
+      maj((e) => ({ ...e, jeton: null, email: null, messageSync: null }));
+    },
+    /** Serveur injoignable ou session expirée : utiliser l'app sans compte. Le jeton gardé servira à la prochaine ouverture. */
+    continuerSansCompte: () => maj((e) => ({ ...e, ouverture: 'prete', email: null })),
     async toutEffacer() {
       if (etat.jeton) await api.supprimerCompte(etat.jeton).catch(() => undefined);
-      maj(() => DEPART);
+      await oublierSession().catch(() => undefined);
+      maj(() => ({ ...DEPART, jour: dateLocale(new Date()) }));
     },
   };
 }
 
-type App = ReturnType<typeof fabriquer>;
+type App = ReturnType<typeof fabriquer> & { rouvrir: () => void };
 const Contexte = createContext<App | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [etat, setEtat] = useState<Etat>(DEPART);
-  const app = useMemo(() => fabriquer(etat, setEtat), [etat]);
+  const [etat, setEtat] = useState<Etat>({ ...DEPART, ouverture: 'chargement' });
+
+  const ouvrir = useCallback(async () => {
+    const o = await ouvrirSession({ lireSession, oublierSession }, api);
+    // Un seul changement d'état : le profil, le suivi et son jour arrivent ensemble.
+    setEtat((e) => {
+      if (e.ouverture !== 'chargement') return e;
+      if (o.cas === 'sans-compte') return { ...e, ouverture: 'prete' };
+      if (o.cas === 'expiree') return { ...e, ouverture: 'expiree', email: o.email };
+      if (o.cas === 'injoignable') return { ...e, ouverture: 'injoignable' };
+      return { ...e, ...o.donnees, ...o.session, ouverture: 'prete', messageSync: 'Synchronisé' };
+    });
+  }, []);
+  useEffect(() => { void ouvrir(); }, [ouvrir]);
+
+  // La position sur la carte est enregistrée dès qu'elle change, quelle que soit l'action qui l'a changée.
+  const { jeton } = etat;
+  const carte = jeton && etat.profil ? JSON.stringify(cartePourApi(etat)) : null;
+  useEffect(() => {
+    if (jeton && carte) envoyerAuServeur(jeton, (j) => api.enregistrerCarte(j, JSON.parse(carte)), setEtat);
+  }, [jeton, carte]);
+
+  const app = useMemo(() => ({
+    ...fabriquer(etat, setEtat),
+    /** Serveur injoignable à l'ouverture : on réessaie. */
+    rouvrir() {
+      setEtat((e) => ({ ...e, ouverture: 'chargement' }));
+      void ouvrir();
+    },
+  }), [etat, ouvrir]);
   return <Contexte.Provider value={app}>{children}</Contexte.Provider>;
 }
 
