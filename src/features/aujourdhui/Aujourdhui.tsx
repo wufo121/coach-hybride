@@ -213,9 +213,9 @@ function EnPause() {
       <Bandeau fond={C.encre3} couleur={C.ivoire} titre="Plan en pause" detail={`Encore ${pluriel(app.etat.suivi.pause, 'jour')}`} />
       <ScrollView contentContainerStyle={s.contenu}>
         <KiloDit texte="Repose-toi, le plan t'attend. Ta série et ta semaine sont gelées : tu ne perds rien." dort />
-        <Discret>Au retour : une semaine de reprise, séances à 70 %.</Discret>
+        <Discret>Au retour : une semaine de reprise, séances à 70 %.</Discret>
         <Bouton titre="Je reprends le plan" onPress={app.reprendre} />
-        <Bouton titre="Démo : passer au jour suivant" variante="contour" onPress={app.jourSuivant} />
+        {app.modeDev ? <Bouton titre="Démo : passer au jour suivant" variante="contour" onPress={app.jourSuivant} /> : null}
       </ScrollView>
     </View>
   );

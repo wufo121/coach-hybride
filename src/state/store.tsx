@@ -1,9 +1,11 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
 import { api, ENV, ErreurApi } from '@/api/client';
 import {
   adapterSeance, apresCheckIn, blocage as calculerBlocage, casesParSemaine, donneesDemo, effortsRestants, etapeDeLaCase, jourDeLaSemaine,
-  libelleCourse, SEANCES, apresSeance, calculerFeu, GOUTS_PAR_DEFAUT, joursAvantCourse, lendemain, maxEstime,
+  libelleCourse, SEANCES, apresSeance, calculerFeu, GOUTS_PAR_DEFAUT, joursAvantCourse, maxEstime,
+  avancerJours, dateLocale, joursEcoules,
   ajusterSeance, apresCase, peutSauter, rangMonte, rangPour, bilanSemaines, commencerPause, conseilFeuRouge, JOURS_REPRISE, prochainObjectif, RECUP, reprendre, type Format,
   nouveauSuivi, placerObjectif, pointsEffort, ratioDuSuivi,
   type CheckIn, type Etape, type Feu, type Gouts, type IdSeance, type ObjectifCarte, type Profil, type Seance, type Suivi,
@@ -42,6 +44,8 @@ type Etat = {
   casesSautees: number[];
   /** Série de jours, effort de la semaine et charge passée (voir src/core/journee.ts). */
   suivi: Suivi;
+  /** Jour auquel correspond cet état, `suivi` compris (AAAA-MM-JJ) : comparé à aujourd'hui pour savoir combien de jours ont passé. */
+  jour: string;
   historique: EntreeHistorique[];
   records: { squat: number; couche: number };
   gouts: Gouts | null;
@@ -56,9 +60,25 @@ type Etat = {
 const DEPART: Etat = {
   profil: null, checkin: null, caseActuelle: 0, objectifs: [], seanceEnCours: null, effortEnCours: null, effortsCase: [], faitsAujourdhui: [], repos: false,
   format: 'normal', recupEnCours: false, recupDuJour: false, bilanVu: null, points: 0, casesSautees: [],
-  suivi: nouveauSuivi(), historique: [], records: { squat: 0, couche: 0 },
+  suivi: nouveauSuivi(), jour: dateLocale(new Date()), historique: [], records: { squat: 0, couche: 0 },
   gouts: null, decalages: {}, manges: {}, coches: {}, jeton: null, email: null, messageSync: null,
 };
+
+/** Avance de `jours` jours : la journée repart de zéro et le suivi applique chaque jour écoulé. */
+const passerJours = (e: Etat, jours: number): Etat => ({
+  ...e, checkin: null, faitsAujourdhui: [], repos: false, recupDuJour: false, manges: {}, suivi: avancerJours(e.suivi, jours, JOURS_REPRISE),
+});
+
+/**
+ * Met l'état à la date d'aujourd'hui. Une séance commencée avant minuit compte pour le jour où elle a commencé :
+ * tant qu'elle est ouverte, on attend.
+ */
+function rattraperJours(e: Etat): Etat {
+  if (!e.profil || e.seanceEnCours) return e;
+  const maintenant = new Date();
+  const jours = joursEcoules(e.jour, maintenant);
+  return jours > 0 ? { ...passerJours(e, jours), jour: dateLocale(maintenant) } : e;
+}
 
 export type FinDeSeance = { dureeMin: number; difficulte: number; km?: number; denivele?: number; series?: SerieFaite[] };
 
@@ -131,7 +151,7 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
       const objectifs = p.course
         ? [placerObjectif(libelleCourse(p.course), joursAvantCourse(p.course.date), 0, p.seancesParSemaine, 'course')]
         : [];
-      maj((e) => ({ ...e, profil: p, objectifs, suivi: nouveauSuivi() }));
+      maj((e) => ({ ...e, profil: p, objectifs, suivi: nouveauSuivi(), jour: dateLocale(new Date()) }));
       envoyer((j) => api.majProfil(j, profilPourApi(p)));
     },
     majProfil(partiel: Partial<Profil>) {
@@ -233,8 +253,8 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
       }));
       return { points, record, caseFinie, reste: reste[0] ? SEANCES[reste[0]] : null, recup: false, nouveauRang };
     },
-    /** Démo : simule le lendemain pour pouvoir enchaîner les cases. */
-    jourSuivant: () => maj((e) => ({ ...e, checkin: null, faitsAujourdhui: [], repos: false, recupDuJour: false, manges: {}, suivi: lendemain(e.suivi, JOURS_REPRISE) })),
+    /** Dev : simule le lendemain pour pouvoir enchaîner les cases (sinon le jour avance tout seul, voir AppProvider). */
+    jourSuivant: () => maj((e) => passerJours(e, 1)),
     ajouterObjectif(libelle: string, type: string, jours: number) {
       if (!profil) return;
       const objectif = placerObjectif(libelle, jours, caseActuelle, profil.seancesParSemaine);
@@ -278,6 +298,17 @@ const Contexte = createContext<App | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [etat, setEtat] = useState<Etat>(DEPART);
   const app = useMemo(() => fabriquer(etat, setEtat), [etat]);
+
+  // Le jour avance tout seul : à l'ouverture, au retour au premier plan, quand une séance se ferme (elle a pu passer minuit)
+  // et quand `jour` change (état relu).
+  useEffect(() => {
+    setEtat(rattraperJours);
+    const abonnement = AppState.addEventListener('change', (statut) => {
+      if (statut === 'active') setEtat(rattraperJours);
+    });
+    return () => abonnement.remove();
+  }, [etat.seanceEnCours, etat.jour]);
+
   return <Contexte.Provider value={app}>{children}</Contexte.Provider>;
 }
 
