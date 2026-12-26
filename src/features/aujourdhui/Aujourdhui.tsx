@@ -192,7 +192,7 @@ function EnPause() {
         <KiloDit texte="Repose-toi, le plan t'attend. Ta série et ta semaine sont gelées : tu ne perds rien." dort />
         <Discret>Au retour : une semaine de reprise, séances à 70 %.</Discret>
         <Bouton titre="Je me sens prêt, je reprends" onPress={app.reprendre} />
-        <Bouton titre="Démo : passer au jour suivant" variante="contour" onPress={app.jourSuivant} />
+        {app.modeDev ? <Bouton titre="Démo : passer au jour suivant" variante="contour" onPress={app.jourSuivant} /> : null}
       </ScrollView>
     </View>
   );
