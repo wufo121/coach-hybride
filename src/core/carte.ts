@@ -78,6 +78,8 @@ export type ObjectifCarte = {
   jours: number;
   caseDepart: number;
   caseCible: number;
+  /** course, poids ou force : gardé pour envoyer l'objectif à un compte créé plus tard. */
+  type?: string;
   /** Identifiant côté backend, une fois l'objectif synchronisé (pour pouvoir le supprimer). */
   idServeur?: number;
 };

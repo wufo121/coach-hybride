@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session, SQLModel, select
 
 from ..db import get_session
-from ..models import CheckIn, Objectif, Profil, Seance, Utilisateur
+from ..models import Carte, CheckIn, Objectif, Profil, Seance, Utilisateur
 from ..security import creer_jeton, hacher
 from ..services import effort
 
@@ -30,7 +30,7 @@ def peupler(session: Session = Depends(get_session)) -> dict:
     """Crée (ou recrée) un compte de démo avec 4 semaines de séances et de check-ins."""
     ancien = session.exec(select(Utilisateur).where(Utilisateur.email == EMAIL_DEMO)).first()
     if ancien:
-        for table in (CheckIn, Seance, Objectif):
+        for table in (Carte, CheckIn, Seance, Objectif):
             for ligne in session.exec(select(table).where(table.user_id == ancien.id)).all():
                 session.delete(ligne)
         profil = session.get(Profil, ancien.id)

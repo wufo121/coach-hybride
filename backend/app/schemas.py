@@ -31,6 +31,19 @@ class ProfilMaj(BaseModel):
     consentement_sante: bool | None = None
 
 
+class CarteMaj(BaseModel):
+    jour: date
+    case_actuelle: int = Field(ge=0)
+    efforts_case: list[str] = []
+    cases_sautees: list[int] = []
+    points: int = Field(default=0, ge=0)
+    bilan_vu: int | None = None
+    course: dict | None = None
+    objectif_course: dict | None = None
+    suivi: dict = {}
+    records: dict = {}
+
+
 class ObjectifCreation(BaseModel):
     libelle: str = Field(min_length=2, max_length=80)
     type: str = "course"

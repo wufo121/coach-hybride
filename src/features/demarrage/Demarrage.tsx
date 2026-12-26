@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
+import { apiDisponible } from '@/api/client';
 import { Bouton, Compteur, Discret, Ecran, Puce, Puces, Barre, Texte, Titre } from '@/components/ui';
 import { KiloDit } from '@/components/ui/Kilo';
 import { C } from '@/constants/couleurs';
 import { borner, dateDansSemaines, type ObjectifParallele, type Profil, type TypeCourse } from '@/core';
+import { Connexion } from '@/features/compte/Connexion';
 import { useApp } from '@/state/store';
 
 const COURSES: TypeCourse[] = ['Hyrox', '10 km', 'Semi', 'Marathon', 'Trail', 'Ultra-trail'];
@@ -17,7 +19,8 @@ const basculer = <T,>(liste: T[], x: T) => (liste.includes(x) ? liste.filter((y)
 
 /** Les trois écrans de démarrage : profil, objectifs, entraînement. */
 export function Demarrage() {
-  const { creerProfil } = useApp();
+  const { creerProfil, etat } = useApp();
+  const [connexion, setConnexion] = useState(false);
   const [etape, setEtape] = useState(0);
   const [semaines, setSemaines] = useState(16);
   const [consentement, setConsentement] = useState(false);
@@ -33,6 +36,16 @@ export function Demarrage() {
     if (etape < 2) return setEtape(etape + 1);
     creerProfil({ ...p, prenom: p.prenom.trim() || 'Athlète', course: p.course ? { ...p.course, date: dateDansSemaines(semaines) } : null });
   };
+
+  if (connexion) {
+    return (
+      <Ecran>
+        <Titre>Content de te revoir</Titre>
+        <Connexion />
+        <Bouton titre="Retour" variante="contour" onPress={() => setConnexion(false)} />
+      </Ecran>
+    );
+  }
 
   return (
     <Ecran>
@@ -103,6 +116,7 @@ export function Demarrage() {
       <View style={{ gap: 10, marginTop: 8 }}>
         <Bouton titre={etape === 2 ? 'Créer mon plan' : 'Continuer'} variante="clair" inactif={etape === 2 && !consentement} onPress={suivant} />
         {etape > 0 ? <Bouton titre="Retour" variante="contour" onPress={() => setEtape(etape - 1)} /> : null}
+        {etape === 0 && apiDisponible && !etat.jeton ? <Bouton titre="J'ai déjà un compte" variante="contour" onPress={() => setConnexion(true)} /> : null}
       </View>
     </Ecran>
   );
