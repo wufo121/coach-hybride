@@ -28,7 +28,7 @@ export function Feuille() {
   const semaine = semaineDeLaCase(etat.caseActuelle, app.casesParSemaine);
   const monde = PAYSAGES[paysageDeLaSemaine(semaine, app.casesParSemaine, caseSommet(etat.objectifs))].toLowerCase();
   const avant = casesAvantRavito(etat.caseActuelle, app.casesParSemaine);
-  // Entre deux semaines (la suivante ouvre lundi), Kilo est au ravito.
+  // Entre deux semaines (la suivante ouvre lundi), l'avatar est au ravito.
   const auRavito = !!app.blocage && avant === app.casesParSemaine && etat.caseActuelle > 0;
   return (
     <View style={{ gap: 14 }}>
@@ -176,7 +176,7 @@ function EnPause() {
     <View style={{ gap: 14 }}>
       <Bandeau gauche="Plan en pause" droite={`Encore ${pluriel(app.etat.suivi.pause, 'jour')}`} />
       <View style={{ gap: 6 }}>
-        <Titre taille={30}>Kilo garde ta place</Titre>
+        <Titre taille={30}>Ta place est gardée</Titre>
         <Texte>Repose-toi. Ta série et ta semaine sont gelées : tu ne perds rien. Au retour, une semaine de reprise à 70 %.</Texte>
       </View>
       <Bouton titre="Je reprends le plan" onPress={app.reprendre} />

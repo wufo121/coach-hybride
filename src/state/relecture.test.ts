@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CheckInApi, ProfilApi, SeanceApi } from '../api/client';
-import { apresCase, apresCheckIn, apresSeance, nouveauSuivi, placerObjectif, type Profil } from '../core';
+import { apresCase, AVATAR_DEPART, apresCheckIn, apresSeance, nouveauSuivi, placerObjectif, type Profil } from '../core';
 import { cartePourApi, versEtat, type EtatCarte } from './relecture';
 
 const MIDI = new Date(2026, 10, 12, 12); // jeudi 12 novembre 2026
@@ -23,6 +23,7 @@ const ETAT: EtatCarte = {
   jour: '2026-11-12', profil: PROFIL, caseActuelle: 6, effortsCase: ['ef45'], casesSautees: [2], points: 1200, bilanVu: 1,
   objectifs: [placerObjectif('Trail du lac 40 km', 109, 0, 4, 'course'), { ...placerObjectif('Squat', 28, 3, 4, 's9'), idServeur: 9 }],
   suivi: { ...apresCase(apresSeance(apresCheckIn(nouveauSuivi(3)), 180)), semaine: 1, pause: 2 }, records: { squat: 110, couche: 80 },
+  avatar: { ...AVATAR_DEPART, peau: 'ebene', haut: 'veste' },
 };
 
 describe('la carte survit à un aller-retour par le serveur', () => {
@@ -31,6 +32,10 @@ describe('la carte survit à un aller-retour par le serveur', () => {
   const relu = versEtat({ ...vide, profil: profilApi, carte, objectifs: [{ id: 9, libelle: 'Squat', jours: 28, case_depart: 3, case_cible: 19 }] }, MIDI);
   it('rend la même position, le même plan et le même suivi', () => {
     expect(relu).toMatchObject(ETAT);
+    expect(relu.suivi).toEqual(ETAT.suivi); // l'avatar est ressorti du suivi
+  });
+  it('donne l\'avatar de départ à une carte enregistrée avant l\'avatar', () => {
+    expect(versEtat({ ...vide, profil: profilApi, carte: { ...carte, suivi: ETAT.suivi } }, MIDI).avatar).toEqual(AVATAR_DEPART);
   });
   it('garde l\'absence de course', () => {
     const sans = cartePourApi({ ...ETAT, profil: { ...PROFIL, course: null }, objectifs: [] });

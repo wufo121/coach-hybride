@@ -3,10 +3,11 @@ import { semaineDeLaCase } from './rythme';
 
 // Le parcours : la logique de la carte.
 // 1. Une séance finie = une case. Les cases d'une semaine mènent à un ravito ; il s'allume si aucune n'a été sautée.
-// 2. Le paysage dit où on en est du plan : le réveil au début, la finale de nuit à l'arrivée, le jour de la course.
+// 2. Le paysage dit où on en est du plan : le parc au début, le stade de nuit à l'arrivée, le jour de la course.
+// 3. On ne montre pas le décor suivant : on dit seulement dans combien de cases on le découvre.
 
-/** Les paysages, du départ au sommet. L'indice sert aussi à choisir le décor (features/carte/Decor.tsx). */
-export const PAYSAGES = ['Le réveil', 'Les haies', 'Le bassin', 'La salle', 'Les gradins', 'La finale'] as const;
+/** Les paysages, du départ au sommet. L'indice sert aussi à choisir l'image (MONDES dans constants/images.ts). */
+export const PAYSAGES = ['Le parc', 'La ville', 'La plage', 'La forêt', 'La neige', 'Le stade'] as const;
 
 /** La case du sommet : la course, sinon l'objectif le plus lointain. `null` sans objectif. */
 export function caseSommet(objectifs: ObjectifCarte[]): number | null {
@@ -39,4 +40,24 @@ export const casesAvantRavito = (caseActuelle: number, casesParSemaine: number) 
 export function ravitosAllumes(casesParSemaine: number, caseActuelle: number, casesSautees: number[]): number {
   return Array.from({ length: semaineDeLaCase(caseActuelle, casesParSemaine) }, (_, s) => s)
     .filter((s) => etatRavito(s, casesParSemaine, caseActuelle, casesSautees) === 'allume').length;
+}
+
+/** Les paysages déjà traversés, celui d'aujourd'hui compris (indices dans PAYSAGES, dans l'ordre de la découverte). */
+export function paysagesDecouverts(caseActuelle: number, casesParSemaine: number, sommet: number | null): number[] {
+  const semaines = Array.from({ length: semaineDeLaCase(caseActuelle, casesParSemaine) + 1 }, (_, s) => s);
+  return [...new Set(semaines.map((s) => paysageDeLaSemaine(s, casesParSemaine, sommet)))];
+}
+
+/** Le prochain paysage jamais vu, et le nombre de cases avant d'y entrer. `null` si tout est découvert. */
+export function prochainPaysage(caseActuelle: number, casesParSemaine: number, sommet: number | null): { paysage: number; dans: number } | null {
+  const vus = paysagesDecouverts(caseActuelle, casesParSemaine, sommet);
+  if (vus.length === PAYSAGES.length) return null;
+  const semaine = semaineDeLaCase(caseActuelle, casesParSemaine);
+  // Au pire, il faut finir le plan puis refaire un tour des paysages.
+  const horizon = Math.max(semaine, sommet === null ? 0 : semaineDeLaCase(sommet, casesParSemaine)) + PAYSAGES.length;
+  for (let s = semaine + 1; s <= horizon; s++) {
+    const paysage = paysageDeLaSemaine(s, casesParSemaine, sommet);
+    if (!vus.includes(paysage)) return { paysage, dans: s * casesParSemaine - caseActuelle };
+  }
+  return null;
 }

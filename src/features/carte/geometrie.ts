@@ -1,5 +1,5 @@
 // La forme du parcours sur l'écran (dessin seulement, pas de règle métier).
-// Le parcours est une suite de modules de circuit, rendus en 3D par studio/mondes.py. Un module = 4 cases.
+// Le parcours est une suite de modules dessinés par studio/mondes.cjs. Un module = 4 cases.
 // Les nombres viennent de là-bas : si on change l'un, il faut changer l'autre et refaire les images.
 
 export const CASES_PAR_MODULE = 4;

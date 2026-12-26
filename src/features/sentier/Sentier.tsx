@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { Humeur } from '@/components/ui/Kilo';
+import type { Humeur } from '@/components/ui/avatar/Avatar';
 import { C, FEU } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import { BottomTabInset } from '@/constants/theme';

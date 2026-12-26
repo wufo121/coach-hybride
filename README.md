@@ -72,8 +72,9 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 
 ## Le plan et le parcours
 
-- **Avancer** : un entraînement terminé fait avancer Kilo d'une case. Les cases d'une semaine mènent à un ravito, qui s'allume si aucune case n'a été sautée.
-- **Mondes** : ils suivent le plan, du réveil au départ jusqu'à la finale de nuit à l'approche de la course (les haies, le bassin, la salle et les gradins entre les deux). L'arche d'arrivée, c'est le jour de la course. Règles : `src/core/sentier.ts`.
+- **Avancer** : un entraînement terminé fait avancer ton avatar d'une case. Les cases d'une semaine mènent à un ravito, qui s'allume si aucune case n'a été sautée.
+- **Décors** : ils suivent le plan, du parc au départ jusqu'au stade de nuit à l'approche de la course (la ville, la plage, la forêt et la neige entre les deux). Le décor suivant reste caché dans les nuages : l'app dit seulement dans combien de cases on le découvre. L'arche d'arrivée, c'est le jour de la course. Règles : `src/core/sentier.ts`.
+- **Avatar** : tout est libre dès le départ, sauf 10 pièces qui se gagnent avec les ravitos allumés. Règles : `src/core/avatar.ts`.
 - **Une case = une étape du plan, pas un jour.** Chaque semaine du plan a autant de cases que de jours d'entraînement choisis ; tu les fais quand tu veux.
 - **Course + renfo** selon le profil (objectif course, objectifs en parallèle, matériel). Quand il y a plus d'efforts que de jours, un renfo rejoint une course facile : la case devient **double** (2 pastilles sur la carte, la case est finie quand les 2 sont faites).
 - **Garde-fous** : 2 efforts par jour au plus, et pas plus d'une semaine d'avance (les cases de la semaine suivante s'ouvrent lundi). En retard, tu continues à ton rythme.
@@ -97,17 +98,17 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 | Démarrage : profil, course et date, objectifs en parallèle, poids cible, rythme, matériel, zones sensibles, consentement | Fait |
 | Check-in du matin et feu du jour avec sa raison | Fait |
 | Séance adaptée au feu, « Je ne peux pas » | Fait |
-| Séance de force guidée (chaque série charge un disque sur la barre de Kilo) : séries, charges, chrono de repos, exercices selon le matériel | Fait |
+| Séance de force guidée (chaque série charge un disque sur la barre) : séries, charges, chrono de repos, exercices selon le matériel | Fait |
 | Séance de course : brief puis saisie de la durée, distance, dénivelé | Fait (montre : plus tard) |
 | Fin de séance : difficulté, points d'effort, record, une case de plus | Fait |
-| Parcours : 6 mondes en 3D, ravitos de semaine, arche d'arrivée, nuages, Kilo qui saute, animations (feu de camp, lac, neige) | Fait |
+| Parcours : 6 décors dessinés, ravitos de semaine, arche d'arrivée, décor suivant caché dans les nuages, avatar qui court d'une case à l'autre | Fait |
 | Objectifs en étoile sur la carte (course, poids, force) | Fait |
 | Repas : goûts, semaine de repas, autre plat, repas mangés, liste de courses | Fait |
 | Moi : disques des rangs, comparaison avec soi, graphiques d'avancement et de cases, effort, rythme, records, trophées, historique | Fait |
 | Profil : réglages, matériel, compte, suppression des données | Fait |
 | Session mémorisée, et données relues à l'ouverture (profil, objectifs, check-in du jour, séances, case) | Fait |
 | Backend : comptes, profil, carte, objectifs, check-ins, séances, progression, export, suppression | Fait, 14 tests |
-| Mascotte Kilo | Fait |
+| Avatar personnalisable (peau, visage, coiffure, tenue, accessoires), 10 pièces à gagner aux ravitos | Fait |
 
 ## Ce qui manque encore
 

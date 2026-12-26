@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { caseSommet, casesAvantRavito, etatRavito, paysageDeLaSemaine, placerObjectif, ravitosAllumes } from './index';
+import { caseSommet, casesAvantRavito, etatRavito, paysageDeLaSemaine, paysagesDecouverts, placerObjectif, prochainPaysage, ravitosAllumes } from './index';
 
 describe('sentier', () => {
-  it('va de la vallée aux neiges, quelle que soit la longueur du plan', () => {
+  it('va du parc au stade, quelle que soit la longueur du plan', () => {
     for (const sommet of [11, 40, 64, 200]) {
       const semaineSommet = Math.floor(sommet / 4);
       const paysages = Array.from({ length: semaineSommet + 1 }, (_, s) => paysageDeLaSemaine(s, 4, sommet));
@@ -23,6 +23,17 @@ describe('sentier', () => {
     expect(caseSommet([])).toBeNull();
     expect(caseSommet([a, b])).toBe(28);
     expect(caseSommet([b, placerObjectif('Semi', 21, 0, 7, 'course')])).toBe(21);
+  });
+  it('dit dans combien de cases on découvre le prochain paysage', () => {
+    // 6 semaines de 4 cases : un paysage par semaine.
+    expect(paysagesDecouverts(0, 4, 23)).toEqual([0]);
+    expect(prochainPaysage(0, 4, 23)).toEqual({ paysage: 1, dans: 4 });
+    expect(paysagesDecouverts(9, 4, 23)).toEqual([0, 1, 2]);
+    expect(prochainPaysage(9, 4, 23)).toEqual({ paysage: 3, dans: 3 });
+    expect(prochainPaysage(23, 4, 23)).toBeNull();
+    // Plan court (la course dans la première semaine) : les autres paysages viennent après.
+    expect(prochainPaysage(1, 4, 2)).toEqual({ paysage: 0, dans: 3 });
+    expect(prochainPaysage(0, 4, null)).toEqual({ paysage: 1, dans: 4 });
   });
   it('allume le ravito quand toute la semaine est faite, pas quand une case est sautée', () => {
     expect(etatRavito(0, 4, 3, [])).toBe('avenir');

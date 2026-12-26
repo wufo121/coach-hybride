@@ -8,7 +8,7 @@ import {
   avancerJours, dateLocale, joursEcoules,
   ajusterSeance, apresCase, peutSauter, rangMonte, rangPour, bilanSemaines, commencerPause, conseilFeuRouge, JOURS_REPRISE, prochainObjectif, RECUP, reprendre, type Format,
   nouveauSuivi, placerObjectif, pointsEffort, ratioDuSuivi,
-  type CheckIn, type Etape, type Feu, type Gouts, type IdSeance, type ObjectifCarte, type Profil, type Seance, type Suivi,
+  AVATAR_DEPART, type Avatar, type CheckIn, type Etape, type Feu, type Gouts, type IdSeance, type ObjectifCarte, type Profil, type Seance, type Suivi,
 } from '@/core';
 
 import { garderSession, lireSession, oublierSession } from './jeton';
@@ -55,6 +55,8 @@ type Etat = {
   jour: string;
   historique: EntreeHistorique[];
   records: { squat: number; couche: number };
+  /** Ses choix d'apparence (src/core/avatar.ts). */
+  avatar: Avatar;
   gouts: Gouts | null;
   decalages: Record<string, number>;
   manges: Record<string, boolean>;
@@ -68,7 +70,7 @@ const DEPART: Etat = {
   ouverture: 'prete', jour: dateLocale(new Date()),
   profil: null, checkin: null, caseActuelle: 0, objectifs: [], seanceEnCours: null, effortEnCours: null, effortsCase: [], faitsAujourdhui: [], repos: false,
   format: 'normal', recupEnCours: false, recupDuJour: false, bilanVu: null, points: 0, casesSautees: [],
-  suivi: nouveauSuivi(), historique: [], records: { squat: 0, couche: 0 },
+  suivi: nouveauSuivi(), historique: [], records: { squat: 0, couche: 0 }, avatar: AVATAR_DEPART,
   gouts: null, decalages: {}, manges: {}, coches: {}, jeton: null, email: null, messageSync: null,
 };
 
@@ -191,6 +193,9 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
         : [];
       maj((e) => ({ ...e, profil: p, objectifs, suivi: nouveauSuivi(), jour: dateLocale(new Date()) }));
       envoyer((j) => api.majProfil(j, profilPourApi(p)));
+    },
+    majAvatar(avatar: Avatar) {
+      maj((e) => ({ ...e, avatar }));
     },
     majProfil(partiel: Partial<Profil>) {
       if (!profil) return;

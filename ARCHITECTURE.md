@@ -16,7 +16,8 @@ coach-hybride/
 │  │  ├─ compte/        Formulaire de connexion
 │  │  ├─ checkin/       Les 4 questions du matin
 │  │  ├─ sentier/       L'accueil : la carte en fond, et la feuille du bas (check-in, séance, pause, bilan)
-│  │  ├─ carte/         Le parcours en 3D : mondes, cases, ravitos, arche d'arrivée, Kilo qui court
+│  │  ├─ avatar/        L'atelier : choisir son apparence
+│  │  ├─ carte/         Le parcours : décors, cases, ravitos, arche d'arrivée, avatar qui court
 │  │  ├─ objectifs/     Le formulaire d'objectif
 │  │  ├─ seance/        Force guidée (une série = un disque de plus sur la barre), course, fin de séance
 │  │  ├─ montre/        Envoi de la séance vers la montre
@@ -29,7 +30,8 @@ coach-hybride/
 │  │  ├─ effort.ts      Points d'effort, ratio de charge, max estimé
 │  │  ├─ plan.ts        Semaine type par objectif, adaptation au feu
 │  │  ├─ carte.ts       Cases, placement des objectifs
-│  │  ├─ sentier.ts     Ravitos (allumés ou éteints) et mondes selon l'avancée du plan
+│  │  ├─ sentier.ts     Ravitos (allumés ou éteints) et décors selon l'avancée du plan
+│  │  ├─ avatar.ts      Les choix de l'avatar et les pièces à gagner
 │  │  ├─ exercices.ts   Exercices selon le matériel
 │  │  ├─ nutrition.ts   Calories et macros du jour
 │  │  ├─ repas.ts       Plats, goûts, plan de la semaine, courses
@@ -40,9 +42,9 @@ coach-hybride/
 │  │  ├─ relecture.ts   Traduit les données du serveur vers l'état de l'app
 │  │  └─ jeton.ts       Garde le jeton sur le téléphone (jeton.web.ts : dans le navigateur)
 │  ├─ api/client.ts     Toutes les requêtes vers le backend
-│  ├─ components/ui/    Boutons, puces, compteurs, barres, Kilo, confettis
-│  └─ constants/        Couleurs, polices, et la liste des images 3D
-├─ studio/              Les scripts Python qui fabriquent les images 3D (voir studio/README.md)
+│  ├─ components/ui/    Boutons, puces, compteurs, barres, confettis, et `avatar/` (dessin et poses de l'avatar)
+│  └─ constants/        Couleurs, polices, et la liste des images
+├─ studio/              Les scripts Node qui dessinent les images (voir studio/README.md)
 └─ backend/
    ├─ app/
    │  ├─ main.py        Point d'entrée FastAPI

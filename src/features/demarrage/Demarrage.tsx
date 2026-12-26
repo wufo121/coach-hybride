@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { apiDisponible } from '@/api/client';
-import { Bouton, Compteur, Discret, Ecran, Puce, Puces, Barre, Texte, Titre } from '@/components/ui';
+import { Bouton, Compteur, Discret, Ecran, Lien, Puce, Puces, Barre, Texte, Titre } from '@/components/ui';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import { borner, dateDansSemaines, type ObjectifParallele, type Profil, type TypeCourse } from '@/core';
+import { Atelier } from '@/features/avatar/Atelier';
 import { Connexion } from '@/features/compte/Connexion';
 import { DecorCourse } from '@/features/seance/Decors';
 import { useApp } from '@/state/store';
@@ -18,10 +19,11 @@ export const ZONES = ['Genou', 'Dos', 'Épaule', 'Cheville'];
 
 const basculer = <T,>(liste: T[], x: T) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
 
-/** Les trois écrans de démarrage : profil, objectifs, entraînement. */
+/** Le démarrage : son avatar, puis trois écrans (profil, objectifs, entraînement). */
 export function Demarrage() {
   const { creerProfil, etat } = useApp();
   const [connexion, setConnexion] = useState(false);
+  const [avatarPret, setAvatarPret] = useState(false);
   const [etape, setEtape] = useState(0);
   const [semaines, setSemaines] = useState(16);
   const [consentement, setConsentement] = useState(false);
@@ -48,6 +50,15 @@ export function Demarrage() {
     );
   }
 
+  if (!avatarPret) {
+    return (
+      <Atelier titre="Crée ton avatar" bas={<>
+        <Bouton titre="C'est moi" onPress={() => setAvatarPret(true)} />
+        {apiDisponible && !etat.jeton ? <Lien titre="J'ai déjà un compte" onPress={() => setConnexion(true)} /> : null}
+      </>} />
+    );
+  }
+
   return (
     <Ecran>
       <Discret>Étape {etape + 1}/3</Discret>
@@ -57,7 +68,7 @@ export function Demarrage() {
       {etape === 0 ? (
         <>
           <View style={s.accueil}><DecorCourse /></View>
-          <Texte>Salut, moi c'est Kilo. On règle ton profil en une minute.</Texte>
+          <Texte>À toi de jouer. On règle ton profil en une minute.</Texte>
           <TextInput style={s.champ} placeholder="Ton prénom" placeholderTextColor={C.discret} value={p.prenom} onChangeText={(prenom) => maj({ prenom })} autoComplete="given-name" />
           <View>
             <Compteur libelle="Âge" valeur={`${p.age} ans`} onMoins={() => maj({ age: borner('age', p.age - 1) })} onPlus={() => maj({ age: borner('age', p.age + 1) })} />
@@ -117,8 +128,7 @@ export function Demarrage() {
 
       <View style={{ gap: 10, marginTop: 8 }}>
         <Bouton titre={etape === 2 ? 'Créer mon plan' : 'Continuer'} inactif={etape === 2 && !consentement} onPress={suivant} />
-        {etape > 0 ? <Bouton titre="Retour" variante="contour" onPress={() => setEtape(etape - 1)} /> : null}
-        {etape === 0 && apiDisponible && !etat.jeton ? <Bouton titre="J'ai déjà un compte" variante="contour" onPress={() => setConnexion(true)} /> : null}
+        <Bouton titre="Retour" variante="contour" onPress={() => (etape > 0 ? setEtape(etape - 1) : setAvatarPret(false))} />
       </View>
     </Ecran>
   );

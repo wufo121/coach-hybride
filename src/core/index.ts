@@ -16,3 +16,4 @@ export * from './sentier';
 export * from './aleas';
 export * from './montre';
 export * from './rang';
+export * from './avatar';

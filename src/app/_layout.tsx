@@ -18,7 +18,7 @@ SplashScreen.preventAutoHideAsync();
 
 /**
  * Choisit ce qui s'affiche : l'ouverture (relecture du compte), le démarrage, ou les onglets. La séance en cours passe par-dessus les onglets
- * sans les retirer : au retour, on retrouve l'onglet où on était (et le parcours peut montrer Kilo qui avance).
+ * sans les retirer : au retour, on retrouve l'onglet où on était (et le parcours peut montrer l'avatar qui avance).
  */
 function Contenu() {
   const { etat } = useApp();

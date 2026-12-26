@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Barre, Bouton, Discret, Ecran, Ligne, Puce, Puces, Section, Texte, Titre } from '@/components/ui';
-import { KiloDit } from '@/components/ui/Kilo';
+import { AvatarDit } from '@/components/ui/avatar/Avatar';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import {
@@ -30,7 +30,7 @@ function ChoixDesGouts() {
     <Ecran>
       <Discret>Repas · étape 1 sur 2</Discret>
       <Titre>Tes goûts</Titre>
-      <KiloDit texte="Dis-moi ce que tu aimes, je m'occupe du menu et des courses." />
+      <AvatarDit texte="Dis-moi ce que tu aimes, je m'occupe du menu et des courses." />
       <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>Régime</Texte>
       <Puces>
         <Puce libelle="Omnivore" actif={!g.vegetarien} onPress={() => setG({ ...g, vegetarien: false })} />

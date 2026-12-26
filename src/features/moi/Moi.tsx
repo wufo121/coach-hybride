@@ -5,17 +5,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { Barre, Discret, Texte, Titre } from '@/components/ui';
+import { Avatar } from '@/components/ui/avatar/Avatar';
 import { Embleme } from '@/components/ui/Embleme';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import { BottomTabInset } from '@/constants/theme';
-import { avancement, LEGENDE, PALIERS, pluriel, prochainObjectif, rangPour, ravitosAllumes, rythme, seancesPourMonter } from '@/core';
-import { Flotte } from '@/features/carte/Animations';
+import { avancement, caseSommet, LEGENDE, PALIERS, PAYSAGES, paysagesDecouverts, pluriel, prochainObjectif, prochaineRecompense, prochainPaysage, rangPour, ravitosAllumes, rythme, seancesPourMonter } from '@/core';
+import { Vignette } from '@/features/carte/Decouverte';
 import { FormulaireObjectif } from '@/features/objectifs/FormulaireObjectif';
 import { useProgres } from '@/features/progression/useProgres';
 import { useApp } from '@/state/store';
 
-/** Onglet Moi : où j'en suis (rang, objectif, ravitos, série, rythme), puis les détails et les réglages. */
+/** Onglet Moi : mon avatar et mon rang, mon voyage, mes chiffres, puis les détails et les réglages. */
 export function Moi() {
   const { etat, casesParSemaine } = useApp();
   const p = useProgres();
@@ -25,6 +26,12 @@ export function Moi() {
   const rang = rangPour(p.points);
   const objectif = prochainObjectif(etat.objectifs, p.caseActuelle);
   const ravitos = ravitosAllumes(casesParSemaine, p.caseActuelle, p.casesSautees);
+  const sommet = caseSommet(etat.objectifs);
+  const decouverts = paysagesDecouverts(p.caseActuelle, casesParSemaine, sommet);
+  const surprise = prochainPaysage(p.caseActuelle, casesParSemaine, sommet);
+  const piece = prochaineRecompense(ravitos);
+  const vignette = Math.min(74, (width - 40 - 5 * 8) / 6);
+  const cote = Math.min(290, width * 0.52);
   const parSeance = p.historique.length ? p.historique.reduce((a, h) => a + h.points, 0) / p.historique.length : 250;
   const chiffres = [
     [String(ravitos), ravitos > 1 ? 'ravitos allumés' : 'ravito allumé'],
@@ -47,10 +54,14 @@ export function Moi() {
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={s.points}>{p.points.toLocaleString('fr-FR')} points{p.demo ? ' (démo)' : ''}</Text>
-              <Titre taille={50} style={{ color: C.blanc }}>{rang.nom}</Titre>
+              <Titre taille={42} style={{ color: C.blanc }}>{rang.nom}</Titre>
               <Text style={s.points}>{rang.prochain ? `${rang.prochain} dans ${pluriel(seancesPourMonter(rang.reste, parSeance), 'séance')} environ` : 'Le dernier disque. Respect.'}</Text>
             </View>
-            <View style={{ width: width * 0.44, height: width * 0.44, maxWidth: 260, maxHeight: 260, marginRight: -26 }}><Flotte><Embleme palier={rang.palier} taille={Math.min(260, width * 0.44)} /></Flotte></View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Personnaliser mon avatar" onPress={() => router.push('/moi/avatar')} style={({ pressed }) => [{ width: cote, marginRight: -30, marginTop: -12, alignItems: 'center' }, pressed && { opacity: 0.85 }]}>
+              <View style={[s.socle, { width: cote * 0.6, height: cote * 0.6, top: cote * 0.6 }]} />
+              <Avatar taille={cote} humeur={etat.faitsAujourdhui.length ? 'content' : 'calme'} />
+              <Text style={s.modifier}>Personnaliser</Text>
+            </Pressable>
           </View>
           {/* Tous les disques à gagner : ceux du chemin déjà fait sont éclairés. */}
           <View style={s.rangee} accessible accessibilityLabel={`Rang ${rang.palier + 1} sur ${PALIERS.length + 1}`}>
@@ -63,6 +74,27 @@ export function Moi() {
           </View>
         </View>
         <View style={s.feuille}>
+          <View style={{ gap: 10 }}>
+            <View style={s.ligne}><Titre taille={26}>Ton voyage</Titre><Discret>{decouverts.length} décor{decouverts.length > 1 ? 's' : ''} sur {PAYSAGES.length}</Discret></View>
+            <View style={s.voyage}>
+              {PAYSAGES.map((nom, i) => (
+                <View key={nom} style={{ alignItems: 'center', gap: 4 }}>
+                  <Vignette paysage={i} taille={vignette} cachee={!decouverts.includes(i)} />
+                  <Text numberOfLines={1} style={s.nomDecor}>{decouverts.includes(i) ? nom : surprise?.paysage === i ? `${pluriel(surprise.dans, 'case')}` : ''}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+          {piece ? (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/moi/avatar')} style={({ pressed }) => [s.piece, pressed && { opacity: 0.7 }]}>
+              <Avatar taille={86} avatar={{ ...etat.avatar, [piece.partie]: piece.choix }} />
+              <View style={{ flex: 1 }}>
+                <Discret>Prochaine pièce à gagner</Discret>
+                <Titre taille={24}>{piece.nom}</Titre>
+                <Texte>Encore {pluriel(piece.ravitos - ravitos, 'ravito')} à allumer</Texte>
+              </View>
+            </Pressable>
+          ) : null}
           {objectif ? (
             <View style={{ gap: 8 }}>
               <View style={s.ligne}><Texte style={{ fontFamily: P.gras, flex: 1 }}>{objectif.libelle}</Texte><Discret>case {p.caseActuelle + 1} sur {objectif.caseCible + 1}</Discret></View>
@@ -89,6 +121,11 @@ export function Moi() {
 
 const s = StyleSheet.create({
   vitrine: { backgroundColor: C.nuit, paddingHorizontal: 20, paddingBottom: 50, gap: 14, overflow: 'hidden' },
+  socle: { position: 'absolute', borderRadius: 200, transform: [{ scaleY: 0.26 }], backgroundColor: 'rgba(255, 255, 255, 0.16)' },
+  modifier: { marginTop: -6, color: C.nuit, backgroundColor: C.blanc, overflow: 'hidden', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, fontFamily: P.gras, fontSize: 13.5 },
+  voyage: { flexDirection: 'row', justifyContent: 'space-between' },
+  nomDecor: { color: C.discret, fontFamily: P.demi, fontSize: 12 },
+  piece: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.craie, borderRadius: 22, paddingRight: 16, paddingVertical: 8 },
   points: { color: '#C9CBF2', fontFamily: P.demi, fontSize: 15, lineHeight: 20 },
   rangee: { flexDirection: 'row', marginHorizontal: -8 },
   nomRang: { color: '#C9CBF2', fontFamily: P.demi, fontSize: 11.5, lineHeight: 16 },

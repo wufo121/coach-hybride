@@ -41,9 +41,9 @@ Chaque étape donne un résultat visible. On ne passe à la suivante que quand �
 
 ## Étape 5 : la carte illustrée
 
-**Fait.** Le parcours en 3D : 6 mondes, ravitos, arche, Kilo qui court d'une case à l'autre. Les images viennent de `studio/`.
+**Fait.** Le parcours : 6 décors, ravitos, arche, avatar personnalisable qui court d'une case à l'autre. Les images viennent de `studio/`.
 
-**Ce qu'on construit.** Une illustration par biome en image de fond, le chemin qui se dessine en s'animant, Kilo qui saute d'une case à l'autre (`npx expo install react-native-svg`, animations avec Reanimated, déjà installé).
+**Ce qu'on construit.** Une illustration par biome en image de fond, le chemin qui se dessine en s'animant, l'avatar qui avance d'une case à l'autre (`npx expo install react-native-svg`, animations avec Reanimated, déjà installé).
 
 **Ce que tu fais.** Tu fais dessiner les biomes (illustrateur ou outil de génération d'images).
 

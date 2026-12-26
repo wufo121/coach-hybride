@@ -2,8 +2,8 @@ import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, View } from 'react-native';
 
-import { ImageParImage, Kilo, PIEDS, useMouvementReduit, type Humeur } from '@/components/ui/Kilo';
-import { FOULEE, PARCOURS } from '@/constants/images';
+import { Avatar, AvatarEnMouvement, PIEDS, useMouvementReduit, type Humeur } from '@/components/ui/avatar/Avatar';
+import { PARCOURS } from '@/constants/images';
 
 // Les animations du parcours. Aucune ne touche à l'état de l'app.
 const natif = Platform.OS !== 'web';
@@ -65,14 +65,14 @@ export function NuageVolant({ largeur, y, duree, delai, taille }: { largeur: num
 const ETAPES = 12; // points de passage entre deux cases, pour suivre la courbe de la piste
 
 /**
- * Kilo sur sa case. Quand `numero` change, il court le long de la piste jusqu'à la nouvelle case, puis il fête ça un instant.
+ * L'avatar sur sa case. Quand `numero` change, il court le long de la piste jusqu'à la nouvelle case, puis il fête ça un instant.
  * `x` et `y` donnent la position de la piste à la case t (décimal accepté).
  */
-export function KiloSurLaPiste({ numero, x, y, taille, humeur }: { numero: number; x: (t: number) => number; y: (t: number) => number; taille: number; humeur: Humeur }) {
+export function AvatarSurLaPiste({ numero, x, y, taille, humeur }: { numero: number; x: (t: number) => number; y: (t: number) => number; taille: number; humeur: Humeur }) {
   const [trajet, setTrajet] = useState({ de: numero, a: numero });
   const [etat, setEtat] = useState<'pose' | 'court' | 'fete'>('pose');
   const v = useRef(new Animated.Value(1)).current;
-  const image = useImages(FOULEE.length, 14, etat === 'court');
+  const image = useImages(8, 14, etat === 'court');
 
   useEffect(() => {
     if (numero === trajet.a) return;
@@ -91,15 +91,14 @@ export function KiloSurLaPiste({ numero, x, y, taille, humeur }: { numero: numbe
   const pas = Array.from({ length: ETAPES + 1 }, (_, i) => i / ETAPES);
   const passe = pas.map((p) => de + (a - de) * p);
   const versLaGauche = x(a) < x(de);
-  const cote = etat === 'court' ? taille * 1.05 : taille;
   return (
     <Animated.View pointerEvents="none" style={{
-      position: 'absolute', left: -cote / 2, top: -cote * PIEDS,
+      position: 'absolute', left: -taille / 2, top: -taille * PIEDS,
       transform: [{ translateX: v.interpolate({ inputRange: pas, outputRange: passe.map(x) }) }, { translateY: v.interpolate({ inputRange: pas, outputRange: passe.map(y) }) }],
     }}>
       {etat === 'court'
-        ? <View style={{ transform: [{ scaleX: versLaGauche ? -1 : 1 }] }}><ImageParImage images={FOULEE} i={image} largeur={cote} hauteur={cote} /></View>
-        : <Kilo taille={cote} humeur={etat === 'fete' ? 'content' : humeur} />}
+        ? <View style={{ transform: [{ scaleX: versLaGauche ? -1 : 1 }] }}><AvatarEnMouvement geste="course" image={image} taille={taille} /></View>
+        : <Avatar taille={taille} humeur={etat === 'fete' ? 'content' : humeur} />}
     </Animated.View>
   );
 }

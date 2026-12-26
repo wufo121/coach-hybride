@@ -1,7 +1,7 @@
 import type { CarteApi, CheckInApi, ObjectifApi, ProfilApi, SeanceApi } from '../api/client';
 import {
-  casesParSemaine, dateLocale, jourDeLaSemaine, nouveauSuivi, RECUP, SEANCES, semaineDeLaCase,
-  type CheckIn, type IdSeance, type ObjectifCarte, type Profil, type Suivi,
+  casesParSemaine, dateLocale, jourDeLaSemaine, lireAvatar, nouveauSuivi, RECUP, SEANCES, semaineDeLaCase,
+  type Avatar, type CheckIn, type IdSeance, type ObjectifCarte, type Profil, type Suivi,
 } from '../core';
 
 // Traduit les données du backend vers l'état de l'app, et la position sur la carte dans l'autre sens.
@@ -21,6 +21,7 @@ export type EtatCarte = {
   objectifs: ObjectifCarte[];
   suivi: Suivi;
   records: { squat: number; couche: number };
+  avatar: Avatar;
 };
 
 export type EtatRelu = EtatCarte & {
@@ -45,7 +46,9 @@ export function cartePourApi(e: EtatCarte): CarteApi {
   return {
     jour: e.jour, case_actuelle: e.caseActuelle, efforts_case: e.effortsCase, cases_sautees: e.casesSautees,
     points: e.points, bilan_vu: e.bilanVu, course: e.profil?.course ?? null,
-    objectif_course: 'libelle' in objectif ? objectif : null, suivi: e.suivi, records: e.records,
+    objectif_course: 'libelle' in objectif ? objectif : null, records: e.records,
+    // L'avatar voyage avec le suivi, qui est un objet libre côté serveur : pas de colonne en plus dans la base.
+    suivi: { ...e.suivi, avatar: e.avatar },
   };
 }
 
@@ -82,6 +85,7 @@ export function versEtat({ profil: p, carte, objectifs, checkins, seances }: Don
   const profil = lireProfil(p, carte);
   const jour = dateLocale(maintenant);
   const caseActuelle = carte?.case_actuelle ?? p.case_actuelle;
+  const { avatar, ...suivi } = (carte?.suivi ?? {}) as Partial<Suivi> & { avatar?: unknown };
   const c = checkins.find((x) => x.jour === jour);
   const duJour = seances.filter((s) => s.jour === jour).reverse(); // l'API donne la plus récente en premier
   const course = carte?.objectif_course ? [{ ...(carte.objectif_course as Omit<ObjectifCarte, 'id'>), id: 'course' }] : [];
@@ -93,8 +97,9 @@ export function versEtat({ profil: p, carte, objectifs, checkins, seances }: Don
     points: carte?.points ?? seances.reduce((a, s) => a + s.points_effort, 0),
     bilanVu: carte?.bilan_vu ?? null,
     records: { squat: 0, couche: 0, ...carte?.records },
+    avatar: lireAvatar(avatar),
     // Les valeurs par défaut couvrent un champ ajouté au suivi après l'enregistrement.
-    suivi: carte ? { ...nouveauSuivi(jourDeLaSemaine(maintenant)), ...(carte.suivi as Partial<Suivi>) } : reconstruireSuivi(profil, caseActuelle, seances, maintenant),
+    suivi: carte ? { ...nouveauSuivi(jourDeLaSemaine(maintenant)), ...suivi } : reconstruireSuivi(profil, caseActuelle, seances, maintenant),
     objectifs: [...course, ...objectifs.map((o) => ({
       id: `s${o.id}`, idServeur: o.id, libelle: o.libelle, jours: o.jours, caseDepart: o.case_depart, caseCible: o.case_cible,
     }))],

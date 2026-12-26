@@ -81,7 +81,7 @@ def test_une_seance_donne_des_points_et_avance_d_une_case(client):
 
 CARTE = {"jour": "2026-11-12", "case_actuelle": 7, "efforts_case": ["ef45"], "cases_sautees": [2], "points": 1200,
          "course": {"type": "Trail", "nom": "Trail du lac", "km": 40, "date": "2027-03-01"},
-         "suivi": {"semaine": 1, "pause": 0}, "records": {"squat": 110, "couche": 80}}
+         "suivi": {"semaine": 1, "pause": 0, "avatar": {"peau": "brune"}}, "records": {"squat": 110, "couche": 80}}
 
 
 def test_la_carte_est_relue_telle_quelle(client):

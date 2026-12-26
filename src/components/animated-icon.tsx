@@ -33,7 +33,7 @@ export function AnimatedSplashOverlay() {
     },
   });
 
-  const image = <Image style={styles.kilo} contentFit="contain" source={require('@/assets/images/splash-icon.png')} />;
+  const image = <Image style={styles.icone} contentFit="contain" source={require('@/assets/images/splash-icon.png')} />;
 
   return animate ? (
     <Animated.View
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     height: 128,
     zIndex: 100,
   },
-  kilo: { width: 200, height: 200 },
+  icone: { width: 200, height: 200 },
   image: {
     width: 76,
     height: 71,
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   },
   splashOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: '#FFB199',
+    backgroundColor: '#3F55FF',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,

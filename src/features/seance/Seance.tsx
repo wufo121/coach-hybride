@@ -6,12 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Barre, Bloc, Bouton, Compteur, Discret, Ecran, Lien, Puce, Texte, Titre } from '@/components/ui';
 import { Confettis } from '@/components/ui/Confettis';
 import { Embleme } from '@/components/ui/Embleme';
-import { Kilo } from '@/components/ui/Kilo';
+import { Avatar } from '@/components/ui/avatar/Avatar';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { kilo } from '@/features/carte/kilo';
+import { depart } from '@/features/carte/depart';
 import { EnvoyerMontre } from '@/features/montre/EnvoyerMontre';
-import { etatRavito, semaineDeLaCase, pluriel, ajusterExercices, ajusterSeance, estGuidee, exercicesPour, pointsEffort, SEANCES, type Exercice, type Seance } from '@/core';
+import { caseSommet, etatRavito, prochainPaysage, ravitosAllumes, recompensesGagnees, semaineDeLaCase, pluriel, ajusterExercices, ajusterSeance, estGuidee, exercicesPour, pointsEffort, SEANCES, type Exercice, type Seance } from '@/core';
 import { useApp, type SerieFaite } from '@/state/store';
 
 import { DecorCourse, DecorForce, DecorPodium, VOILE } from './Decors';
@@ -149,7 +149,7 @@ function Course({ seance, onFin, onQuitter }: { seance: Seance; onFin: () => voi
           {seance.zone ? chiffre(`Z${seance.zone}`, 'zone cardio') : null}
         </View>
         {seance.denivele ? <Texte>{seance.denivele} m de dénivelé.</Texte> : null}
-        <Texte>Fais ta séance avec ou sans montre, puis reviens ici pour faire avancer Kilo.</Texte>
+        <Texte>Fais ta séance avec ou sans montre, puis reviens ici pour faire avancer ton avatar.</Texte>
         <Bouton titre="J'ai fini" onPress={onFin} />
         <Bouton titre="Vers ma montre" variante="contour" onPress={() => setMontre(true)} />
       </Scene>
@@ -160,7 +160,7 @@ function Course({ seance, onFin, onQuitter }: { seance: Seance; onFin: () => voi
 
 /** Fin de séance : durée, difficulté, puis les points gagnés. */
 function Fin({ seance, series, minutesEcoulees }: { seance: Seance; series: SerieFaite[]; minutesEcoulees: number }) {
-  const { terminerSeance, abandonnerSeance, etat, rang, casesParSemaine } = useApp();
+  const { terminerSeance, abandonnerSeance, majAvatar, etat, rang, casesParSemaine } = useApp();
   const course = seance.type === 'course';
   const [duree, setDuree] = useState(minutesEcoulees >= 5 ? minutesEcoulees : seance.dureeMin);
   const [difficulte, setDifficulte] = useState(6);
@@ -168,24 +168,27 @@ function Fin({ seance, series, minutesEcoulees }: { seance: Seance; series: Seri
   const [denivele, setDenivele] = useState(seance.denivele ?? 0);
   const [resultat, setResultat] = useState<ReturnType<typeof terminerSeance> | null>(null);
   const [caseAvant] = useState(etat.caseActuelle);
+  const [portee, setPortee] = useState(false);
 
-  /** Retour sur le parcours : Kilo part de l'ancienne case et court jusqu'à la nouvelle. */
+  /** Retour sur le parcours : l'avatar part de l'ancienne case et court jusqu'à la nouvelle. */
   const retour = () => {
-    kilo.caseVue = caseAvant;
+    depart.caseVue = caseAvant;
     abandonnerSeance();
     router.navigate('/');
   };
 
   if (resultat) {
-    // La case finie était-elle la dernière de la semaine ? Alors Kilo arrive au ravito.
+    // La case finie était-elle la dernière de la semaine ? Alors il arrive au ravito.
     const semaine = semaineDeLaCase(caseAvant, casesParSemaine);
     const ravito = resultat.caseFinie && semaineDeLaCase(caseAvant + 1, casesParSemaine) > semaine
       ? etatRavito(semaine, casesParSemaine, caseAvant + 1, etat.casesSautees) : null;
+    const piece = ravito === 'allume' ? recompensesGagnees(ravitosAllumes(casesParSemaine, caseAvant, etat.casesSautees), ravitosAllumes(casesParSemaine, caseAvant + 1, etat.casesSautees))[0] : undefined;
+    const surprise = prochainPaysage(caseAvant + 1, casesParSemaine, caseSommet(etat.objectifs));
     const titre = ravito ? 'Ravito atteint !' : resultat.recup ? 'Récup faite' : resultat.caseFinie ? `Case ${caseAvant + 1} finie !` : 'Un effort sur deux';
     const texte = ravito === 'allume' ? `Semaine ${semaine + 1} complète : la guirlande s'allume.`
       : ravito ? `Semaine ${semaine + 1} terminée. Une case a été sautée, alors la guirlande reste éteinte, mais tu es arrivé.`
       : resultat.recup ? "Ta journée est validée. Ta case t'attend sur le parcours."
-      : resultat.caseFinie ? 'Kilo passe à la case suivante.'
+      : resultat.caseFinie ? (surprise ? `Un nouveau décor t'attend dans ${pluriel(surprise.dans, 'case')}.` : 'Tu passes à la case suivante.')
       : `Encore « ${resultat.reste?.nom} » pour finir la case, maintenant ou plus tard.`;
     return (
       <View style={{ flex: 1 }}>
@@ -200,6 +203,15 @@ function Fin({ seance, series, minutesEcoulees }: { seance: Seance; series: Seri
             <PointsQuiMontent total={resultat.points} />
             <Texte style={{ flex: 1 }}>points d'effort, qui te font monter de rang</Texte>
           </View>
+          {piece ? (
+            <Bloc style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Avatar taille={104} humeur="content" avatar={{ ...etat.avatar, [piece.partie]: piece.choix }} />
+              <View style={{ flex: 1, gap: 8 }}>
+                <View><Discret>Nouvelle pièce pour ton avatar</Discret><Titre taille={26}>{piece.nom}</Titre></View>
+                <Puce libelle={portee ? 'Portée ✓' : 'La porter'} actif={portee} fond={C.papier} onPress={() => { setPortee(true); majAvatar({ ...etat.avatar, [piece.partie]: piece.choix }); }} />
+              </View>
+            </Bloc>
+          ) : null}
           {resultat.nouveauRang ? (
             <Bloc style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <Embleme palier={rang.palier} taille={76} />
@@ -207,7 +219,7 @@ function Fin({ seance, series, minutesEcoulees }: { seance: Seance; series: Seri
             </Bloc>
           ) : null}
           {resultat.record ? <Bloc><Discret>Nouveau record, max estimé</Discret><Titre taille={22}>{resultat.record}</Titre></Bloc> : null}
-          <Bouton titre={resultat.caseFinie ? 'Voir Kilo avancer' : 'Retour au parcours'} onPress={retour} />
+          <Bouton titre={resultat.caseFinie ? 'Avancer sur le parcours' : 'Retour au parcours'} onPress={retour} />
         </Scene>
         {resultat.recup ? null : <Confettis />}
       </View>
@@ -219,7 +231,7 @@ function Fin({ seance, series, minutesEcoulees }: { seance: Seance; series: Seri
       <Discret>{seance.nom}</Discret>
       <Titre>C'était dur ?</Titre>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-        <Kilo taille={170} humeur={difficulte >= 7 ? 'effort' : difficulte <= 3 ? 'content' : 'calme'} />
+        <Avatar taille={170} humeur={difficulte >= 7 ? 'effort' : difficulte <= 3 ? 'content' : 'calme'} />
         <View style={{ flex: 1 }}>
           <Titre taille={84}>{difficulte}</Titre>
           <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>{DIFFICULTES[difficulte]}</Texte>
