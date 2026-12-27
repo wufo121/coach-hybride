@@ -48,6 +48,8 @@ coach-hybride/
 │  ├─ api/client.ts     Toutes les requêtes vers le backend
 │  ├─ components/ui/    Boutons, puces, compteurs, barres, confettis, et `avatar/` (dessin et poses de l'avatar)
 │  └─ constants/        Couleurs, polices, et la liste des images
+├─ docker-compose.yml   Toute l'app en une commande, en dev : le backend, et la version web servie par nginx
+├─ docker/              Les recettes des deux images, et lancer.cmd / arreter.cmd
 ├─ studio/              Les scripts Node qui dessinent les images (voir studio/README.md)
 └─ backend/
    ├─ app/

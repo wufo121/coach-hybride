@@ -1,0 +1,40 @@
+# Toute l'app en une commande : docker compose up --build, puis http://localhost:8080
+# Version de développement, sur cet ordinateur seulement. La production ne passe pas par ici.
+name: coach-hybride
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: sqlite:////donnees/coach.db
+    volumes:
+      - donnees:/donnees
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/sante', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+# Les comptes et les séances : gardés entre deux lancements, effacés seulement par « docker compose down -v ».
+volumes:
+  donnees:

@@ -1,0 +1,17 @@
+# Rien de secret ni de local n'entre dans les images Docker.
+**/.env*
+**/*.db
+**/*.key
+**/*.pem
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+# Les fichiers et dossiers cachés de la racine : .git, réglages des outils
+.*
+dist
+web-build
+ios
+android
+docs
+studio

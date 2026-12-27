@@ -44,6 +44,15 @@ Outils de test, sur http://localhost:8000/docs, section « Dev » :
 - `POST /dev/peupler` crée un compte de démo (`demo@coach.dev` / `motdepasse123`) avec 4 semaines de données.
 - `POST /dev/reinitialiser` vide toute la base de dev.
 
+## Tout lancer avec Docker
+
+Sans installer Node ni Python : il te faut seulement [Docker Desktop](https://www.docker.com/products/docker-desktop/), ouvert.
+
+- **Sous Windows** : double-clique sur `docker\lancer.cmd`. L'app s'ouvre sur http://localhost:8080. Pour l'arrêter : `docker\arreter.cmd`.
+- **Ailleurs** : `docker compose up --build`, puis ouvre http://localhost:8080.
+
+C'est la version web, en mode dev, visible sur ton ordinateur seulement. Les comptes sont gardés d'un lancement à l'autre, à part de `backend/coach-dev.db`. Pour repartir de zéro : `docker compose down -v`. Pour l'app sur un téléphone, ou pour voir tes changements de code en direct, garde les deux terminaux ci-dessus.
+
 ## Lancer en mode prod
 
 Le mode prod utilise la vraie base (Neon, PostgreSQL). Les routes de test n'existent pas, et le backend refuse de démarrer si la base ou la clé secrète ne conviennent pas.
