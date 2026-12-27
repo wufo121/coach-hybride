@@ -3,23 +3,21 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { apiDisponible } from '@/api/client';
-import { Barre, Bouton, Discret, Ecran, Lien, Puce, Puces, Texte, Titre } from '@/components/ui';
+import { Barre, Bouton, Discret, Ecran, Lien, Puce, Texte, Titre } from '@/components/ui';
 import { Agenda, Champ, FeuilleBas, ListeNombres } from '@/components/ui/Selection';
 import { Tuiles } from '@/components/ui/Tuiles';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import {
-  choisirCourse, COURSES_PROPOSEES, dateDansJours, dateLisible, DELAI_COURSE_JOURS, delaiLisible, distancesTrail, estTrail, manqueObjectif, manqueToi, mesureSuivante,
-  MESURES, poidsVisables, poidsVise, REPONSES_VIDES, versProfil, viseUnPoids, type Mesure, type ObjectifParallele, type Reponses,
-  LIEUX, MATERIEL,
+  choisirCourse, COURSES, dateDansJours, dateLisible, DELAI_COURSE_JOURS, delaiLisible, distancesTrail, estTrail, manqueObjectif, manqueToi, mesureSuivante,
+  MESURES, poidsVisables, poidsVise, REPONSES_VIDES, versProfil, viseUnPoids, type Mesure, type Reponses,
+  LIEUX, MATERIEL, PARALLELES, SEXES, ZONES,
 } from '@/core';
 import { Atelier } from '@/features/avatar/Atelier';
 import { Connexion } from '@/features/compte/Connexion';
 import { DecorCourse } from '@/features/seance/Decors';
 import { useApp } from '@/state/store';
 
-const PARALLELES: ObjectifParallele[] = ['Plus de muscle', 'Prise de force', 'Perte de gras', 'Forme générale'];
-export const ZONES = ['Genou', 'Dos', 'Épaule', 'Cheville'];
 
 const basculer = <T,>(liste: T[], x: T) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
 
@@ -86,7 +84,7 @@ export function Demarrage() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.papier }}>
-      <ScrollView key={etape} keyboardShouldPersistTaps="handled" contentContainerStyle={s.contenu}>
+      <ScrollView key={etape} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.contenu, etape === 1 && { gap: 12 }]}>
         <View style={s.tete}>
           <Titre taille={34}>{etape === 0 ? 'Ton profil' : 'Ton objectif'}</Titre>
           <Discret>Étape {etape + 1}/2</Discret>
@@ -95,19 +93,15 @@ export function Demarrage() {
 
         {etape === 0 ? (
           <>
-            {height >= 780 ? <View style={s.accueil}><DecorCourse /></View> : null}
+            {height >= 820 ? <View style={s.accueil}><DecorCourse /></View> : null}
             <TextInput style={s.saisie} accessibilityLabel="Ton prénom" placeholder="Ton prénom" placeholderTextColor={C.discret} maxLength={40} value={r.prenom} onChangeText={(prenom) => maj({ prenom })} autoComplete="given-name" returnKeyType="done" />
+            <Tuiles unique serre choix={SEXES} choisis={r.sexe ? [r.sexe] : []} onChoix={choisirSexe} />
             <View style={s.rangee}>
-              {(['Homme', 'Femme'] as const).map((x) => <Puce key={x} etire libelle={x} actif={r.sexe === x} onPress={() => choisirSexe(x)} />)}
-            </View>
-            <View style={s.rangee}>
-              {MESURES.map((m) => <Champ key={m.cle} compact libelle={m.nom} valeur={r[m.cle] === null ? null : `${r[m.cle]} ${m.unite}`} onPress={() => setFeuille(m.cle)} />)}
+              {MESURES.map((m) => <Champ key={m.cle} compact icone={({ age: 'age', poidsKg: 'poids', tailleCm: 'taille' } as const)[m.cle]} libelle={m.nom} valeur={r[m.cle] === null ? null : `${r[m.cle]} ${m.unite}`} onPress={() => setFeuille(m.cle)} />)}
             </View>
             <View style={s.groupe}>
               <Text style={s.question}>Zones sensibles <Text style={s.facultatif}>(facultatif)</Text></Text>
-              <View style={s.rangee}>
-                {ZONES.map((x) => <Puce key={x} etire libelle={x} actif={r.zones.includes(x)} onPress={() => maj({ zones: basculer(r.zones, x) })} />)}
-              </View>
+              <Tuiles serre colonnes={4} choix={ZONES} choisis={r.zones} onChoix={(x) => maj({ zones: basculer(r.zones, x) })} />
             </View>
             <Accord coche={r.consentement} onPress={() => maj({ consentement: !r.consentement })} />
           </>
@@ -115,25 +109,20 @@ export function Demarrage() {
           <>
             <View style={s.groupe}>
               <Text style={s.question}>Ta prochaine course</Text>
-              <Puces>
-                {COURSES_PROPOSEES.map((x) => <Puce key={x} libelle={x} actif={r.course === x} onPress={() => prendreCourse(x)} />)}
-                <Puce libelle="Pas de course" actif={r.course === 'aucune'} onPress={() => prendreCourse('aucune')} />
-              </Puces>
+              <Tuiles unique serre colonnes={4} choix={COURSES} choisis={r.course ? [r.course === 'aucune' ? 'Pas de course' : r.course] : []} onChoix={(x) => prendreCourse(x === 'Pas de course' ? 'aucune' : x)} />
             </View>
             {r.course && r.course !== 'aucune' ? (
               <View style={s.groupe}>
-                <Champ libelle="Date" valeur={r.date ? dateLisible(r.date) : null} detail={r.date ? delaiLisible(r.date) : undefined} onPress={() => setFeuille('date')} />
-                {estTrail(r.course) ? <Champ libelle="Distance" valeur={`${r.km} km`} onPress={() => setFeuille('km')} /> : null}
+                <Champ icone="date" libelle="Date" valeur={r.date ? dateLisible(r.date) : null} detail={r.date ? delaiLisible(r.date) : undefined} onPress={() => setFeuille('date')} />
+                {estTrail(r.course) ? <Champ icone="distance" libelle="Distance" valeur={`${r.km} km`} onPress={() => setFeuille('km')} /> : null}
                 <TextInput style={s.saisie} accessibilityLabel="Nom de la course, facultatif" placeholder="Son nom (facultatif)" placeholderTextColor={C.discret} maxLength={60} value={r.nomCourse} onChangeText={(nomCourse) => maj({ nomCourse })} returnKeyType="done" />
               </View>
             ) : null}
             <View style={s.groupe}>
               <Text style={s.question}>En parallèle <Text style={s.facultatif}>(facultatif)</Text></Text>
-              <Puces>
-                {PARALLELES.map((x) => <Puce key={x} libelle={x} actif={r.enParallele.includes(x)} onPress={() => maj({ enParallele: basculer(r.enParallele, x) })} />)}
-              </Puces>
+              <Tuiles serre colonnes={4} choix={PARALLELES} choisis={r.enParallele} onChoix={(x) => maj({ enParallele: basculer(r.enParallele, x) })} />
               {viseUnPoids(r) ? (
-                <Champ libelle="Poids visé" valeur={`${vise} kg`} detail={vise === r.poidsKg ? "comme aujourd'hui" : `${r.poidsKg} kg aujourd'hui`} onPress={() => setFeuille('cible')} />
+                <Champ icone="cible" libelle="Poids visé" valeur={`${vise} kg`} detail={vise === r.poidsKg ? "comme aujourd'hui" : `${r.poidsKg} kg aujourd'hui`} onPress={() => setFeuille('cible')} />
               ) : null}
             </View>
             <View style={s.groupe}>
@@ -144,8 +133,8 @@ export function Demarrage() {
             </View>
             <View style={s.groupe}>
               <Text style={s.question}>{"Où tu t'entraînes"}</Text>
-              <Tuiles unique choix={LIEUX} choisis={[r.lieu]} onChoix={(lieu) => maj({ lieu })} />
-              {r.lieu === 'Maison' ? <Tuiles choix={MATERIEL} choisis={r.materiel} onChoix={(x) => maj({ materiel: basculer(r.materiel, x) })} /> : null}
+              <Tuiles unique serre choix={LIEUX} choisis={[r.lieu]} onChoix={(lieu) => maj({ lieu })} />
+              {r.lieu === 'Maison' ? <Tuiles serre colonnes={4} choix={MATERIEL} choisis={r.materiel} onChoix={(x) => maj({ materiel: basculer(r.materiel, x) })} /> : null}
             </View>
           </>
         )}

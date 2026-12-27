@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Bandeau, Barre, Discret, Lien, Puce, Puces, Titre } from '@/components/ui';
-import type { CheckIn as Reponses } from '@/core';
+import { Bandeau, Barre, Discret, Lien, Puce, Titre } from '@/components/ui';
+import { Tuiles } from '@/components/ui/Tuiles';
+import { ZONES_DOULEUR, type CheckIn as Reponses } from '@/core';
 import { useApp } from '@/state/store';
 
 type Cle = 'sommeil' | 'courbatures' | 'douleur' | 'stress';
@@ -12,7 +13,6 @@ const QUESTIONS: { cle: Cle; titre: string; choix: string[] }[] = [
   { cle: 'douleur', titre: 'Une douleur ?', choix: ['Aucune', 'Une gêne', 'Une douleur'] },
   { cle: 'stress', titre: 'Et le stress ?', choix: ['Faible', 'Moyen', 'Élevé'] },
 ];
-const ZONES = ['Genou', 'Dos', 'Épaule', 'Cheville', 'Hanche', 'Mollet'];
 
 /** Le check-in du matin, dans la feuille du parcours : une question à la fois, on touche, on passe à la suivante. */
 export function CheckIn() {
@@ -42,10 +42,10 @@ export function CheckIn() {
       <Barre ratio={(i + 1) / QUESTIONS.length} hauteur={8} />
       <Titre taille={30}>{zoneDemandee ? 'Où ça ?' : q.titre}</Titre>
       {zoneDemandee ? (
-        <Puces>
-          {ZONES.map((z) => <Puce key={z} libelle={z} actif={zone === z} onPress={() => choisirZone(z)} />)}
+        <View style={{ gap: 8 }}>
+          <Tuiles unique serre colonnes={3} choix={ZONES_DOULEUR} choisis={zone ? [zone] : []} onChoix={choisirZone} />
           <Puce libelle="Ailleurs" onPress={() => choisirZone()} />
-        </Puces>
+        </View>
       ) : (
         <View style={q.choix.length > 3 ? s.grille : s.rang}>
           {q.choix.map((libelle, n) => (

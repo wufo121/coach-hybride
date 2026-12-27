@@ -4,13 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Bouton, Compteur, Discret, Ligne, Puce, Puces, Texte, Titre } from '@/components/ui';
 import { Agenda, Champ, FeuilleBas } from '@/components/ui/Selection';
+import { Tuiles } from '@/components/ui/Tuiles';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { dateDansJours, dateLisible, DELAI_OBJECTIF_JOURS, delaiLisible, estAtteint, joursAvantCourse, placerObjectif } from '@/core';
+import { dateDansJours, dateLisible, DELAI_OBJECTIF_JOURS, delaiLisible, DISTANCES, estAtteint, joursAvantCourse, placerObjectif } from '@/core';
 import { useApp } from '@/state/store';
 
 type Type = 'course' | 'poids' | 'force';
-const TEMPS: Record<string, number> = { '5 km': 20, '10 km': 40, Semi: 90, Marathon: 195 };
+const TEMPS: Record<(typeof DISTANCES)[number], number> = { '5 km': 20, '10 km': 40, Semi: 90, Marathon: 195 };
 const duree = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : `${min} min`);
 
 /** La feuille des objectifs : choisir une ville-étape sur la route, ou en retirer une. */
@@ -18,7 +19,7 @@ export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
   const { etat, ajouterObjectif, supprimerObjectif } = useApp();
   const profil = etat.profil!;
   const [type, setType] = useState<Type>('course');
-  const [distance, setDistance] = useState('10 km');
+  const [distance, setDistance] = useState<(typeof DISTANCES)[number]>('10 km');
   const [minutes, setMinutes] = useState(40);
   const [poids, setPoids] = useState(profil.poidsCibleKg);
   const [exercice, setExercice] = useState('Squat');
@@ -41,7 +42,7 @@ export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
         </View>
         {type === 'course' ? (
           <>
-            <Puces>{Object.keys(TEMPS).map((d) => <Puce key={d} libelle={d} actif={distance === d} onPress={() => { setDistance(d); setMinutes(TEMPS[d]); }} />)}</Puces>
+            <Tuiles unique colonnes={4} choix={DISTANCES} choisis={[distance]} onChoix={(d) => { setDistance(d); setMinutes(TEMPS[d]); }} />
             <Compteur libelle="Temps visé" valeur={duree(minutes)} onMoins={() => setMinutes(Math.max(10, minutes - 1))} onPlus={() => setMinutes(minutes + 1)} />
           </>
         ) : type === 'poids' ? (
@@ -52,7 +53,7 @@ export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
             <Compteur libelle="Charge visée" valeur={`${String(charge).replace('.', ',')} kg`} onMoins={() => setCharge(Math.max(20, charge - 2.5))} onPlus={() => setCharge(charge + 2.5)} />
           </>
         )}
-        <Champ libelle="Date" valeur={dateLisible(date)} detail={delaiLisible(date)} onPress={() => setAgenda(true)} />
+        <Champ icone="date" libelle="Date" valeur={dateLisible(date)} detail={delaiLisible(date)} onPress={() => setAgenda(true)} />
         <Text style={s.resume}>{libelle} · borne {borne}, {delaiLisible(date)}</Text>
         <Bouton titre="Placer sur la route" onPress={() => { ajouterObjectif(libelle, type, jours); fermer(); }} />
         {etat.objectifs.map((o) => (

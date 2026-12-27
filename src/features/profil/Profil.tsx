@@ -6,9 +6,8 @@ import { Bloc, Bouton, Compteur, Discret, Ecran, Puce, Puces, Section, Texte, Ti
 import { Tuiles } from '@/components/ui/Tuiles';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { borner, joursAvantCourse, LIEUX, MATERIEL } from '@/core';
+import { borner, joursAvantCourse, LIEUX, MATERIEL, ZONES } from '@/core';
 import { Connexion } from '@/features/compte/Connexion';
-import { ZONES } from '@/features/demarrage/Demarrage';
 import { useApp } from '@/state/store';
 
 const basculer = (liste: string[], x: string) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
@@ -52,7 +51,7 @@ export function Profil() {
       {p.lieu === 'Maison' ? <Tuiles choix={MATERIEL} choisis={p.materielMaison} onChoix={(x) => majProfil({ materielMaison: basculer(p.materielMaison, x) })} /> : null}
 
       <Section>Zones sensibles</Section>
-      <Puces>{ZONES.map((x) => <Puce key={x} libelle={x} actif={p.zonesSensibles.includes(x)} onPress={() => majProfil({ zonesSensibles: basculer(p.zonesSensibles, x) })} />)}</Puces>
+      <Tuiles choix={ZONES} choisis={p.zonesSensibles} onChoix={(x) => majProfil({ zonesSensibles: basculer(p.zonesSensibles, x) })} />
 
       <Section>Compte</Section>
       {etat.jeton ? (

@@ -1,20 +1,25 @@
+import { Image } from 'expo-image';
 import { useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Lien, Puce, Section } from '@/components/ui';
 import { C } from '@/constants/couleurs';
+import { ICONES } from '@/constants/images';
 import { P } from '@/constants/polices';
-import { dateLisible, grilleMois, JOURS_COURTS, MOIS, MOIS_COURTS, moisDe, moisDepuis, type Mois } from '@/core';
+import { dateLisible, grilleMois, JOURS_COURTS, MOIS, MOIS_COURTS, moisDe, moisDepuis, type Mois, type REPERES } from '@/core';
 
 // Choisir en une touche : une feuille s'ouvre en bas, on touche une valeur, elle se referme.
 
 /** Un champ à toucher : son nom, et la réponse (ou « Choisir »). `compact` : une tuile, à mettre côte à côte. */
-export function Champ({ libelle, valeur, detail, onPress, compact }: { libelle: string; valeur: string | null; detail?: string; onPress: () => void; compact?: boolean }) {
+export function Champ({ libelle, valeur, detail, onPress, compact, icone }: { icone: (typeof REPERES)[number]; libelle: string; valeur: string | null; detail?: string; onPress: () => void; compact?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${libelle} : ${valeur ?? 'à choisir'}${detail ? `, ${detail}` : ''}`} onPress={onPress}
       style={({ pressed }) => [s.champ, compact && s.tuile, pressed && { opacity: 0.7 }]}>
-      <Text style={s.libelle}>{libelle}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: compact ? 5 : 10 }}>
+        <Image source={ICONES[icone]} contentFit="contain" style={{ width: compact ? 26 : 38, aspectRatio: 1 }} />
+        <Text style={s.libelle}>{libelle}</Text>
+      </View>
       <View style={compact ? undefined : { flex: 1, alignItems: 'flex-end' }}>
         <Text numberOfLines={1} adjustsFontSizeToFit style={[s.valeur, compact && valeur ? s.nombre : null, !valeur && { color: C.accent }]}>{valeur ?? 'Choisir'}</Text>
         {detail ? <Text style={s.libelle}>{detail}</Text> : null}

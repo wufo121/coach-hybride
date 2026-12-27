@@ -2,16 +2,17 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { AIME, AIME_PAS, DESSIN, LIEUX, MATERIEL, REGIMES, SANS } from './choix';
+import { DESSIN, REPERES } from './choix';
 
 const images = readFileSync('src/constants/images.ts', 'utf-8');
 
 describe('choix en images', () => {
   it('donne à chaque choix un dessin qui existe et qui est listé dans images.ts', () => {
-    for (const choix of [...LIEUX, ...MATERIEL, ...REGIMES, ...AIME, ...AIME_PAS, ...SANS]) {
-      const fichier = `assets/images/rendus/icone-${DESSIN[choix]}.webp`;
-      expect(existsSync(fichier), choix).toBe(true);
-      expect(images, choix).toContain(`@/${fichier}`);
+    // Que chaque choix proposé soit dans DESSIN, c'est TypeScript qui le garantit (« satisfies » dans choix.ts).
+    for (const dessin of [...Object.values(DESSIN), ...REPERES]) {
+      const fichier = `assets/images/rendus/icone-${dessin}.webp`;
+      expect(existsSync(fichier), dessin).toBe(true);
+      expect(images, dessin).toContain(`@/${fichier}`);
     }
   });
 

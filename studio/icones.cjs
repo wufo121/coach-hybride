@@ -106,6 +106,7 @@ const ICONES = {
   salle, maison, halteres, kettlebell, barre, banc, traction, elastiques, corde, rameur, omnivore, vegetarien,
   poulet, 'boeuf-hache': boeufHache, saumon, oeufs, riz, pates, 'patate-douce': patateDouce, avocat, skyr, 'beurre-cacahuete': beurreCacahuete,
   brocolis, epinards, courgettes, poivrons, carottes, thon, tofu, lentilles, 'pois-chiches': poisChiches, banane, feta, lait, ble, coque, poisson,
+  ...require('./icones-profil.cjs'),
 };
 const dessinerIcones = () => Promise.all(Object.entries(ICONES).map(([nom, dessin]) => enregistrer(`icone-${nom}`, 100, 100, 240, dessin())));
 module.exports = { dessinerIcones, ICONES };

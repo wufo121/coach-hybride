@@ -9,7 +9,7 @@ Toutes les images du parcours et des séances sont dessinées ici, par du code :
 | `mondes.cjs` | La fresque du parcours : 12 bandes de 100 bornes sans raccord (2 par décor), ce qui bouge dessus, et `src/constants/fresque.json` (où poser ce qui bouge, couleurs du sol) |
 | `parcours.cjs` | Le ravito, la ville-étape, les bornes, le cadeau, les nuages |
 | `scenes.cjs` | Les décors de séance, la barre et ses disques, les rangs, l'icône de l'app |
-| `icones.cjs` | Les icônes à toucher : lieu, matériel, régime, aliments (quel mot a quel dessin : `src/core/choix.ts`) |
+| `icones.cjs`, `icones-profil.cjs` | Les icônes à toucher : lieu, matériel, régime, aliments ; puis zones du corps, courses, objectifs, mesures (quel mot a quel dessin : `src/core/choix.ts`) |
 
 ## Refaire les images
 

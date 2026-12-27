@@ -35,7 +35,7 @@ coach-hybride/
 │  │  ├─ formulaire.ts  Le formulaire de départ : réponses, ce qui manque, profil obtenu
 │  │  ├─ calendrier.ts  L'agenda : mois, jours, date en toutes lettres
 │  │  ├─ poids.ts       Poids visés sans danger
-│  │  ├─ choix.ts       Lieu, matériel, régime, aliments : ce qu'on propose, et le dessin de chacun
+│  │  ├─ choix.ts       Tout ce qui se choisit en image (courses, zones, matériel, aliments…) : ce qu'on propose, et le dessin de chacun
 │  │  ├─ exercices.ts   Exercices selon le matériel
 │  │  ├─ nutrition.ts   Calories et macros du jour
 │  │  ├─ repas.ts       Plats, goûts, plan de la semaine, courses

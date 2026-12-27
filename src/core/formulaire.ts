@@ -4,7 +4,6 @@ import type { Lieu, ObjectifParallele, Profil, TypeCourse } from './types';
 
 // Le formulaire de départ : deux écrans. Ce qui fausserait le plan n'est pas rempli d'avance (`null` = pas encore répondu).
 
-export const COURSES_PROPOSEES: TypeCourse[] = ['Hyrox', '10 km', 'Semi', 'Marathon', 'Trail', 'Ultra-trail'];
 const KM: Record<TypeCourse, number> = { Hyrox: 0, '10 km': 10, Semi: 21, Marathon: 42, Trail: 40, 'Ultra-trail': 140 };
 
 export type Reponses = {
