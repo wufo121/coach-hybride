@@ -3,9 +3,10 @@ import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Bouton, Compteur, Discret, Ligne, Puce, Puces, Texte, Titre } from '@/components/ui';
+import { Agenda, Champ, FeuilleBas } from '@/components/ui/Selection';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { estAtteint, placerObjectif, pluriel } from '@/core';
+import { dateDansJours, dateLisible, DELAI_OBJECTIF_JOURS, delaiLisible, estAtteint, joursAvantCourse, placerObjectif } from '@/core';
 import { useApp } from '@/state/store';
 
 type Type = 'course' | 'poids' | 'force';
@@ -22,7 +23,9 @@ export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
   const [poids, setPoids] = useState(profil.poidsCibleKg);
   const [exercice, setExercice] = useState('Squat');
   const [charge, setCharge] = useState(120);
-  const [jours, setJours] = useState(28);
+  const [date, setDate] = useState(() => dateDansJours(28));
+  const [agenda, setAgenda] = useState(false);
+  const jours = joursAvantCourse(date);
   const libelle = type === 'course' ? `${distance} en ${duree(minutes)}` : type === 'poids' ? `Peser ${poids} kg` : `${exercice} à ${String(charge).replace('.', ',')} kg`;
   const { top } = useSafeAreaInsets();
   const borne = placerObjectif(libelle, jours, etat.bornes).borneCible;
@@ -49,8 +52,8 @@ export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
             <Compteur libelle="Charge visée" valeur={`${String(charge).replace('.', ',')} kg`} onMoins={() => setCharge(Math.max(20, charge - 2.5))} onPlus={() => setCharge(charge + 2.5)} />
           </>
         )}
-        <Compteur libelle="Dans" valeur={`${jours} jours`} onMoins={() => setJours(Math.max(7, jours - 7))} onPlus={() => setJours(jours + 7)} />
-        <Text style={s.resume}>{libelle} · borne {borne}, à {pluriel(jours / 7, 'semaine')} de route</Text>
+        <Champ libelle="Date" valeur={dateLisible(date)} detail={delaiLisible(date)} onPress={() => setAgenda(true)} />
+        <Text style={s.resume}>{libelle} · borne {borne}, {delaiLisible(date)}</Text>
         <Bouton titre="Placer sur la route" onPress={() => { ajouterObjectif(libelle, type, jours); fermer(); }} />
         {etat.objectifs.map((o) => (
           <Ligne key={o.id}>
@@ -60,6 +63,11 @@ export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
           </Ligne>
         ))}
       </ScrollView>
+      {agenda ? (
+        <FeuilleBas titre="C'est pour quel jour ?" fermer={() => setAgenda(false)}>
+          <Agenda valeur={date} min={dateDansJours(DELAI_OBJECTIF_JOURS)} choisir={(d) => { setDate(d); setAgenda(false); }} />
+        </FeuilleBas>
+      ) : null}
     </View>
     </View>
     </Modal>

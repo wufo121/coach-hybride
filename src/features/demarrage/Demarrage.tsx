@@ -1,43 +1,53 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { apiDisponible } from '@/api/client';
-import { Bouton, Compteur, Discret, Ecran, Lien, Puce, Puces, Barre, Texte, Titre } from '@/components/ui';
+import { Barre, Bouton, Discret, Ecran, Lien, Puce, Puces, Texte, Titre } from '@/components/ui';
+import { Agenda, Champ, FeuilleBas, ListeNombres } from '@/components/ui/Selection';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { borner, dateDansSemaines, type ObjectifParallele, type Profil, type TypeCourse } from '@/core';
+import {
+  choisirCourse, COURSES_PROPOSEES, dateDansJours, dateLisible, DELAI_COURSE_JOURS, delaiLisible, distancesTrail, estTrail, manqueObjectif, manqueToi, mesureSuivante,
+  MESURES, poidsVisables, poidsVise, REPONSES_VIDES, versProfil, viseUnPoids, type Mesure, type ObjectifParallele, type Reponses,
+} from '@/core';
 import { Atelier } from '@/features/avatar/Atelier';
 import { Connexion } from '@/features/compte/Connexion';
 import { DecorCourse } from '@/features/seance/Decors';
 import { useApp } from '@/state/store';
 
-const COURSES: TypeCourse[] = ['Hyrox', '10 km', 'Semi', 'Marathon', 'Trail', 'Ultra-trail'];
-const KM: Record<TypeCourse, number> = { Hyrox: 0, '10 km': 10, Semi: 21, Marathon: 42, Trail: 40, 'Ultra-trail': 140 };
 const PARALLELES: ObjectifParallele[] = ['Plus de muscle', 'Prise de force', 'Perte de gras', 'Forme générale'];
 export const MATERIEL = ['Haltères', 'Kettlebell', 'Barre + poids', 'Banc', 'Barre de traction', 'Élastiques', 'Corde à sauter', 'Rameur'];
 export const ZONES = ['Genou', 'Dos', 'Épaule', 'Cheville'];
 
 const basculer = <T,>(liste: T[], x: T) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
 
-/** Le démarrage : son avatar, puis trois écrans (profil, objectifs, entraînement). */
+/** Le démarrage : son avatar, puis deux écrans courts (toi, ton objectif). Une touche par réponse. */
 export function Demarrage() {
   const { creerProfil, etat } = useApp();
+  const { height } = useWindowDimensions();
   const [connexion, setConnexion] = useState(false);
   const [avatarPret, setAvatarPret] = useState(false);
-  const [etape, setEtape] = useState(0);
-  const [semaines, setSemaines] = useState(16);
-  const [consentement, setConsentement] = useState(false);
-  const [p, setP] = useState<Profil>({
-    prenom: '', age: 25, poidsKg: 70, tailleCm: 175, sexe: 'Homme', course: null, enParallele: [], poidsCibleKg: 70,
-    seancesParSemaine: 4, lieu: 'Salle complète', materielMaison: [], zonesSensibles: [],
-  });
-  const maj = (partiel: Partial<Profil>) => setP((x) => ({ ...x, ...partiel }));
-  const choisirCourse = (type: TypeCourse | null) =>
-    maj({ course: type ? { type, nom: p.course?.type === type ? p.course.nom : type, km: KM[type], date: dateDansSemaines(semaines) } : null });
+  const [etape, setEtape] = useState<0 | 1>(0);
+  const [r, setR] = useState<Reponses>(REPONSES_VIDES);
+  const [feuille, setFeuille] = useState<Mesure | 'date' | 'km' | 'cible' | null>(null);
+  /** On a touché « Continuer » trop tôt : on dit ce qui manque, jusqu'à ce que ce soit réglé. */
+  const [insiste, setInsiste] = useState(false);
+  const maj = (partiel: Partial<Reponses>) => setR((x) => ({ ...x, ...partiel }));
+  const fermer = () => setFeuille(null);
 
+  const manque = etape === 0 ? manqueToi(r) : manqueObjectif(r);
   const suivant = () => {
-    if (etape < 2) return setEtape(etape + 1);
-    creerProfil({ ...p, prenom: p.prenom.trim() || 'Athlète', course: p.course ? { ...p.course, date: dateDansSemaines(semaines) } : null });
+    if (manque) return setInsiste(true);
+    setInsiste(false);
+    if (etape === 0) return setEtape(1);
+    const profil = versProfil(r);
+    if (profil) creerProfil(profil);
+  };
+  const retour = () => {
+    setInsiste(false);
+    if (etape === 1) setEtape(0);
+    else setAvatarPret(false);
   };
 
   if (connexion) {
@@ -59,83 +69,152 @@ export function Demarrage() {
     );
   }
 
+  // Homme ou femme, puis âge, poids et taille s'enchaînent : la feuille ne se referme qu'à la dernière réponse.
+  const choisirSexe = (sexe: 'Homme' | 'Femme') => { maj({ sexe }); setFeuille(mesureSuivante(r)); };
+  const choisirMesure = (cle: Mesure, v: number) => {
+    const suite = { ...r, [cle]: v, ...(cle === 'poidsKg' ? { poidsCibleKg: null } : null) };
+    setR(suite);
+    setFeuille(mesureSuivante(suite));
+  };
+  const prendreCourse = (c: NonNullable<Reponses['course']>) => {
+    setR(choisirCourse(r, c));
+    if (c !== 'aucune' && !r.date) setFeuille('date');
+  };
+  const mesure = MESURES.find((m) => m.cle === feuille);
+  const vise = poidsVise(r);
+
   return (
-    <Ecran>
-      <Discret>Étape {etape + 1}/3</Discret>
-      <Titre>{['Ton profil', 'Tes objectifs', 'Ton rythme'][etape]}</Titre>
-      <Barre ratio={(etape + 1) / 3} hauteur={6} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.papier }}>
+      <ScrollView key={etape} keyboardShouldPersistTaps="handled" contentContainerStyle={s.contenu}>
+        <View style={s.tete}>
+          <Titre taille={34}>{etape === 0 ? 'Ton profil' : 'Ton objectif'}</Titre>
+          <Discret>Étape {etape + 1}/2</Discret>
+        </View>
+        <Barre ratio={(etape + 1) / 2} hauteur={6} />
 
-      {etape === 0 ? (
-        <>
-          <View style={s.accueil}><DecorCourse /></View>
-          <Texte>À toi de jouer. On règle ton profil en une minute.</Texte>
-          <TextInput style={s.champ} placeholder="Ton prénom" placeholderTextColor={C.discret} value={p.prenom} onChangeText={(prenom) => maj({ prenom })} autoComplete="given-name" />
-          <View>
-            <Compteur libelle="Âge" valeur={`${p.age} ans`} onMoins={() => maj({ age: borner('age', p.age - 1) })} onPlus={() => maj({ age: borner('age', p.age + 1) })} />
-            <Compteur libelle="Poids" valeur={`${p.poidsKg} kg`} onMoins={() => { const v = borner('poidsKg', p.poidsKg - 1); maj({ poidsKg: v, poidsCibleKg: v }); }} onPlus={() => { const v = borner('poidsKg', p.poidsKg + 1); maj({ poidsKg: v, poidsCibleKg: v }); }} />
-            <Compteur libelle="Taille" valeur={`${p.tailleCm} cm`} onMoins={() => maj({ tailleCm: borner('tailleCm', p.tailleCm - 1) })} onPlus={() => maj({ tailleCm: borner('tailleCm', p.tailleCm + 1) })} />
-          </View>
-          <Puces>
-            {(['Homme', 'Femme'] as const).map((x) => <Puce key={x} libelle={x} actif={p.sexe === x} onPress={() => maj({ sexe: x })} />)}
-          </Puces>
-        </>
-      ) : null}
-
-      {etape === 1 ? (
-        <>
-          <Texte style={s.question}>Ta prochaine course</Texte>
-          <Puces>
-            {COURSES.map((x) => <Puce key={x} libelle={x} actif={p.course?.type === x} onPress={() => choisirCourse(x)} />)}
-            <Puce libelle="Pas de course" actif={!p.course} onPress={() => choisirCourse(null)} />
-          </Puces>
-          {p.course ? (
-            <View>
-              <TextInput style={s.champ} placeholder="Nom de la course" placeholderTextColor={C.discret} value={p.course.nom} onChangeText={(nom) => maj({ course: { ...p.course!, nom } })} />
-              {p.course.type === 'Trail' || p.course.type === 'Ultra-trail' ? (
-                <Compteur libelle="Distance" valeur={`${p.course.km} km`} onMoins={() => maj({ course: { ...p.course!, km: Math.max(15, p.course!.km - 5) } })} onPlus={() => maj({ course: { ...p.course!, km: p.course!.km + 5 } })} />
-              ) : null}
-              <Compteur libelle="Dans" valeur={`${semaines} sem.`} onMoins={() => setSemaines(Math.max(2, semaines - 1))} onPlus={() => setSemaines(semaines + 1)} />
+        {etape === 0 ? (
+          <>
+            {height >= 780 ? <View style={s.accueil}><DecorCourse /></View> : null}
+            <TextInput style={s.saisie} accessibilityLabel="Ton prénom" placeholder="Ton prénom" placeholderTextColor={C.discret} maxLength={40} value={r.prenom} onChangeText={(prenom) => maj({ prenom })} autoComplete="given-name" returnKeyType="done" />
+            <View style={s.rangee}>
+              {(['Homme', 'Femme'] as const).map((x) => <Puce key={x} etire libelle={x} actif={r.sexe === x} onPress={() => choisirSexe(x)} />)}
             </View>
-          ) : null}
-          <Texte style={s.question}>En parallèle</Texte>
-          <Puces>
-            {PARALLELES.map((x) => <Puce key={x} libelle={x} actif={p.enParallele.includes(x)} onPress={() => maj({ enParallele: basculer(p.enParallele, x) })} />)}
-          </Puces>
-          <Compteur libelle={`Poids cible (actuel ${p.poidsKg} kg)`} valeur={`${p.poidsCibleKg} kg`} onMoins={() => maj({ poidsCibleKg: borner('poidsCibleKg', p.poidsCibleKg - 1) })} onPlus={() => maj({ poidsCibleKg: borner('poidsCibleKg', p.poidsCibleKg + 1) })} />
-        </>
-      ) : null}
+            <View style={s.rangee}>
+              {MESURES.map((m) => <Champ key={m.cle} compact libelle={m.nom} valeur={r[m.cle] === null ? null : `${r[m.cle]} ${m.unite}`} onPress={() => setFeuille(m.cle)} />)}
+            </View>
+            <View style={s.groupe}>
+              <Text style={s.question}>Zones sensibles <Text style={s.facultatif}>(facultatif)</Text></Text>
+              <View style={s.rangee}>
+                {ZONES.map((x) => <Puce key={x} etire libelle={x} actif={r.zones.includes(x)} onPress={() => maj({ zones: basculer(r.zones, x) })} />)}
+              </View>
+            </View>
+            <Accord coche={r.consentement} onPress={() => maj({ consentement: !r.consentement })} />
+          </>
+        ) : (
+          <>
+            <View style={s.groupe}>
+              <Text style={s.question}>Ta prochaine course</Text>
+              <Puces>
+                {COURSES_PROPOSEES.map((x) => <Puce key={x} libelle={x} actif={r.course === x} onPress={() => prendreCourse(x)} />)}
+                <Puce libelle="Pas de course" actif={r.course === 'aucune'} onPress={() => prendreCourse('aucune')} />
+              </Puces>
+            </View>
+            {r.course && r.course !== 'aucune' ? (
+              <View style={s.groupe}>
+                <Champ libelle="Date" valeur={r.date ? dateLisible(r.date) : null} detail={r.date ? delaiLisible(r.date) : undefined} onPress={() => setFeuille('date')} />
+                {estTrail(r.course) ? <Champ libelle="Distance" valeur={`${r.km} km`} onPress={() => setFeuille('km')} /> : null}
+                <TextInput style={s.saisie} accessibilityLabel="Nom de la course, facultatif" placeholder="Son nom (facultatif)" placeholderTextColor={C.discret} maxLength={60} value={r.nomCourse} onChangeText={(nomCourse) => maj({ nomCourse })} returnKeyType="done" />
+              </View>
+            ) : null}
+            <View style={s.groupe}>
+              <Text style={s.question}>En parallèle <Text style={s.facultatif}>(facultatif)</Text></Text>
+              <Puces>
+                {PARALLELES.map((x) => <Puce key={x} libelle={x} actif={r.enParallele.includes(x)} onPress={() => maj({ enParallele: basculer(r.enParallele, x) })} />)}
+              </Puces>
+              {viseUnPoids(r) ? (
+                <Champ libelle="Poids visé" valeur={`${vise} kg`} detail={vise === r.poidsKg ? "comme aujourd'hui" : `${r.poidsKg} kg aujourd'hui`} onPress={() => setFeuille('cible')} />
+              ) : null}
+            </View>
+            <View style={s.groupe}>
+              <Text style={s.question}>{"Jours d'entraînement par semaine"}</Text>
+              <View style={[s.rangee, { gap: 6 }]}>
+                {[1, 2, 3, 4, 5, 6, 7].map((n) => <Puce key={n} etire libelle={String(n)} actif={r.seances === n} onPress={() => maj({ seances: n })} />)}
+              </View>
+            </View>
+            <View style={s.groupe}>
+              <Text style={s.question}>{"Où tu t'entraînes"}</Text>
+              <View style={s.rangee}>
+                {(['Salle complète', 'Maison'] as const).map((x) => <Puce key={x} etire libelle={x} actif={r.lieu === x} onPress={() => maj({ lieu: x })} />)}
+              </View>
+              {r.lieu === 'Maison' ? (
+                <Puces>{MATERIEL.map((x) => <Puce key={x} libelle={x} actif={r.materiel.includes(x)} onPress={() => maj({ materiel: basculer(r.materiel, x) })} />)}</Puces>
+              ) : null}
+            </View>
+          </>
+        )}
+      </ScrollView>
 
-      {etape === 2 ? (
-        <>
-          <Compteur libelle="Séances par semaine" valeur={String(p.seancesParSemaine)} onMoins={() => maj({ seancesParSemaine: borner('seancesParSemaine', p.seancesParSemaine - 1) })} onPlus={() => maj({ seancesParSemaine: borner('seancesParSemaine', p.seancesParSemaine + 1) })} />
-          <Texte style={s.question}>Où tu t'entraînes</Texte>
-          <Puces>
-            {(['Salle complète', 'Maison'] as const).map((x) => <Puce key={x} libelle={x} actif={p.lieu === x} onPress={() => maj({ lieu: x })} />)}
-          </Puces>
-          {p.lieu === 'Maison' ? (
-            <Puces>
-              {MATERIEL.map((x) => <Puce key={x} libelle={x} actif={p.materielMaison.includes(x)} onPress={() => maj({ materielMaison: basculer(p.materielMaison, x) })} />)}
-            </Puces>
-          ) : null}
-          <Texte style={s.question}>Zones sensibles</Texte>
-          <Puces>
-            {ZONES.map((x) => <Puce key={x} libelle={x} actif={p.zonesSensibles.includes(x)} onPress={() => maj({ zonesSensibles: basculer(p.zonesSensibles, x) })} />)}
-          </Puces>
-          <Discret>Sommeil, douleurs et fréquence cardiaque servent à calculer ton feu du jour. Supprimables à tout moment.</Discret>
-          <Puce libelle={consentement ? '✓ J\'accepte ce traitement' : 'J\'accepte ce traitement'} actif={consentement} onPress={() => setConsentement(!consentement)} />
-        </>
-      ) : null}
-
-      <View style={{ gap: 10, marginTop: 8 }}>
-        <Bouton titre={etape === 2 ? 'Créer mon plan' : 'Continuer'} inactif={etape === 2 && !consentement} onPress={suivant} />
-        <Bouton titre="Retour" variante="contour" onPress={() => (etape > 0 ? setEtape(etape - 1) : setAvatarPret(false))} />
+      <View style={s.bas}>
+        {insiste && manque ? <Texte style={s.manque}>{manque}</Texte> : null}
+        <View style={s.rangee}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={retour} style={({ pressed }) => [s.retour, pressed && { opacity: 0.7 }]}><Text style={s.fleche}>‹</Text></Pressable>
+          <View style={{ flex: 1 }}><Bouton titre={etape === 0 ? 'Continuer' : 'Créer mon plan'} onPress={suivant} /></View>
+        </View>
       </View>
-    </Ecran>
+
+      {mesure ? (
+        <FeuilleBas titre={`${mesure.titre} (${mesure.unite})`} fermer={fermer}>
+          <ListeNombres key={mesure.cle} valeurs={mesure.valeurs} valeur={r[mesure.cle]} repere={mesure.repere} unite={mesure.unite} choisir={(v) => choisirMesure(mesure.cle, v)} />
+        </FeuilleBas>
+      ) : null}
+      {feuille === 'date' ? (
+        <FeuilleBas titre="C'est quel jour ?" fermer={fermer}>
+          <Agenda valeur={r.date} min={dateDansJours(DELAI_COURSE_JOURS)} choisir={(date) => { maj({ date }); fermer(); }} />
+        </FeuilleBas>
+      ) : null}
+      {feuille === 'km' ? (
+        <FeuilleBas titre="Distance (km)" fermer={fermer}>
+          <ListeNombres valeurs={distancesTrail(r.course)} valeur={r.km} repere={r.km} unite="km" choisir={(km) => { maj({ km }); fermer(); }} />
+        </FeuilleBas>
+      ) : null}
+      {feuille === 'cible' && r.poidsKg !== null ? (
+        <FeuilleBas titre="Poids visé (kg)" fermer={fermer}>
+          <View style={{ paddingHorizontal: 20 }}><Discret>Seuls les poids sans danger pour ta taille sont proposés. Un doute ? Parles-en à un médecin ou à un diététicien.</Discret></View>
+          <ListeNombres valeurs={poidsVisables(r)} valeur={vise} repere={r.poidsKg} unite="kg" choisir={(poidsCibleKg) => { maj({ poidsCibleKg }); fermer(); }} />
+        </FeuilleBas>
+      ) : null}
+    </SafeAreaView>
   );
 }
 
+/** L'accord pour les données de santé : une vraie case, jamais cochée d'avance. */
+function Accord({ coche, onPress }: { coche: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: coche }} aria-checked={coche} onPress={onPress} style={({ pressed }) => [s.accord, pressed && { opacity: 0.7 }]}>
+      <View style={[s.carre, coche && { backgroundColor: C.accent, borderColor: C.accent }]}><Text style={s.coche}>{coche ? '✓' : ''}</Text></View>
+      <View style={{ flex: 1 }}>
+        <Texte style={{ fontFamily: P.gras }}>{"J'accepte l'usage de mes données de santé"}</Texte>
+        <Discret>Mon profil et mes zones sensibles, puis mon sommeil et mes douleurs : ils servent à calculer mon plan, mes repas et mon feu du jour. Supprimables à tout moment.</Discret>
+      </View>
+    </Pressable>
+  );
+}
+
+const LARGEUR = { width: '100%', maxWidth: 560, alignSelf: 'center' } as const;
 const s = StyleSheet.create({
-  accueil: { height: 230, marginHorizontal: -20 },
-  champ: { minHeight: 54, borderRadius: 18, backgroundColor: C.craie, color: C.nuit, fontSize: 17, fontFamily: P.demi, paddingHorizontal: 20, marginBottom: 6 },
-  question: { fontSize: 18, fontFamily: P.gras },
+  contenu: { ...LARGEUR, padding: 20, paddingTop: 12, gap: 16 },
+  tete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  accueil: { height: 170, marginHorizontal: -20 },
+  rangee: { flexDirection: 'row', gap: 8 },
+  groupe: { gap: 8 },
+  question: { color: C.nuit, fontSize: 17, lineHeight: 23, fontFamily: P.gras },
+  facultatif: { color: C.discret, fontSize: 14, fontFamily: P.demi },
+  saisie: { minHeight: 54, borderRadius: 18, backgroundColor: C.craie, color: C.nuit, fontSize: 17, fontFamily: P.demi, paddingHorizontal: 18 },
+  accord: { flexDirection: 'row', gap: 14, minHeight: 48 },
+  carre: { width: 30, height: 30, borderRadius: 9, borderWidth: 2.5, borderColor: C.nuit, alignItems: 'center', justifyContent: 'center' },
+  coche: { color: C.blanc, fontFamily: P.gras, fontSize: 18, lineHeight: 22 },
+  bas: { ...LARGEUR, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14, gap: 8, borderTopWidth: 1, borderColor: C.ligne },
+  manque: { fontFamily: P.gras, textAlign: 'center' },
+  retour: { width: 60, height: 60, borderRadius: 20, backgroundColor: C.craie, alignItems: 'center', justifyContent: 'center' },
+  fleche: { color: C.nuit, fontFamily: P.demi, fontSize: 34, lineHeight: 38 },
 });

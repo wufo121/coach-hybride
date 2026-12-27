@@ -129,7 +129,7 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 | `npm run prod` | Lancer le front en prod |
 | `npm run dev -- --web` | Lancer le front dans le navigateur du PC |
 | `npm run mobile` | Ouvrir le front web dans une fenêtre de téléphone |
-| `npm test` | 101 tests : règles, session et relecture |
+| `npm test` | 131 tests : règles, session et relecture |
 | `npm run typecheck` | Vérifier les types |
 | `cd backend; .venv\Scripts\python -m pytest` | 14 tests du backend |
 
