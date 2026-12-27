@@ -8,7 +8,7 @@ import { Avatar, AvatarSaute, Silhouette } from '@/components/ui/avatar/Avatar';
 import { POSES } from '@/components/ui/avatar/poses';
 import { C, SCENE, TEINTES } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { avatarAuHasard, BORNES_PAR_SEMAINE, CATALOGUE, nomDuChoix, pluriel, ravitosAtteints, ravitosPour, type Avatar as Choix, type Partie } from '@/core';
+import { avatarAuHasard, borneDuRavito, CATALOGUE, nomDuChoix, pluriel, ravitosAtteints, ravitosPour, type Avatar as Choix, type Partie } from '@/core';
 import { useApp } from '@/state/store';
 
 type Rayon = { partie: Partie; titre: string; /** Le gros plan sur la pièce, ou `couleur` pour des pastilles. */ cadre: string };
@@ -67,7 +67,7 @@ export function Atelier({ titre, haut, bas }: { titre?: string; haut?: number; b
         <Pressable accessibilityRole="button" accessibilityLabel="Un avatar au hasard" onPress={() => { setEssai(null); majAvatar(avatarAuHasard(Math.min(ravitos, 999))); }} style={({ pressed }) => [s.hasard, pressed && { opacity: 0.7 }]}>
           <Svg width={26} height={26} viewBox="0 0 24 24"><Path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill={C.accent} /><Path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke={C.blanc} strokeWidth={3.4} strokeLinecap="round" /></Svg>
         </Pressable>
-        {essai ? <Text style={s.essai}>{nomDuChoix(essai.partie, essai.choix)} : à gagner au ravito de la borne {ravitosPour(essai.partie, essai.choix) * BORNES_PAR_SEMAINE}</Text> : null}
+        {essai ? <Text style={s.essai}>{nomDuChoix(essai.partie, essai.choix)} : à gagner au ravito de la borne {borneDuRavito(ravitosPour(essai.partie, essai.choix))}</Text> : null}
       </View>
 
       <View style={s.feuille}>

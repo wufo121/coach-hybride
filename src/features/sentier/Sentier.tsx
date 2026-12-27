@@ -27,7 +27,8 @@ export function Sentier() {
   const humeur: Humeur = repos ? 'dort' : etat.faitsAujourdhui.length ? 'content' : 'calme';
   const lancer = () => {
     if (app.modeDev && !feu) return app.demarrerDev();
-    if (!etat.repos) app.demarrerSeance();
+    // Une séance par jour : la deuxième se demande dans la feuille, pas en touchant l'avatar.
+    if (!etat.repos && (app.modeDev || !etat.faitsAujourdhui.length)) app.demarrerSeance();
   };
   // La barre d'onglets passe par-dessus la feuille sur iPhone et sur le web ; sur Android elle est déjà déduite.
   const bas = Platform.select({ ios: bottom > 45 ? bottom : bottom + BottomTabInset, web: BottomTabInset }) ?? 0;
@@ -41,7 +42,7 @@ export function Sentier() {
           <Pressable accessibilityRole="button" accessibilityLabel={`Feu ${feu.niveau}, ${feu.raison}. Refaire le check-in`} onPress={app.refaireCheckIn}
             style={({ pressed }) => [s.jeton, { backgroundColor: FEU[feu.niveau].fond, borderColor: FEU[feu.niveau].tranche }, pressed && s.appuye]}>
             <Text style={s.jetonTitre}>Feu {feu.niveau}  ↻</Text>
-            <Text numberOfLines={1} style={s.jetonDetail}>{feu.raison}</Text>
+            <Text numberOfLines={2} style={s.jetonDetail}>{feu.raison}</Text>
           </Pressable>
         ) : <View />}
         <Pressable accessibilityRole="button" accessibilityLabel={prochain ? `Prochaine étape : ${prochain.libelle}, dans ${distance}. Voir les objectifs` : 'Ajouter un objectif'}

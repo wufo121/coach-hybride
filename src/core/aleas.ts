@@ -1,4 +1,5 @@
 import { pluriel } from './carte';
+import { JOURS_AVANT_AVIS } from './douleur';
 import type { Exercice, Seance } from './types';
 import { BORNES_PAR_SEMAINE } from './voyage';
 
@@ -50,10 +51,12 @@ export function ajusterExercices(ex: Exercice[], f: Format): Exercice[] {
   return ex;
 }
 
-/** Feu rouge : avec une vraie douleur, repos complet ; sinon une récup est proposée. */
-export function conseilFeuRouge(douleur: number): { recup: boolean; texte: string } {
+/** Feu rouge : avec une vraie douleur, repos complet ; sinon une récup est proposée. `jours` : depuis combien de jours elle est là. */
+export function conseilFeuRouge(douleur: number, jours = 0): { recup: boolean; texte: string } {
   return douleur >= 2
-    ? { recup: false, texte: 'Douleur : repos complet aujourd\'hui. Si elle dure plus de 3 jours, demande l\'avis d\'un médecin ou d\'un kiné.' }
+    ? { recup: false, texte: jours >= JOURS_AVANT_AVIS
+      ? `Tu as mal depuis ${pluriel(jours, 'jour')} : c'est le moment de demander l'avis d'un médecin ou d'un kiné. Repos complet en attendant.`
+      : `Douleur : repos complet aujourd'hui. Si elle dure plus de ${JOURS_AVANT_AVIS} jours, demande l'avis d'un médecin ou d'un kiné.` }
     : { recup: true, texte: 'Feu rouge : on ne force pas. Une récup de 20 min valide ta journée et te fait avancer autant qu\'une séance.' };
 }
 
@@ -61,7 +64,7 @@ export type Bilan = { messages: string[]; proposerJours: number | null };
 
 /**
  * Bilan des semaines passées (montré une fois par semaine). Il propose, il n'impose jamais.
- * - 2 semaines de suite sous la moitié du plan : proposer un jour de moins.
+ * - 2 semaines de suite sous la moitié du plan : proposer une séance de moins.
  * - Course trop proche pour le rythme réel : le dire, et proposer de viser l'arrivée plutôt qu'un chrono.
  */
 export function bilanSemaines(p: {
@@ -78,7 +81,7 @@ export function bilanSemaines(p: {
   const n = p.etapesParSemaine;
   if (b !== undefined && a < n / 2 && b < n / 2 && p.seancesParSemaine > 1) {
     proposerJours = p.seancesParSemaine - 1;
-    messages.push(`Les 2 dernières semaines : ${a} puis ${pluriel(b, 'jour')} d'entraînement sur ${n}. Un plan à ${proposerJours} jours collerait mieux à ta vie : moins de pression, et tu avances quand même.`);
+    messages.push(`Les 2 dernières semaines : ${a} puis ${pluriel(b, 'séance')} sur ${n}. Un plan à ${pluriel(proposerJours, 'séance')} par semaine collerait mieux à ta vie : moins de pression, et tu avances quand même.`);
   }
   const recentes = p.etapesPassees.slice(-4);
   const rythme = recentes.length >= 2 ? recentes.reduce((x, y) => x + y, 0) / recentes.length : null;
@@ -86,7 +89,7 @@ export function bilanSemaines(p: {
     const semainesNecessaires = (p.bornesAvantCourse / BORNES_PAR_SEMAINE) * (n / rythme);
     const semainesRestantes = p.joursAvantCourse / 7;
     if (semainesNecessaires > semainesRestantes * 1.15) {
-      messages.push(`À ton rythme (environ ${Math.round(rythme * 10) / 10} jours par semaine), il faudrait ${Math.ceil(semainesNecessaires)} semaines pour y arriver ; la course est dans ${Math.floor(semainesRestantes)}. Tu peux viser de la finir sereinement plutôt qu'un chrono.`);
+      messages.push(`À ton rythme (environ ${Math.round(rythme * 10) / 10} séances par semaine), il faudrait ${Math.ceil(semainesNecessaires)} semaines pour y arriver ; la course est dans ${Math.floor(semainesRestantes)}. Tu peux viser de la finir sereinement plutôt qu'un chrono.`);
     }
   }
   return messages.length ? { messages, proposerJours } : null;

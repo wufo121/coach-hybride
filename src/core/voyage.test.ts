@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  avancer, avantDecor, avantRavito, bornesParSeance, borneDeLEtape, decorA, decrireDecor, placerObjectif, rangerCourse, ravitosAtteints,
+  auRavito, avancer, avantDecor, avantRavito, bornesParSeance, borneDeLEtape, borneDuRavito, effortsParSemaine, decorA, decrireDecor, placerObjectif, rangerCourse, ravitosAtteints,
   seancesPourAtteindre, villesEtapes,
 } from './index';
 
@@ -21,8 +21,16 @@ describe('avancer sur la route', () => {
     expect(seancesPourAtteindre(30, 4)).toBe(2);
     expect(seancesPourAtteindre(0, 4)).toBe(0);
   });
-  it('place un ravito toutes les 100 bornes', () => {
-    expect([0, 99, 100, 250].map(ravitosAtteints)).toEqual([0, 0, 1, 2]);
+  it('16 semaines à 4 séances : le compte de séances tombe juste', () => {
+    const profil = { course: { type: 'Hyrox' as const, nom: 'Hyrox', km: 0, date: '2027-04-01' }, seancesParSemaine: 4, enParallele: [] };
+    expect(seancesPourAtteindre(placerObjectif('Hyrox', 16 * 7, 0).borneCible, effortsParSemaine(profil))).toBe(64);
+  });
+  it('place un ravito de bienvenue dès la 1re ou la 2e séance, puis un toutes les 100 bornes', () => {
+    expect([0, 24, 25, 99, 100, 250].map(ravitosAtteints)).toEqual([0, 0, 1, 1, 2, 3]);
+    expect([1, 2, 3].map(borneDuRavito)).toEqual([25, 100, 200]);
+    expect(avantRavito(0)).toBe(25);
+    for (const n of [2, 3, 4, 5, 6, 7]) expect(seancesPourAtteindre(25, n)).toBeLessThanOrEqual(2);
+    expect([0, 25, 60, 100].map(auRavito)).toEqual([false, true, false, true]);
     expect(avantRavito(75)).toBe(25);
     expect(avantRavito(100)).toBe(100);
   });

@@ -33,8 +33,8 @@ function Colonnes({ n, largeur, basculer, libelle }: { n: number; largeur: numbe
 }
 
 /**
- * Régularité : jours d'entraînement cumulés (ta courbe) contre le plan (pointillés).
- * `parSemaine[i]` = jours faits la semaine i (la dernière = cette semaine).
+ * Régularité : séances cumulées (ta courbe) contre le plan (pointillés).
+ * `parSemaine[i]` = séances faites la semaine i (la dernière = cette semaine).
  */
 export function CourbeAvancement({ parSemaine, plan }: { parSemaine: number[]; plan: number }) {
   const [largeur, setLargeur] = useState(320);
@@ -48,7 +48,7 @@ export function CourbeAvancement({ parSemaine, plan }: { parSemaine: number[]; p
   const y = (v: number) => M.haut + (1 - v / max) * H;
   const trace = (vals: number[]) => vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
   const aire = `${trace(cumul)} L${x(n - 1)} ${y(0)} L${x(0)} ${y(0)} Z`;
-  const libelle = (i: number) => `${etiquette(i, n)} : ${cumul[i]} jours d'entraînement, plan ${prevu[i]}`;
+  const libelle = (i: number) => `${etiquette(i, n)} : ${cumul[i]} séances, plan ${prevu[i]}`;
 
   return (
     <View>
@@ -57,7 +57,7 @@ export function CourbeAvancement({ parSemaine, plan }: { parSemaine: number[]; p
         <View style={s.cle}><View style={[s.trait, { backgroundColor: PLAN, height: 2 }]} /><Text style={s.legendeTexte}>Le plan</Text></View>
       </View>
       <Text style={s.bulle}>{choix !== null ? libelle(choix) : ''}</Text>
-      <View onLayout={(e) => setLargeur(e.nativeEvent.layout.width)} accessible accessibilityLabel={`Avancement : ${cumul[n - 1]} jours d'entraînement, le plan en prévoit ${prevu[n - 1]}`}>
+      <View onLayout={(e) => setLargeur(e.nativeEvent.layout.width)} accessible accessibilityLabel={`Avancement : ${cumul[n - 1]} séances, le plan en prévoit ${prevu[n - 1]}`}>
         <Svg width={largeur} height={H + M.haut + M.bas}>
           {[0.25, 0.5, 0.75, 1].map((f) => <Line key={f} x1={M.gauche} x2={largeur - M.droite} y1={y(max * f / 1.1)} y2={y(max * f / 1.1)} stroke={GRILLE} strokeWidth={1} />)}
           <Line x1={M.gauche} x2={largeur - M.droite} y1={y(0)} y2={y(0)} stroke="rgba(18,41,31,0.3)" strokeWidth={1} />

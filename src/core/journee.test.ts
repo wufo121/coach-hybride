@@ -54,10 +54,13 @@ describe('ratio de charge', () => {
 });
 
 describe('feu : la douleur passe en premier', () => {
-  it('cite la gêne même avec deux autres raisons', () => {
+  it('cite toutes les raisons, la gêne en premier', () => {
     const feu = calculerFeu({ sommeil: 1, courbatures: 0, douleur: 1, stress: 2, zoneDouleur: 'Genou' });
-    expect(feu.raison).toBe('Gêne genou + sommeil moyen');
-    expect(feu.cle).toBe('Gêne signalée');
+    expect(feu.raison).toBe('Gêne genou + sommeil moyen + stress élevé');
+    expect(feu.cle).toBe('Gêne genou, sommeil moyen et stress élevé');
+  });
+  it('reprend les mots de la réponse', () => {
+    expect(calculerFeu({ sommeil: 1, courbatures: 2, douleur: 0, stress: 0 })).toMatchObject({ niveau: 'orange', cle: 'Sommeil moyen et courbatures marquées' });
   });
 });
 

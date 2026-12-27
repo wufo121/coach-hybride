@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   adapterSeance, besoinsDuJour, calculerFeu, construireSemaine, exercicesPour, joursAvantCourse,
-  maxEstime, pointsEffort, ratioCharge, rythme, SEANCES,
+  chargeSeance, difficulteVisee, maxEstime, pointsSeance, ratioCharge, rythme, SEANCES, texteSerie,
 } from './index';
 import type { Profil } from './types';
 
@@ -31,7 +31,18 @@ describe('feu du jour', () => {
 });
 
 describe('effort', () => {
-  it('compte minutes × difficulté', () => expect(pointsEffort(60, 8)).toBe(480));
+  it('la charge compte minutes × difficulté', () => expect(chargeSeance(60, 8)).toBe(480));
+  it('les points récompensent l\'intensité prévue, pas le surmenage', () => {
+    const { ef45, frac } = SEANCES;
+    expect(pointsSeance(ef45, 45, 3)).toEqual({ points: 180, intensite: 'juste', visee: [2, 4] });
+    expect(pointsSeance(ef45, 45, 9)).toMatchObject({ points: 45, intensite: 'trop-dur' });
+    expect(pointsSeance(ef45, 45, 5).points).toBeLessThan(180);
+    expect(pointsSeance(ef45, 90, 3).points).toBe(180); // en faire plus ne rapporte rien
+    expect(pointsSeance(ef45, 45, 1)).toMatchObject({ points: 135, intensite: 'plus-facile' });
+    // À intensité respectée, une minute facile vaut une minute dure.
+    expect(pointsSeance(frac, 55, 8).points / 55).toBe(pointsSeance(ef45, 45, 3).points / 45);
+    for (const s of Object.values(SEANCES)) expect(difficulteVisee(s)[0]).toBeLessThan(difficulteVisee(s)[1]);
+  });
   it('calcule le ratio et le rythme', () => {
     const ratio = ratioCharge(2220, [1480, 2180, 2390, 2520]);
     expect(ratio).toBeCloseTo(1.04, 2);
@@ -72,6 +83,16 @@ describe('exercices', () => {
     const maison = { ...antoine, lieu: 'Maison' as const, materielMaison: ['Kettlebell'], enParallele: [] };
     expect(exercicesPour('bas', maison)[0].nom).toBe('Goblet squat');
     expect(exercicesPour('haut', { ...maison, materielMaison: [] })[0].nom).toBe('Pompes');
+  });
+  it('le gainage et la mobilité se comptent en secondes, même avec l\'objectif muscle', () => {
+    expect(exercicesPour('bas', antoine)[3]).toMatchObject({ nom: 'Gainage', dureeSec: 45, reps: 1, geste: 'planche' });
+    expect(exercicesPour('leger', antoine)[0]).toMatchObject({ dureeSec: 300, geste: 'mobilite' });
+    expect(texteSerie(exercicesPour('leger', antoine)[2])).toBe('30 s par côté');
+  });
+  it('chaque exercice a une consigne', () => {
+    for (const id of ['bas', 'haut', 'complet', 'leger', 'decouverte'] as const) for (const materielMaison of [[], ['Haltères'], ['Kettlebell', 'Élastiques']]) {
+      for (const e of exercicesPour(id, { lieu: 'Maison', materielMaison, enParallele: [] })) expect(e.consigne.length).toBeGreaterThan(20);
+    }
   });
 });
 

@@ -14,7 +14,7 @@ describe('version courte et reprise', () => {
   });
   it('la reprise fait 70 %', () => expect(ajusterSeance(SEANCES.longr, 'reprise').dureeMin).toBe(70));
   it('allège les exercices', () => {
-    const ex = [1, 2, 3, 4].map((i) => ({ nom: `e${i}`, series: 5, reps: 5, chargeKg: 100, reposSec: 90 }));
+    const ex = [1, 2, 3, 4].map((i) => ({ nom: `e${i}`, series: 5, reps: 5, chargeKg: 100, reposSec: 90, geste: 'squat' as const, consigne: '' }));
     expect(ajusterExercices(ex, 'courte')).toHaveLength(3);
     expect(ajusterExercices(ex, 'courte')[0].series).toBe(3);
     expect(ajusterExercices(ex, 'reprise')[0]).toMatchObject({ series: 4, chargeKg: 90 });

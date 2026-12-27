@@ -16,4 +16,6 @@ export const SEANCES: Record<IdSeance, Seance> = {
   complet: { id: 'complet', type: 'force', nom: 'Force corps complet', dureeMin: 50, kcalParMin: 5 },
   leger: { id: 'leger', type: 'force', nom: 'Renfo léger · gainage', dureeMin: 25, kcalParMin: 3.5 },
   hyrox: { id: 'hyrox', type: 'force', nom: 'Hyrox · ateliers', dureeMin: 60, kcalParMin: 6 },
+  // Hors du plan : la première petite victoire, le jour de l'inscription.
+  decouverte: { id: 'decouverte', type: 'force', nom: 'Séance découverte', dureeMin: 10, kcalParMin: 4 },
 };

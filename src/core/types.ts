@@ -15,7 +15,7 @@ export type Feu = {
   niveau: NiveauFeu;
   /** Phrase courte affichée sous le feu, ex. « Stress élevé + sommeil moyen ». */
   raison: string;
-  /** Début de la phrase du coach, ex. « Nuit trop courte ». */
+  /** Début de la phrase du coach, ex. « Sommeil moyen et courbatures marquées ». */
   cle: string;
   score: number;
 };
@@ -41,7 +41,7 @@ export type Profil = {
 
 export type IdSeance =
   | 'frac' | 'cotes' | 'tempo' | 'easy' | 'recov' | 'ef45' | 'long' | 'rando' | 'longr'
-  | 'bas' | 'haut' | 'complet' | 'leger' | 'hyrox';
+  | 'bas' | 'haut' | 'complet' | 'leger' | 'hyrox' | 'decouverte';
 
 export type Seance = {
   id: IdSeance;
@@ -56,10 +56,22 @@ export type Seance = {
   denivele?: number;
 };
 
+/** Le mouvement que l'avatar montre pendant l'exercice (dessiné dans components/ui/avatar/gestes.ts). */
+export type Geste =
+  | 'squat' | 'squat-libre' | 'gobelet' | 'fente' | 'souleve' | 'pont' | 'planche' | 'lateral' | 'mobilite'
+  | 'couche' | 'pompes' | 'traction' | 'rowing' | 'militaire' | 'ski' | 'rameur' | 'pousser' | 'burpee' | 'porter' | 'lancer' | 'sauts' | 'course';
+
 export type Exercice = {
   nom: string;
   series: number;
+  /** 1 pour un exercice au temps. */
   reps: number;
   chargeKg: number;
   reposSec: number;
+  geste: Geste;
+  /** Comment bien le faire, en une ou deux phrases. */
+  consigne: string;
+  /** Exercice au temps (gainage, mobilité) : la durée d'une série, pour chaque côté si `parCote`. */
+  dureeSec?: number;
+  parCote?: boolean;
 };

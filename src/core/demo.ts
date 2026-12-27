@@ -1,5 +1,5 @@
 import { sequence } from './carte';
-import { pointsEffort } from './effort';
+import { chargeSeance, pointsSeance } from './effort';
 import { apresEtape, apresCheckIn, apresSeance, lendemain, nouveauSuivi, type Suivi } from './journee';
 import { SEANCES } from './seances';
 import type { IdSeance, Profil } from './types';
@@ -26,8 +26,8 @@ export function donneesDemo(profil: Pick<Profil, 'course' | 'seancesParSemaine' 
       const semaine = Math.floor(i / 7);
       const dureeMin = Math.round((SEANCES[id].dureeMin * (0.85 + (0.2 * semaine) / semaines)) / 5) * 5;
       const difficulte = 5 + (seances.length % 4);
-      const points = pointsEffort(dureeMin, difficulte);
-      suivi = apresEtape(apresSeance(suivi, points));
+      const { points } = pointsSeance(SEANCES[id], dureeMin, difficulte);
+      suivi = apresEtape(apresSeance(suivi, chargeSeance(dureeMin, difficulte)));
       seances.push({ joursAvant: nbJours - i, id, dureeMin, difficulte, points });
     }
     suivi = lendemain(suivi);

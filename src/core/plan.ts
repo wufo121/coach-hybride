@@ -34,8 +34,8 @@ export function construireSemaine(profil: Pick<Profil, 'course' | 'seancesParSem
 }
 
 /**
- * Une étape du plan = un jour d'entraînement : 1 effort, ou 2 (course + renfo) les jours « doubles ».
- * Pas de jour imposé : on fait les étapes de la semaine quand on veut (voir rythme.ts).
+ * Une étape du plan = une séance. Pas de jour imposé : on fait celles de la semaine quand on veut (voir rythme.ts).
+ * `efforts` est une liste parce que les comptes d'avant avaient des jours doubles ; le plan n'en met plus qu'un.
  */
 export type Etape = { efforts: IdSeance[] };
 
@@ -46,66 +46,55 @@ const COURSES: Record<Famille, IdSeance[]> = {
   hyrox: ['ef45', 'frac', 'tempo'],
   'sans-course': ['ef45', 'tempo'],
 };
-/** Courses tranquilles : on peut leur ajouter un renfo le même jour. */
-const COURSES_FACILES: IdSeance[] = ['easy', 'ef45', 'rando', 'tempo'];
-const LONGUES: IdSeance[] = ['long', 'longr'];
+/** Les renfos, pareil. Quand il n'y en a qu'un ou deux, ils doivent travailler tout le corps. */
+function renfos(fam: Famille, nombre: number): IdSeance[] {
+  if (nombre <= 0) return [];
+  if (fam === 'hyrox') return nombre === 1 ? ['hyrox'] : nombre === 2 ? ['hyrox', 'complet'] : ['hyrox', 'bas', 'haut', 'complet'].slice(0, nombre) as IdSeance[];
+  return nombre === 1 ? ['complet'] : (['bas', 'haut', 'complet'] as IdSeance[]).slice(0, nombre);
+}
+/** Les plus exigeantes : à la fin de la semaine, le plus loin possible du fractionné. */
+const EN_DERNIER: IdSeance[] = ['long', 'longr', 'hyrox'];
 const DURES: IdSeance[] = ['frac', 'cotes'];
 
 /**
  * Plan d'une semaine type (simulation par règles, en attendant le vrai calcul du plan).
- * - Courses selon l'objectif, renfo selon les objectifs en parallèle (2 séances, 3 si muscle ou force).
- * - Autant d'étapes que de jours d'entraînement choisis. S'il y a plus d'efforts que de jours,
- *   un renfo rejoint une course facile : l'étape devient double.
- * - Ordre : jamais deux séances dures de suite, la sortie longue en fin de semaine.
+ * - Exactement le nombre de séances choisi : 4 séances par semaine, c'est 4 séances, pas 4 jours à 2 séances.
+ * - Moitié course, moitié renfo ; la séance impaire va à la course, ou au renfo si on vise du muscle ou de la force.
+ * - Ordre : une facile pour commencer, jamais deux séances dures de suite, la plus longue à la fin.
  */
 export function planSemaine(profil: Pick<Profil, 'course' | 'seancesParSemaine' | 'enParallele'>): Etape[] {
-  const jours = Math.max(1, Math.min(7, profil.seancesParSemaine));
+  const total = Math.max(1, Math.min(7, profil.seancesParSemaine));
   const fam = famille(profil);
   const muscle = profil.enParallele.some((o) => o === 'Plus de muscle' || o === 'Prise de force');
-  const forces: IdSeance[] = fam === 'hyrox' ? ['hyrox', 'bas', 'haut'] : ['bas', 'haut'];
-  if (muscle) forces.push('complet');
-  if (fam === 'sans-course') forces.push(muscle ? 'bas' : 'complet');
+  const forces = renfos(fam, muscle || fam === 'sans-course' ? Math.ceil(total / 2) : Math.min(fam === 'hyrox' ? 3 : 2, Math.floor(total / 2)));
+  const courses = COURSES[fam].slice(0, total - forces.length);
+  while (courses.length + forces.length < total) courses.push('easy');
 
-  // Pas plus de 1,5 effort par jour en moyenne : on retire d'abord les courses les moins importantes, puis un renfo.
-  const courses = [...COURSES[fam]];
-  const max = jours + Math.ceil(jours / 2);
-  while (courses.length + forces.length > max && courses.length > 1) courses.pop();
-  while (courses.length + forces.length > max && forces.length > 1) forces.pop();
-  // Plus de jours que d'efforts : on complète par de l'endurance facile.
-  while (courses.length + forces.length < jours) courses.push('easy');
-
-  // Doubles : chaque renfo en trop rejoint la course la plus facile encore seule.
-  let doubles = courses.length + forces.length - jours;
-  const etapes: Etape[] = courses.map((id) => ({ efforts: [id] }));
-  const seuls = [...forces];
-  const facilite = (id: IdSeance) => (COURSES_FACILES.includes(id) ? COURSES_FACILES.indexOf(id) : 10 + (LONGUES.includes(id) ? 1 : 0));
-  for (const e of [...etapes].sort((a, b) => facilite(a.efforts[0]) - facilite(b.efforts[0]))) {
-    if (doubles <= 0 || !seuls.length) break;
-    e.efforts.push(seuls.shift()!);
-    doubles--;
-  }
-  etapes.push(...seuls.map((id) => ({ efforts: [id] })));
-
-  // Ordre de la semaine : doubles, séances dures, renfos, courses faciles en alternance ; la longue à la fin.
-  const groupe = (e: Etape) => (LONGUES.includes(e.efforts[0]) ? 4 : e.efforts.length > 1 ? 0 : DURES.includes(e.efforts[0]) ? 1 : SEANCES[e.efforts[0]].type === 'force' ? 2 : 3);
-  const files = [0, 1, 2, 3].map((g) => etapes.filter((e) => groupe(e) === g));
-  const ordre: Etape[] = [];
+  const toutes = [...courses, ...forces];
+  const groupe = (id: IdSeance) => (EN_DERNIER.includes(id) ? 3 : DURES.includes(id) ? 1 : SEANCES[id].type === 'force' ? 2 : 0);
+  const files = [0, 1, 2].map((g) => toutes.filter((id) => groupe(id) === g));
+  const ordre: IdSeance[] = [];
   while (files.some((f) => f.length)) for (const f of files) if (f.length) ordre.push(f.shift()!);
-  return [...ordre, ...etapes.filter((e) => groupe(e) === 4)];
+  return [...ordre, ...toutes.filter((id) => groupe(id) === 3)].map((id) => ({ efforts: [id] }));
 }
+
+/** Au-delà, une course n'a pas sa place dans les premiers jours sans douleur. */
+const MINUTES_MAX_REPRISE = 45;
 
 /**
  * Adapte un effort prévu au feu du jour.
  * Vert : on garde. Orange : une course dure devient 40 min faciles, un renfo devient un renfo léger.
  * Rouge : récupération (course) ou gainage et mobilité (renfo).
+ * `reprise` : le palier après une douleur (douleur.ts). Palier 1 : récup ou renfo léger. Palier 2 : rien de dur ni de long.
  */
-export function adapterSeance(prevue: IdSeance | null, feu: NiveauFeu): Seance | null {
+export function adapterSeance(prevue: IdSeance | null, feu: NiveauFeu, reprise: 1 | 2 | null = null): Seance | null {
   if (!prevue) return null;
   const seance = SEANCES[prevue];
   const force = seance.type === 'force';
-  if (feu === 'rouge') return force ? SEANCES.leger : SEANCES.recov;
-  if (feu === 'orange' && force) return SEANCES.leger;
-  if (feu === 'orange' && (seance.zone ?? 0) >= 3) return SEANCES.easy;
+  if (feu === 'rouge' || reprise === 1) return force ? SEANCES.leger : SEANCES.recov;
+  if ((feu === 'orange' || reprise) && force) return SEANCES.leger;
+  if (reprise && seance.dureeMin > MINUTES_MAX_REPRISE) return SEANCES.easy;
+  if ((feu === 'orange' || reprise) && (seance.zone ?? 0) >= 3) return SEANCES.easy;
   return seance;
 }
 

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Bandeau, Barre, Discret, Lien, Puce, Puces, Titre } from '@/components/ui';
-import type { CheckIn as Reponses } from '@/core';
+import { Bandeau, Barre, Discret, Lien, Puce, Puces, Texte, Titre } from '@/components/ui';
+import { pluriel, taZone, type CheckIn as Reponses } from '@/core';
 import { useApp } from '@/state/store';
 
 type Cle = 'sommeil' | 'courbatures' | 'douleur' | 'stress';
@@ -16,30 +16,38 @@ const ZONES = ['Genou', 'Dos', 'Épaule', 'Cheville', 'Hanche', 'Mollet'];
 
 /** Le check-in du matin, dans la feuille du parcours : une question à la fois, on touche, on passe à la suivante. */
 export function CheckIn() {
-  const { validerCheckIn } = useApp();
+  const { validerCheckIn, douleur, deRetour } = useApp();
   const [r, setR] = useState<Partial<Record<Cle, number>>>({});
   const [i, setI] = useState(0);
   const [zoneDemandee, setZoneDemandee] = useState(false);
   const [zone, setZone] = useState<string | undefined>();
-  const q = QUESTIONS[i];
+  // Une douleur récente : on demande de ses nouvelles, avant tout le reste, plutôt que de repartir de zéro.
+  const questions = douleur
+    ? [{ cle: 'douleur' as const, titre: `Et ${taZone(douleur.zone)} ?`, choix: ['Plus rien', 'Une gêne', 'Encore mal'] }, ...QUESTIONS.filter((x) => x.cle !== 'douleur')]
+    : QUESTIONS;
+  const q = questions[i];
+  // On connaît déjà l'endroit : on ne redemande que si c'est ailleurs.
+  const zoneConnue = douleur?.zone;
 
   const repondre = (valeur: number) => {
     const suite = { ...r, [q.cle]: valeur };
     setR(suite);
     if (q.cle === 'douleur') {
-      setZone(undefined);
-      if (valeur > 0) return setZoneDemandee(true);
+      setZone(valeur > 0 ? zoneConnue : undefined);
+      if (valeur > 0 && !zoneConnue) return setZoneDemandee(true);
     }
-    if (i + 1 < QUESTIONS.length) return setI(i + 1);
+    if (i + 1 < questions.length) return setI(i + 1);
     validerCheckIn({ ...(suite as unknown as Reponses), zoneDouleur: (suite.douleur ?? 0) > 0 ? zone : undefined });
   };
   const choisirZone = (z?: string) => { setZone(z); setZoneDemandee(false); setI(i + 1); };
+  const ailleurs = () => { setR({ ...r, douleur: 2 }); setZoneDemandee(true); };
   const retour = () => (zoneDemandee ? setZoneDemandee(false) : setI(i - 1));
 
   return (
     <View style={{ gap: 14 }}>
-      <Bandeau gauche="Check-in du matin" droite={`${i + 1} sur ${QUESTIONS.length}`} />
-      <Barre ratio={(i + 1) / QUESTIONS.length} hauteur={8} />
+      <Bandeau gauche="Check-in du matin" droite={`${i + 1} sur ${questions.length}`} />
+      <Barre ratio={(i + 1) / questions.length} hauteur={8} />
+      {deRetour && i === 0 && !zoneDemandee ? <Texte>Content de te revoir ! {pluriel(deRetour, 'jour')} sans se voir, ça arrive. Rien n'est perdu, on reprend doucement.</Texte> : null}
       <Titre taille={30}>{zoneDemandee ? 'Où ça ?' : q.titre}</Titre>
       {zoneDemandee ? (
         <Puces>
@@ -55,6 +63,7 @@ export function CheckIn() {
           ))}
         </View>
       )}
+      {q.cle === 'douleur' && zoneConnue && !zoneDemandee ? <Lien titre="J'ai mal ailleurs" onPress={ailleurs} /> : null}
       {i > 0 || zoneDemandee ? <Lien titre="Revenir" onPress={retour} /> : <Discret style={{ textAlign: 'center' }}>Quatre réponses, et ta séance s'adapte à ta forme.</Discret>}
     </View>
   );

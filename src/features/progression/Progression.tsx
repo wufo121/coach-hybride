@@ -56,10 +56,11 @@ export function Progression() {
 
       <View style={{ gap: 8 }}>
         <Ligne style={{ borderBottomWidth: 0, minHeight: 0 }}>
-          <Section>Effort</Section>
-          <Discret>{suivi.pointsSemaine} points cette semaine</Discret>
+          <Section>Charge</Section>
+          <Discret>{suivi.pointsSemaine} cette semaine</Discret>
         </Ligne>
         <Barres valeurs={valeurs} etiquettes={valeurs.map((_, i) => (i === valeurs.length - 1 ? 'Cette sem.' : `S-${valeurs.length - 1 - i}`))} max={max} />
+        <Discret>Minutes × difficulté : ce que ton corps encaisse. Elle surveille ton rythme, elle ne rapporte pas de points.</Discret>
       </View>
 
       <Bloc>

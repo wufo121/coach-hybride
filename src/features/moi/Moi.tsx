@@ -10,9 +10,10 @@ import { Embleme } from '@/components/ui/Embleme';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import { BottomTabInset } from '@/constants/theme';
-import { avancement, avantDecor, BORNES_PAR_SEMAINE, decorA, decrireDecor, LEGENDE, PALIERS, pluriel, prochainObjectif, prochaineRecompense, rangPour, ravitosAtteints, rythme, seancesPourAtteindre, seancesPourMonter, villesEtapes } from '@/core';
+import { avancement, avantDecor, borneDuRavito, decorA, decrireDecor, LEGENDE, PALIERS, pluriel, prochainObjectif, prochaineRecompense, rangPour, ravitosAtteints, rythme, seancesPourAtteindre, seancesPourMonter, villesEtapes } from '@/core';
 import { Vignette } from '@/features/carte/Decouverte';
 import { FormulaireObjectif } from '@/features/objectifs/FormulaireObjectif';
+import { ReglerRappel } from '@/features/rappel/Rappel';
 import { useProgres } from '@/features/progression/useProgres';
 import { useApp } from '@/state/store';
 
@@ -23,6 +24,7 @@ export function Moi() {
   const { width } = useWindowDimensions();
   const { top } = useSafeAreaInsets();
   const [objectifs, setObjectifs] = useState(false);
+  const [rappel, setRappel] = useState(false);
   const rang = rangPour(p.points);
   const objectif = prochainObjectif(etat.objectifs, p.bornes);
   const ravitos = ravitosAtteints(p.bornes);
@@ -41,6 +43,7 @@ export function Moi() {
   const liens: [string, () => void][] = [
     ['Progrès et records', () => router.push('/moi/progres')],
     ['Objectifs', () => setObjectifs(true)],
+    ['Rappel du jour', () => setRappel(true)],
     ['Profil et réglages', () => router.push('/moi/profil')],
   ];
 
@@ -97,7 +100,7 @@ export function Moi() {
               <View style={{ flex: 1 }}>
                 <Discret>Prochaine pièce à gagner</Discret>
                 <Titre taille={24}>{piece.nom}</Titre>
-                <Texte>Au ravito de la borne {piece.ravitos * BORNES_PAR_SEMAINE}</Texte>
+                <Texte>Au ravito de la borne {borneDuRavito(piece.ravitos)}</Texte>
               </View>
             </Pressable>
           ) : null}
@@ -121,6 +124,7 @@ export function Moi() {
         </View>
       </ScrollView>
       {objectifs ? <FormulaireObjectif fermer={() => setObjectifs(false)} /> : null}
+      {rappel ? <ReglerRappel fermer={() => setRappel(false)} /> : null}
     </View>
   );
 }

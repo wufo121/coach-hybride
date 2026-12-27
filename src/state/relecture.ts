@@ -1,6 +1,6 @@
 import type { CarteApi, CheckInApi, ObjectifApi, ProfilApi, SeanceApi } from '../api/client';
 import {
-  borneDeLEtape, dateLocale, etapesParSemaine, jourDeLaSemaine, lireAvatar, nouveauSuivi, RECUP, SEANCES,
+  borneDeLEtape, dateLocale, etapesParSemaine, jourDeLaSemaine, lireAvatar, nouveauSuivi, pointsSeance, RECUP, SEANCES,
   type Avatar, type CheckIn, type IdSeance, type ObjectifCarte, type Profil, type Suivi,
 } from '../core';
 
@@ -123,7 +123,9 @@ export function versEtat({ profil: p, carte, objectifs, checkins, seances }: Don
     recupDuJour: duJour.some((s) => !s.seance_prevue && s.seance_faite === RECUP),
     historique: seances.map((s) => ({
       jour: jourAffiche(new Date(`${s.jour}T00:00:00`)), nom: estSeance(s.seance_faite) ? SEANCES[s.seance_faite].nom : s.seance_faite,
-      dureeMin: s.duree_min, difficulte: s.difficulte, points: s.points_effort,
+      dureeMin: s.duree_min, difficulte: s.difficulte,
+      // Le serveur garde la charge (minutes × difficulté) ; les points se recalculent avec la règle de l'app (core/effort.ts).
+      points: estSeance(s.seance_faite) ? pointsSeance(SEANCES[s.seance_faite], s.duree_min, s.difficulte).points : s.points_effort,
       detail: s.type === 'course' ? detailCourse(s.km, s.denivele_m) : '',
     })),
   };

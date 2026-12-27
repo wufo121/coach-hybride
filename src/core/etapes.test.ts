@@ -8,29 +8,28 @@ const semi = (jours: number, enParallele: Profil['enParallele'] = []) => ({
 const types = (p: ReturnType<typeof planSemaine>) => p.flatMap((e) => e.efforts.map((id) => SEANCES[id].type));
 
 describe('plan de la semaine (course + renfo)', () => {
-  it('mélange course et renfo, avec des jours doubles quand il y a plus d’efforts que de jours', () => {
-    const plan = planSemaine(semi(4));
-    expect(plan).toHaveLength(4);
-    expect(types(plan).filter((t) => t === 'force')).toHaveLength(2);
-    expect(plan.filter((e) => e.efforts.length === 2)).toHaveLength(2);
-    // Un double = une course facile + un renfo, jamais avec la sortie longue ni le fractionné.
-    for (const e of plan.filter((x) => x.efforts.length === 2)) {
-      expect(SEANCES[e.efforts[0]].type).toBe('course');
-      expect(['ef45', 'tempo', 'easy']).toContain(e.efforts[0]);
-      expect(SEANCES[e.efforts[1]].type).toBe('force');
+  it('4 séances choisies, c’est 4 séances : une par étape, quel que soit l’objectif', () => {
+    for (const type of ['Hyrox', '10 km', 'Trail', null] as const) for (const n of [1, 2, 3, 4, 5, 6, 7]) for (const enParallele of [[], ['Plus de muscle']] as Profil['enParallele'][]) {
+      const plan = planSemaine({ course: type && { type, nom: type, km: 10, date: '2027-04-01' }, seancesParSemaine: n, enParallele });
+      expect(plan).toHaveLength(n);
+      expect(plan.every((e) => e.efforts.length === 1)).toBe(true);
     }
+  });
+  it('partage entre course et renfo, la sortie longue en dernier', () => {
+    const plan = planSemaine(semi(4));
+    expect(types(plan).filter((t) => t === 'force')).toHaveLength(2);
     expect(plan[plan.length - 1].efforts).toEqual(['longr']);
+    expect(plan[0].efforts).toEqual(['ef45']); // on commence par une facile
   });
   it('ajoute un renfo si on vise du muscle ou de la force', () => {
     expect(types(planSemaine(semi(5, ['Prise de force']))).filter((t) => t === 'force')).toHaveLength(3);
   });
-  it('pas de double avec assez de jours, et de l’endurance facile pour compléter', () => {
-    const plan = planSemaine(semi(7));
-    expect(plan.every((e) => e.efforts.length === 1)).toBe(true);
-    expect(plan.flatMap((e) => e.efforts)).toContain('easy');
+  it('de l’endurance facile pour compléter une grosse semaine', () => {
+    expect(planSemaine(semi(7)).flatMap((e) => e.efforts)).toContain('easy');
   });
-  it('un seul jour : un jour double', () => {
-    expect(planSemaine(semi(1))).toEqual([{ efforts: ['ef45', 'bas'] }]);
+  it('Hyrox : la séance d’ateliers dès 2 séances, loin du fractionné', () => {
+    const plan = planSemaine({ ...semi(4), course: { type: 'Hyrox', nom: 'Hyrox', km: 0, date: '2027-04-01' } }).map((e) => e.efforts[0]);
+    expect(plan).toEqual(['ef45', 'frac', 'complet', 'hyrox']);
   });
   it('jamais deux séances dures de suite', () => {
     const plan = planSemaine(semi(6)).map((e) => e.efforts[0]);
@@ -55,6 +54,10 @@ describe('rythme : pas plus que la semaine prévue', () => {
   });
   it('2 efforts par jour au plus', () => {
     expect(blocage({ ...r, effortsDuJour: 2 })).toContain('La suite demain');
+  });
+  it('une seule par jour pendant une reprise après douleur', () => {
+    expect(blocage({ ...r, effortsDuJour: 1, uneParJour: true })).toContain('reprise');
+    expect(blocage({ ...r, uneParJour: true })).toBeNull();
   });
   it('une fois la semaine bouclée, la route repart lundi', () => {
     expect(blocage({ ...r, effortsSemaine: 4 })).toContain('repart lundi');

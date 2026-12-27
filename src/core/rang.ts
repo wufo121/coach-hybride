@@ -63,15 +63,15 @@ export type Comparaison = { titre: string; valeur: string; detail: string; hauss
  * Toi contre toi : cette semaine contre ta moyenne des 4 dernières, et les 4 dernières semaines contre les 4 d'avant.
  * `null` quand il n'y a pas assez d'historique.
  */
-export function comparerSoi(pointsSemaine: number, semainesPassees: number[]): Comparaison[] {
+export function comparerSoi(chargeSemaine: number, semainesPassees: number[]): Comparaison[] {
   const moyenne = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
   const ecart = (a: number, b: number) => Math.round(((a - b) / Math.max(1, b)) * 100);
   const signe = (n: number) => `${n > 0 ? '+' : ''}${n} %`;
   const res: Comparaison[] = [];
   const recentes = semainesPassees.slice(-4).filter((v) => v > 0);
   if (recentes.length) {
-    const e = ecart(pointsSemaine, moyenne(recentes));
-    res.push({ titre: 'Cette semaine', valeur: signe(e), detail: `contre ta moyenne (${Math.round(moyenne(recentes))} points)`, hausse: e === 0 ? null : e > 0 });
+    const e = ecart(chargeSemaine, moyenne(recentes));
+    res.push({ titre: 'Cette semaine', valeur: signe(e), detail: `contre ta moyenne (${Math.round(moyenne(recentes))} de charge)`, hausse: e === 0 ? null : e > 0 });
   }
   if (semainesPassees.length >= 8) {
     const a = semainesPassees.slice(-4).reduce((x, y) => x + y, 0);

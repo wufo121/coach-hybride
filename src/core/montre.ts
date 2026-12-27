@@ -1,5 +1,6 @@
 import { ajusterExercices, ajusterSeance, type Format } from './aleas';
 import { estGuidee, exercicesPour } from './exercices';
+import { seanceHyrox, texteCharge, type PasHyrox } from './hyrox';
 import { SEANCES } from './seances';
 import type { IdSeance, Profil } from './types';
 
@@ -14,10 +15,11 @@ export type BlocMontre = Pas | { fois: number; pas: Pas[] };
 export type Entrainement = { nom: string; sport: 'course' | 'force'; blocs: BlocMontre[] };
 
 const min = (m: number) => ({ sec: Math.max(1, Math.round(m)) * 60 });
+const INTENSITE_HYROX: Record<PasHyrox['type'], Intensite> = { echauffement: 'echauffement', course: 'effort', atelier: 'effort', retour: 'retour' };
 const estRepetition = (b: BlocMontre): b is { fois: number; pas: Pas[] } => 'fois' in b;
 
 /** Construit la séance structurée, avec le même format que l'app (version courte, reprise). */
-export function entrainementPour(id: IdSeance, profil: Pick<Profil, 'lieu' | 'materielMaison' | 'enParallele'>, format: Format = 'normal'): Entrainement {
+export function entrainementPour(id: IdSeance, profil: Pick<Profil, 'lieu' | 'materielMaison' | 'enParallele' | 'sexe'>, format: Format = 'normal'): Entrainement {
   const base = SEANCES[id];
   const seance = ajusterSeance(base, format);
   const r = seance.dureeMin / base.dureeMin; // < 1 en version courte ou en reprise
@@ -31,7 +33,9 @@ export function entrainementPour(id: IdSeance, profil: Pick<Profil, 'lieu' | 'ma
     const blocs = ajusterExercices(exercicesPour(id, profil), format).map((e): BlocMontre => ({
       fois: e.series,
       pas: [
-        { nom: `${e.nom}${e.chargeKg ? ` ${String(e.chargeKg).replace('.', ',')} kg` : ''}`, intensite: 'effort', duree: e.reps > 1 ? { reps: e.reps } : 'ouvert' },
+        ...(e.dureeSec
+          ? (e.parCote ? [' gauche', ' droite'] : ['']).map((cote): Pas => ({ nom: `${e.nom}${cote}`, intensite: 'effort', duree: { sec: e.dureeSec! } }))
+          : [{ nom: `${e.nom}${e.chargeKg ? ` ${String(e.chargeKg).replace('.', ',')} kg` : ''}`, intensite: 'effort' as const, duree: { reps: e.reps } }]),
         { nom: 'Repos', intensite: 'repos', duree: { sec: e.reposSec } },
       ],
     }));
@@ -55,7 +59,9 @@ export function entrainementPour(id: IdSeance, profil: Pick<Profil, 'lieu' | 'ma
         { nom: 'Récup', intensite: 'recup', duree: { sec: 180 }, zone: 1 },
       ] }, retour(5)] };
     case 'hyrox':
-      return { nom, sport: 'force', blocs: [ech(10), { nom: 'Ateliers Hyrox', intensite: 'effort', duree: 'ouvert' }, retour(5)] };
+      return { nom, sport: 'force', blocs: seanceHyrox(profil, format).map((p) => ({
+        nom: `${p.nom}${p.chargeKg ? ` ${texteCharge(p)}` : ''}`, intensite: INTENSITE_HYROX[p.type], duree: p.quantite,
+      })) };
     default: {
       // Footing continu : endurance, sortie longue, rando-course, récupération.
       const zone = seance.zone === 1 ? 1 : 2;

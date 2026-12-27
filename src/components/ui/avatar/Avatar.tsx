@@ -4,10 +4,12 @@ import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
 
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import type { Avatar as ChoixAvatar } from '@/core';
+import type { Avatar as ChoixAvatar, Geste } from '@/core';
 import { useApp } from '@/state/store';
 
 import { dessiner, type Forme, type Pose } from './dessin';
+import { GESTES } from './gestes';
+import { dessinerObjet } from './objets';
 import { CALME_CLIN, FOULEE, POSES, SQUAT, type Humeur } from './poses';
 
 export type { Humeur } from './poses';
@@ -74,6 +76,27 @@ export function Avatar({ taille = 72, humeur = 'calme', avatar }: Props) {
 export function AvatarEnMouvement({ geste, image, taille }: { geste: 'course' | 'squat'; image: number; taille: number }) {
   const { etat } = useApp();
   return <Silhouette avatar={etat.avatar} pose={(geste === 'course' ? FOULEE : SQUAT)[image]} taille={taille} />;
+}
+
+/** Ce qu'on ne tient pas quand l'exercice se fait sans charge. */
+const CHARGES = ['haltere', 'kettlebell', 'disque'];
+
+/** Une image d'un exercice, avec son matériel. `image` : la place dans la suite d'images du geste. `libre` : sans charge. */
+export function AvatarGeste({ geste, image, taille, libre }: { libre?: boolean; geste: Exclude<Geste, 'squat'>; image: number; taille: number }) {
+  const { etat } = useApp();
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const { images, suite } = GESTES[geste];
+  const n = suite[image % suite.length];
+  const formes = useMemo(() => {
+    const { pose, rot, dx, dy, objets: tous } = images[n];
+    const objets = libre ? tous.filter((o) => !CHARGES.includes(o.forme)) : tous;
+    return [
+      ...objets.filter((o) => !o.devant).flatMap(dessinerObjet),
+      { g: dessiner(etat.avatar, pose), tr: `translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${rot.toFixed(1)})` },
+      ...objets.filter((o) => o.devant).flatMap(dessinerObjet),
+    ];
+  }, [images, n, etat.avatar, libre]);
+  return <Svg width={taille} height={taille} viewBox={CADRE}><Formes formes={formes} id={id} /></Svg>;
 }
 
 /** L'avatar qui saute sur place : il s'écrase un peu à la réception (fin de séance, nouvelle tenue). */

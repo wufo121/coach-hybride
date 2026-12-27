@@ -51,7 +51,7 @@ Chaque étape donne un résultat visible. On ne passe à la suivante que quand �
 
 ## Étape 6 : séance de force complète
 
-**Ce qu'on construit.** Plus d'exercices, remplacement d'un exercice en cours de séance, démonstrations, historique par exercice, ateliers Hyrox guidés.
+**Ce qu'on construit.** Plus d'exercices, remplacement d'un exercice en cours de séance, historique par exercice.
 
 **C'est fini quand.** Tu fais une vraie séance à la salle avec l'app, sans papier.
 
@@ -65,7 +65,9 @@ Chaque étape donne un résultat visible. On ne passe à la suivante que quand �
 
 ## Étape 8 : notifications
 
-**Ce qu'on construit.** Rappel du check-in à l'heure choisie, rappel doux si la séance attend depuis 3 jours.
+**Fait.** Rappel du jour à l'heure choisie, proposé après la première séance.
+
+**Ce qu'on construit.** Rappel doux si la séance attend depuis 3 jours.
 
 ## Étape 9 : mise en ligne du backend
 

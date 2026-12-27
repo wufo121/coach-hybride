@@ -2,10 +2,12 @@ import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 
-import { Avatar, AvatarEnMouvement, AvatarSaute, PIEDS } from '@/components/ui/avatar/Avatar';
+import { Avatar, AvatarEnMouvement, AvatarGeste, AvatarSaute, PIEDS } from '@/components/ui/avatar/Avatar';
+import { GESTES } from '@/components/ui/avatar/gestes';
 import { HAUTEUR_BARRE } from '@/components/ui/avatar/poses';
 import { C, SCENE } from '@/constants/couleurs';
 import { BARRE, DISQUES, FONDS } from '@/constants/images';
+import type { Geste } from '@/core';
 import { NuageVolant, useBoucle, useImages } from '@/features/carte/Animations';
 import { DessinRavito, DessinVille } from '@/features/carte/Ravito';
 
@@ -58,6 +60,29 @@ export function DecorForce({ series, serie, repos }: { series: number; serie: nu
               : <>{barre}<View style={place}><AvatarEnMouvement geste="squat" image={image} taille={4.2 * u} /></View></>}
             {Array.from({ length: Math.min(serie, DISQUES.length) }, (_, i) => <Paire key={i} i={i} x={l / 2} y={yBarre} u={u} neuve={i === serie - 1} />)}
           </View>
+        );
+      }}
+    </Cadre>
+  );
+}
+
+/** Tous les autres exercices : l'avatar montre le mouvement. `repos` : il souffle. `libre` : sans charge. */
+export function DecorGeste({ geste, repos, libre }: { geste: Exclude<Geste, 'squat'>; repos?: boolean; libre?: boolean }) {
+  const { suite, parSeconde } = GESTES[geste];
+  const image = useImages(suite.length, parSeconde, !repos);
+  return (
+    <Cadre fond={SCENE.force}>
+      {(l, h) => {
+        const uf = uniteFond(l, h);
+        const u = Math.min(uf, (h - 74) / 4.4, l / 4.6);
+        const sol = Math.max(FEUILLE + 16, 1.18 * uf);
+        return (
+          <>
+            <Fond source={FONDS.force} l={l} h={h} />
+            <View style={{ position: 'absolute', left: l / 2 - 2.1 * u, top: h - sol - 4.2 * u * PIEDS }}>
+              {repos ? <Avatar taille={4.2 * u} /> : <AvatarGeste geste={geste} image={image} taille={4.2 * u} libre={libre} />}
+            </View>
+          </>
         );
       }}
     </Cadre>

@@ -12,7 +12,7 @@ import fresque from '@/constants/fresque.json';
 import { BANDES, DEPART, PARCOURS } from '@/constants/images';
 import { P } from '@/constants/polices';
 import {
-  avancer, avantDecor, BORNES_PAR_DECOR, decorA, decrireDecor, pluriel, ravitosAtteints, recompenseDuRavito, SEANCES, seancesPourAtteindre, villesEtapes, type IdSeance,
+  avancer, avantDecor, borneDuRavito, BORNES_PAR_DECOR, decorA, decrireDecor, pluriel, ravitosAtteints, recompenseDuRavito, SEANCES, seancesPourAtteindre, villesEtapes, type IdSeance,
 } from '@/core';
 import { useApp } from '@/state/store';
 
@@ -51,7 +51,7 @@ export function Carte({ basCache, humeur, onLancer }: { basCache: number; humeur
 
   // Géométrie, en bandes de 100 bornes : les 2 dernières, puis la suite jusqu'au bout du décor. Après, les nuages.
   // En dev : toute la route, du départ à la dernière ville.
-  const premiereBande = modeDev ? 0 : Math.max(0, ravitosAtteints(bornes) - 2);
+  const premiereBande = modeDev ? 0 : Math.max(0, Math.floor(bornes / BORNES_PAR_BANDE) - 2);
   const finDecor = (decorA(bornes) + 1) * BORNES_PAR_DECOR;
   const fin = modeDev ? (Math.ceil(Math.max(finDecor, ...villes.map((v) => v.borne)) / BORNES_PAR_DECOR) + 1) * BORNES_PAR_DECOR : finDecor;
   const largeurMonde = Math.min(largeur, LARGEUR_MAX);
@@ -104,10 +104,11 @@ export function Carte({ basCache, humeur, onLancer }: { basCache: number; humeur
   }, [bornes, largeur, basCache]);
 
   // Ce qui est posé au bord de la route, du plus loin au plus proche.
-  const ravitos = Array.from({ length: (fin - debut) / BORNES_PAR_BANDE }, (_, i) => debut + (i + 1) * BORNES_PAR_BANDE)
-    .filter((b) => proche(b) && !villes.some((v) => Math.abs(v.borne - b) < ECART_RAVITO));
+  const premierRavito = ravitosAtteints(debut) + 1;
+  const ravitos = Array.from({ length: ravitosAtteints(fin) - premierRavito + 1 }, (_, i) => ({ n: premierRavito + i, b: borneDuRavito(premierRavito + i) }))
+    .filter(({ b }) => proche(b) && !villes.some((v) => Math.abs(v.borne - b) < ECART_RAVITO));
   const surLaRoute = [
-    ...ravitos.map((b) => ({ b, dessin: <Ravito key={`r${b}`} borne={b} atteint={bornes >= b} x={bord(b, 3.25)} y={y(b - 1)} u={0.68 * u} cadeau={!!recompenseDuRavito(b / BORNES_PAR_BANDE, bornes)} /> })),
+    ...ravitos.map(({ n, b }) => ({ b, dessin: <Ravito key={`r${b}`} borne={b} atteint={bornes >= b} x={bord(b, 3.25)} y={y(b - 1)} u={0.68 * u} cadeau={!!recompenseDuRavito(n, bornes)} /> })),
     ...villes.filter((v) => v.borne >= debut && v.borne <= fin && proche(v.borne)).map((v) => ({
       b: v.borne, dessin: <VilleEtape key={`v${v.objectifs[0].id}`} nom={v.objectifs.map((o) => o.libelle).join(' + ')} atteinte={v.atteinte} x={x(v.borne + 5)} y={y(v.borne + 5)} u={u} />,
     })),
@@ -115,7 +116,7 @@ export function Carte({ basCache, humeur, onLancer }: { basCache: number; humeur
   // Au bord des nuages, une ville ou un ravito passe devant : on l'aperçoit avant de voir la suite.
   const auBord = surLaRoute.filter((o) => o.b > fin - 8);
   const petitesBornes = Array.from({ length: Math.round((fin - debut) / BORNES_PAR_PAS) }, (_, i) => fin - (i + 1) * BORNES_PAR_PAS)
-    .filter((b) => b % BORNES_PAR_BANDE !== 0 && proche(b) && !villes.some((v) => b > v.borne - 14 && b < v.borne + 48));
+    .filter((b) => borneDuRavito(ravitosAtteints(b)) !== b && proche(b) && !villes.some((v) => b > v.borne - 14 && b < v.borne + 48));
   const loin = villes.filter((v) => !v.atteinte && v.borne > fin).slice(0, 2);
   const tours = [Math.floor(debut / TOUR), Math.floor(fin / TOUR)];
   const vivants = [...new Set(tours)].flatMap((tour) => fresque.vivants.map((v) => ({ v, b: tour * TOUR + v.borne }))).filter(({ v, b }) => b > debut && b < fin - 6 && proche(b) && (FIXES.includes(v.geste) || !villes.some((w) => b > w.borne - 8 && b < w.borne + 45)));

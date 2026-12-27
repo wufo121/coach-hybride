@@ -15,11 +15,12 @@ coach-hybride/
 │  │  ├─ ouverture/     Chargement, serveur injoignable, session expirée
 │  │  ├─ compte/        Formulaire de connexion
 │  │  ├─ checkin/       Les 4 questions du matin
-│  │  ├─ sentier/       L'accueil : la carte en fond, et la feuille du bas (check-in, séance, pause, bilan)
+│  │  ├─ sentier/       L'accueil : la carte en fond, et la feuille du bas (check-in, séance, semaine, pause, bilan)
 │  │  ├─ avatar/        L'atelier : choisir son apparence
 │  │  ├─ carte/         La route : fresque, vivants et météo, bornes, ravitos, villes-étapes, avatar qui court
 │  │  ├─ objectifs/     Le formulaire d'objectif
-│  │  ├─ seance/        Force guidée (une série = un disque de plus sur la barre), course, fin de séance
+│  │  ├─ seance/        Force guidée (une série = un disque de plus sur la barre), course, Hyrox, exercices au temps, fin de séance
+│  │  ├─ rappel/        Rappel du jour (notification programmée sur le téléphone ; rappels.web.ts ne fait rien)
 │  │  ├─ montre/        Envoi de la séance vers la montre
 │  │  ├─ moi/           Les disques des rangs
 │  │  ├─ repas/         Goûts, repas de la semaine, liste de courses
@@ -27,22 +28,25 @@ coach-hybride/
 │  │  └─ profil/        Réglages, matériel, compte, suppression des données
 │  ├─ core/             Le moteur de règles : TypeScript pur, testé, sans React
 │  │  ├─ feu.ts         Feu vert, orange, rouge
-│  │  ├─ effort.ts      Points d'effort, ratio de charge, max estimé
+│  │  ├─ effort.ts      Points d'effort (intensité respectée), charge et son ratio, max estimé
+│  │  ├─ douleur.ts     Douleur suivie d'un jour à l'autre, paliers de reprise
+│  │  ├─ semaine.ts     Les séances réparties sur les jours de la semaine
+│  │  ├─ hyrox.ts       La séance Hyrox : ateliers, charges, variantes maison
 │  │  ├─ plan.ts        Semaine type par objectif, adaptation au feu
 │  │  ├─ carte.ts       Étapes du plan, placement des objectifs
 │  │  ├─ voyage.ts      La route : bornes par séance, ravitos, décors, villes-étapes
 │  │  ├─ avatar.ts      Les choix de l'avatar et les pièces à gagner
-│  │  ├─ exercices.ts   Exercices selon le matériel
+│  │  ├─ exercices.ts   Exercices selon le matériel, gestes et consignes
 │  │  ├─ nutrition.ts   Calories et macros du jour
 │  │  ├─ repas.ts       Plats, goûts, plan de la semaine, courses
-│  │  └─ *.test.ts      114 tests avec ceux de state/
+│  │  └─ *.test.ts      141 tests avec ceux de state/
 │  ├─ state/            L'état de l'app
 │  │  ├─ store.tsx      L'état et toutes les actions (useApp)
 │  │  ├─ session.ts     L'ouverture : session gardée, jeton expiré, serveur injoignable
 │  │  ├─ relecture.ts   Traduit les données du serveur vers l'état de l'app
 │  │  └─ jeton.ts       Garde le jeton sur le téléphone (jeton.web.ts : dans le navigateur)
 │  ├─ api/client.ts     Toutes les requêtes vers le backend
-│  ├─ components/ui/    Boutons, puces, compteurs, barres, confettis, et `avatar/` (dessin et poses de l'avatar)
+│  ├─ components/ui/    Boutons, puces, compteurs, barres, confettis, et `avatar/` (dessin, poses, gestes d'exercices et matériel de l'avatar)
 │  └─ constants/        Couleurs, polices, et la liste des images
 ├─ studio/              Les scripts Node qui dessinent les images (voir studio/README.md)
 └─ backend/

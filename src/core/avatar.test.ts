@@ -24,7 +24,7 @@ describe('avatar', () => {
   it('place les pièces à gagner sur les ravitos à venir', () => {
     expect(recompenseDuRavito(1, 0)?.choix).toBe('soleil');
     expect(recompenseDuRavito(2, 0)?.choix).toBe('maillot');
-    expect(recompenseDuRavito(1, 100)).toBeNull(); // déjà passé
+    expect(recompenseDuRavito(1, 25)).toBeNull(); // déjà passé
     expect(recompenseDuRavito(7, 0)).toBeNull(); // 7e ravito : rien de prévu
   });
   it('relit un avatar enregistré, même abîmé ou incomplet', () => {

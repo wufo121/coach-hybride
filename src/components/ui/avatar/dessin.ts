@@ -17,6 +17,8 @@ export type Pose = {
   pieds: readonly [readonly [number, number, number], readonly [number, number, number]]; // x, y, rotation
   genoux: readonly [Point, Point]; coudes: readonly [Point, Point]; mains: readonly [Point, Point];
   regard?: Regard; levres?: Levres;
+  /** Le bout des jambes, quand le corps n'est pas debout (sinon : juste au-dessus des pieds). */
+  chevilles?: readonly [Point, Point];
   /** Vers la droite, de trois quarts : la course. */
   profil?: boolean;
   /** Les bras passent devant la tête. */
@@ -62,7 +64,7 @@ export function dessiner(a: Avatar, p: Pose): Forme[] {
     const sombre = i === fond;
     const [px, py, rot] = p.pieds[i];
     const hanche: Point = [profil ? (i ? 5 : -3) : (i ? 1 : -1) * (ta * 0.56), p.hanches];
-    const cheville: Point = [px - (profil ? 6 * Math.cos((rot * Math.PI) / 180) : 0), py - 20];
+    const cheville: Point = p.chevilles?.[i] ?? [px - (profil ? 6 * Math.cos((rot * Math.PI) / 180) : 0), py - 20];
     const t = (c: readonly [string, string]) => c[sombre ? 1 : 0];
     const f: Forme[] = [trait(membre(hanche, p.genoux[i], cheville), t([peau, peauOmbre]), m)];
     if (a.bas === 'legging') f.push(trait(membre(hanche, p.genoux[i], cheville, 1.72), t(bas), m + 2));
