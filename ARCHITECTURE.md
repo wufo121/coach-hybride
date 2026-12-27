@@ -35,10 +35,11 @@ coach-hybride/
 │  │  ├─ formulaire.ts  Le formulaire de départ : réponses, ce qui manque, profil obtenu
 │  │  ├─ calendrier.ts  L'agenda : mois, jours, date en toutes lettres
 │  │  ├─ poids.ts       Poids visés sans danger
+│  │  ├─ choix.ts       Lieu, matériel, régime, aliments : ce qu'on propose, et le dessin de chacun
 │  │  ├─ exercices.ts   Exercices selon le matériel
 │  │  ├─ nutrition.ts   Calories et macros du jour
 │  │  ├─ repas.ts       Plats, goûts, plan de la semaine, courses
-│  │  └─ *.test.ts      131 tests avec ceux de state/
+│  │  └─ *.test.ts      133 tests avec ceux de state/
 │  ├─ state/            L'état de l'app
 │  │  ├─ store.tsx      L'état et toutes les actions (useApp)
 │  │  ├─ session.ts     L'ouverture : session gardée, jeton expiré, serveur injoignable

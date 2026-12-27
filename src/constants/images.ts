@@ -1,3 +1,5 @@
+import type { Dessin } from '@/core';
+
 // Les images du parcours, dessinées par les scripts du dossier studio/ (voir studio/README.md pour les refaire).
 /** La fresque : 12 bandes de 100 bornes qui se suivent sans raccord, puis recommencent. Deux par paysage. */
 export const BANDES = [
@@ -45,3 +47,44 @@ export const RANGS = [
   require('@/assets/images/rendus/rang-0.webp'), require('@/assets/images/rendus/rang-1.webp'), require('@/assets/images/rendus/rang-2.webp'), require('@/assets/images/rendus/rang-3.webp'),
   require('@/assets/images/rendus/rang-4.webp'), require('@/assets/images/rendus/rang-5.webp'), require('@/assets/images/rendus/rang-6.webp'),
 ];
+
+/** Les choix à toucher : lieu, matériel, régime, aliments. Quel mot a quel dessin : src/core/choix.ts. */
+export const ICONES: Record<Dessin, number> = {
+  salle: require('@/assets/images/rendus/icone-salle.webp'),
+  maison: require('@/assets/images/rendus/icone-maison.webp'),
+  halteres: require('@/assets/images/rendus/icone-halteres.webp'),
+  kettlebell: require('@/assets/images/rendus/icone-kettlebell.webp'),
+  barre: require('@/assets/images/rendus/icone-barre.webp'),
+  banc: require('@/assets/images/rendus/icone-banc.webp'),
+  traction: require('@/assets/images/rendus/icone-traction.webp'),
+  elastiques: require('@/assets/images/rendus/icone-elastiques.webp'),
+  corde: require('@/assets/images/rendus/icone-corde.webp'),
+  rameur: require('@/assets/images/rendus/icone-rameur.webp'),
+  omnivore: require('@/assets/images/rendus/icone-omnivore.webp'),
+  vegetarien: require('@/assets/images/rendus/icone-vegetarien.webp'),
+  poulet: require('@/assets/images/rendus/icone-poulet.webp'),
+  'boeuf-hache': require('@/assets/images/rendus/icone-boeuf-hache.webp'),
+  saumon: require('@/assets/images/rendus/icone-saumon.webp'),
+  oeufs: require('@/assets/images/rendus/icone-oeufs.webp'),
+  riz: require('@/assets/images/rendus/icone-riz.webp'),
+  pates: require('@/assets/images/rendus/icone-pates.webp'),
+  'patate-douce': require('@/assets/images/rendus/icone-patate-douce.webp'),
+  avocat: require('@/assets/images/rendus/icone-avocat.webp'),
+  skyr: require('@/assets/images/rendus/icone-skyr.webp'),
+  'beurre-cacahuete': require('@/assets/images/rendus/icone-beurre-cacahuete.webp'),
+  brocolis: require('@/assets/images/rendus/icone-brocolis.webp'),
+  epinards: require('@/assets/images/rendus/icone-epinards.webp'),
+  courgettes: require('@/assets/images/rendus/icone-courgettes.webp'),
+  poivrons: require('@/assets/images/rendus/icone-poivrons.webp'),
+  carottes: require('@/assets/images/rendus/icone-carottes.webp'),
+  thon: require('@/assets/images/rendus/icone-thon.webp'),
+  tofu: require('@/assets/images/rendus/icone-tofu.webp'),
+  lentilles: require('@/assets/images/rendus/icone-lentilles.webp'),
+  'pois-chiches': require('@/assets/images/rendus/icone-pois-chiches.webp'),
+  banane: require('@/assets/images/rendus/icone-banane.webp'),
+  feta: require('@/assets/images/rendus/icone-feta.webp'),
+  lait: require('@/assets/images/rendus/icone-lait.webp'),
+  ble: require('@/assets/images/rendus/icone-ble.webp'),
+  coque: require('@/assets/images/rendus/icone-coque.webp'),
+  poisson: require('@/assets/images/rendus/icone-poisson.webp'),
+};

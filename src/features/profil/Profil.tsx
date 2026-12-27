@@ -3,11 +3,12 @@ import { View } from 'react-native';
 
 import { apiDisponible } from '@/api/client';
 import { Bloc, Bouton, Compteur, Discret, Ecran, Puce, Puces, Section, Texte, Titre } from '@/components/ui';
+import { Tuiles } from '@/components/ui/Tuiles';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { borner, joursAvantCourse } from '@/core';
+import { borner, joursAvantCourse, LIEUX, MATERIEL } from '@/core';
 import { Connexion } from '@/features/compte/Connexion';
-import { MATERIEL, ZONES } from '@/features/demarrage/Demarrage';
+import { ZONES } from '@/features/demarrage/Demarrage';
 import { useApp } from '@/state/store';
 
 const basculer = (liste: string[], x: string) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
@@ -47,12 +48,8 @@ export function Profil() {
       </View>
 
       <Section>Matériel</Section>
-      <Puces>
-        {(['Salle complète', 'Maison'] as const).map((x) => <Puce key={x} libelle={x} actif={p.lieu === x} onPress={() => majProfil({ lieu: x })} />)}
-      </Puces>
-      {p.lieu === 'Maison' ? (
-        <Puces>{MATERIEL.map((x) => <Puce key={x} libelle={x} actif={p.materielMaison.includes(x)} onPress={() => majProfil({ materielMaison: basculer(p.materielMaison, x) })} />)}</Puces>
-      ) : null}
+      <Tuiles unique choix={LIEUX} choisis={[p.lieu]} onChoix={(lieu) => majProfil({ lieu })} />
+      {p.lieu === 'Maison' ? <Tuiles choix={MATERIEL} choisis={p.materielMaison} onChoix={(x) => majProfil({ materielMaison: basculer(p.materielMaison, x) })} /> : null}
 
       <Section>Zones sensibles</Section>
       <Puces>{ZONES.map((x) => <Puce key={x} libelle={x} actif={p.zonesSensibles.includes(x)} onPress={() => majProfil({ zonesSensibles: basculer(p.zonesSensibles, x) })} />)}</Puces>

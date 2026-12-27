@@ -3,17 +3,17 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Barre, Bouton, Discret, Ecran, Ligne, Puce, Puces, Section, Texte, Titre } from '@/components/ui';
 import { AvatarDit } from '@/components/ui/avatar/Avatar';
+import { Tuiles } from '@/components/ui/Tuiles';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import {
   besoinsDuJour, besoinsMoyens, CRENEAUX, GOUTS_PAR_DEFAUT, listeDeCourses, nomPlat, planDuJour, quantiteLisible, RAYONS,
   remplacer, SEANCES, type Gouts,
+  AIME, AIME_PAS, REGIMES, SANS,
 } from '@/core';
 import { useApp } from '@/state/store';
 
 const JOURS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-const AIME = ['Poulet', 'Bœuf haché 5 %', 'Saumon', 'Œufs', 'Riz basmati', 'Pâtes complètes', 'Patate douce', 'Avocat', 'Skyr', 'Beurre de cacahuète'];
-const AIME_PAS = ['Brocolis', 'Épinards', 'Courgettes', 'Poivrons', 'Carottes', 'Saumon', 'Thon', 'Tofu', 'Œufs', 'Lentilles', 'Pois chiches', 'Avocat', 'Banane', 'Feta'];
 const basculer = (liste: string[], x: string) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
 
 /** Onglet Repas : d'abord les goûts, puis la semaine de repas et la liste de courses. */
@@ -32,16 +32,13 @@ function ChoixDesGouts() {
       <Titre>Tes goûts</Titre>
       <AvatarDit texte="Dis-moi ce que tu aimes, je m'occupe du menu et des courses." />
       <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>Régime</Texte>
-      <Puces>
-        <Puce libelle="Omnivore" actif={!g.vegetarien} onPress={() => setG({ ...g, vegetarien: false })} />
-        <Puce libelle="Végétarien" actif={g.vegetarien} onPress={() => setG({ ...g, vegetarien: true })} />
-      </Puces>
+      <Tuiles unique choix={REGIMES} choisis={[g.vegetarien ? 'Végétarien' : 'Omnivore']} onChoix={(x) => setG({ ...g, vegetarien: x === 'Végétarien' })} />
       <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>J'adore</Texte>
-      <Puces>{AIME.map((x) => <Puce key={x} libelle={x} actif={g.adore.includes(x)} onPress={() => setG({ ...g, adore: basculer(g.adore, x), aimePas: g.aimePas.filter((y) => y !== x) })} />)}</Puces>
+      <Tuiles choix={AIME} choisis={g.adore} onChoix={(x) => setG({ ...g, adore: basculer(g.adore, x), aimePas: g.aimePas.filter((y) => y !== x) })} />
       <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>Je n'aime pas</Texte>
-      <Puces>{AIME_PAS.map((x) => <Puce key={x} libelle={x} actif={g.aimePas.includes(x)} onPress={() => setG({ ...g, aimePas: basculer(g.aimePas, x), adore: g.adore.filter((y) => y !== x) })} />)}</Puces>
+      <Tuiles refus choix={AIME_PAS} choisis={g.aimePas} onChoix={(x) => setG({ ...g, aimePas: basculer(g.aimePas, x), adore: g.adore.filter((y) => y !== x) })} />
       <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>Sans</Texte>
-      <Puces>{['lactose', 'gluten', 'fruits à coque', 'poisson'].map((x) => <Puce key={x} libelle={x.charAt(0).toUpperCase() + x.slice(1)} actif={g.sans.includes(x)} onPress={() => setG({ ...g, sans: basculer(g.sans, x) })} />)}</Puces>
+      <Tuiles refus choix={SANS} choisis={g.sans} onChoix={(x) => setG({ ...g, sans: basculer(g.sans, x) })} />
       <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>Temps en cuisine</Texte>
       <Puces>{[15, 30, 45].map((x) => <Puce key={x} libelle={`${x} min max`} actif={g.tempsMaxMin === x} onPress={() => setG({ ...g, tempsMaxMin: x })} />)}</Puces>
       <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>Budget</Texte>

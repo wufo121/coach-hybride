@@ -13,6 +13,7 @@ export * from './profil';
 export * from './poids';
 export * from './calendrier';
 export * from './formulaire';
+export * from './choix';
 export * from './demo';
 export * from './rythme';
 export * from './voyage';

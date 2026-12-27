@@ -5,11 +5,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiDisponible } from '@/api/client';
 import { Barre, Bouton, Discret, Ecran, Lien, Puce, Puces, Texte, Titre } from '@/components/ui';
 import { Agenda, Champ, FeuilleBas, ListeNombres } from '@/components/ui/Selection';
+import { Tuiles } from '@/components/ui/Tuiles';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import {
   choisirCourse, COURSES_PROPOSEES, dateDansJours, dateLisible, DELAI_COURSE_JOURS, delaiLisible, distancesTrail, estTrail, manqueObjectif, manqueToi, mesureSuivante,
   MESURES, poidsVisables, poidsVise, REPONSES_VIDES, versProfil, viseUnPoids, type Mesure, type ObjectifParallele, type Reponses,
+  LIEUX, MATERIEL,
 } from '@/core';
 import { Atelier } from '@/features/avatar/Atelier';
 import { Connexion } from '@/features/compte/Connexion';
@@ -17,7 +19,6 @@ import { DecorCourse } from '@/features/seance/Decors';
 import { useApp } from '@/state/store';
 
 const PARALLELES: ObjectifParallele[] = ['Plus de muscle', 'Prise de force', 'Perte de gras', 'Forme générale'];
-export const MATERIEL = ['Haltères', 'Kettlebell', 'Barre + poids', 'Banc', 'Barre de traction', 'Élastiques', 'Corde à sauter', 'Rameur'];
 export const ZONES = ['Genou', 'Dos', 'Épaule', 'Cheville'];
 
 const basculer = <T,>(liste: T[], x: T) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
@@ -143,12 +144,8 @@ export function Demarrage() {
             </View>
             <View style={s.groupe}>
               <Text style={s.question}>{"Où tu t'entraînes"}</Text>
-              <View style={s.rangee}>
-                {(['Salle complète', 'Maison'] as const).map((x) => <Puce key={x} etire libelle={x} actif={r.lieu === x} onPress={() => maj({ lieu: x })} />)}
-              </View>
-              {r.lieu === 'Maison' ? (
-                <Puces>{MATERIEL.map((x) => <Puce key={x} libelle={x} actif={r.materiel.includes(x)} onPress={() => maj({ materiel: basculer(r.materiel, x) })} />)}</Puces>
-              ) : null}
+              <Tuiles unique choix={LIEUX} choisis={[r.lieu]} onChoix={(lieu) => maj({ lieu })} />
+              {r.lieu === 'Maison' ? <Tuiles choix={MATERIEL} choisis={r.materiel} onChoix={(x) => maj({ materiel: basculer(r.materiel, x) })} /> : null}
             </View>
           </>
         )}
