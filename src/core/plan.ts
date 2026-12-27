@@ -50,15 +50,18 @@ const COURSES: Record<Famille, IdSeance[]> = {
 const COURSES_FACILES: IdSeance[] = ['easy', 'ef45', 'rando', 'tempo'];
 const LONGUES: IdSeance[] = ['long', 'longr'];
 const DURES: IdSeance[] = ['frac', 'cotes'];
+/** Pas pour débuter. */
+const RAPIDES: IdSeance[] = [...DURES, 'tempo'];
 
 /**
  * Plan d'une semaine type (simulation par règles, en attendant le vrai calcul du plan).
  * - Courses selon l'objectif, renfo selon les objectifs en parallèle (2 séances, 3 si muscle ou force).
  * - Autant d'étapes que de jours d'entraînement choisis. S'il y a plus d'efforts que de jours,
  *   un renfo rejoint une course facile : l'étape devient double.
+ * - Débutant : les courses rapides deviennent de l'endurance facile.
  * - Ordre : jamais deux séances dures de suite, la sortie longue en fin de semaine.
  */
-export function planSemaine(profil: Pick<Profil, 'course' | 'seancesParSemaine' | 'enParallele'>): Etape[] {
+export function planSemaine(profil: Pick<Profil, 'course' | 'seancesParSemaine' | 'enParallele' | 'niveau'>): Etape[] {
   const jours = Math.max(1, Math.min(7, profil.seancesParSemaine));
   const fam = famille(profil);
   const muscle = profil.enParallele.some((o) => o === 'Plus de muscle' || o === 'Prise de force');
@@ -91,21 +94,24 @@ export function planSemaine(profil: Pick<Profil, 'course' | 'seancesParSemaine' 
   const files = [0, 1, 2, 3].map((g) => etapes.filter((e) => groupe(e) === g));
   const ordre: Etape[] = [];
   while (files.some((f) => f.length)) for (const f of files) if (f.length) ordre.push(f.shift()!);
-  return [...ordre, ...etapes.filter((e) => groupe(e) === 4)];
+  const semaine = [...ordre, ...etapes.filter((e) => groupe(e) === 4)];
+  if (profil.niveau?.course !== 'Débutant') return semaine;
+  return semaine.map((e) => ({ ...e, efforts: e.efforts.map((id) => (RAPIDES.includes(id) ? 'easy' : id)) }));
 }
 
 /**
  * Adapte un effort prévu au feu du jour.
  * Vert : on garde. Orange : une course dure devient 40 min faciles, un renfo devient un renfo léger.
  * Rouge : récupération (course) ou gainage et mobilité (renfo).
+ * `seancePour` donne la séance au niveau de la personne (voir niveau.ts).
  */
-export function adapterSeance(prevue: IdSeance | null, feu: NiveauFeu): Seance | null {
+export function adapterSeance(prevue: IdSeance | null, feu: NiveauFeu, seancePour: (id: IdSeance) => Seance = (id) => SEANCES[id]): Seance | null {
   if (!prevue) return null;
-  const seance = SEANCES[prevue];
+  const seance = seancePour(prevue);
   const force = seance.type === 'force';
-  if (feu === 'rouge') return force ? SEANCES.leger : SEANCES.recov;
-  if (feu === 'orange' && force) return SEANCES.leger;
-  if (feu === 'orange' && (seance.zone ?? 0) >= 3) return SEANCES.easy;
+  if (feu === 'rouge') return seancePour(force ? 'leger' : 'recov');
+  if (feu === 'orange' && force) return seancePour('leger');
+  if (feu === 'orange' && (seance.zone ?? 0) >= 3) return seancePour('easy');
   return seance;
 }
 

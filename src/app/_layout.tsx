@@ -23,7 +23,7 @@ SplashScreen.preventAutoHideAsync();
 function Contenu() {
   const { etat } = useApp();
   if (etat.ouverture !== 'prete') return <Ouverture />;
-  if (!etat.profil) return <Demarrage />;
+  if (!etat.profil || etat.planARevoir) return <Demarrage />;
   return (
     <>
       <AppTabs />

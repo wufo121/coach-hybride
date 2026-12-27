@@ -1,5 +1,6 @@
 import { sequence } from './carte';
-import { SEANCES } from './seances';
+import { seancePour } from './niveau';
+import { perteDeconseillee } from './poids';
 import type { Profil, Seance } from './types';
 
 // Besoins du jour. Formule de Mifflin-St Jeor pour le métabolisme de base,
@@ -22,7 +23,7 @@ export function besoinsDuJour(profil: ProfilNutrition, seance: Seance | null): B
   const depenseSeance = seance ? (seance.dureeMin * seance.kcalParMin * poidsKg) / 75 : 0;
 
   const prise = profil.enParallele.includes('Plus de muscle') || profil.poidsCibleKg > poidsKg;
-  const perte = profil.enParallele.includes('Perte de gras') || profil.poidsCibleKg < poidsKg;
+  const perte = (profil.enParallele.includes('Perte de gras') || profil.poidsCibleKg < poidsKg) && !perteDeconseillee(profil);
 
   let kcal = base * 1.4 + depenseSeance + (prise ? 150 : 0);
   let plancherAtteint = false;
@@ -46,10 +47,10 @@ export function besoinsDuJour(profil: ProfilNutrition, seance: Seance | null): B
  * Besoins d'un jour « moyen » de la semaine, pour les jours autres qu'aujourd'hui :
  * un mélange de jours de repos et de jours de séance, selon le nombre de séances choisi.
  */
-export function besoinsMoyens(profil: ProfilNutrition & Pick<Profil, 'course' | 'seancesParSemaine'>): Besoins {
+export function besoinsMoyens(profil: ProfilNutrition & Pick<Profil, 'course' | 'seancesParSemaine' | 'niveau'>): Besoins {
   const repos = besoinsDuJour(profil, null);
   const ordre = sequence(profil);
-  const moyenneSeance = ordre.reduce((a, id) => a + besoinsDuJour(profil, SEANCES[id]).kcal, 0) / ordre.length;
+  const moyenneSeance = ordre.reduce((a, id) => a + besoinsDuJour(profil, seancePour(id, profil.niveau)).kcal, 0) / ordre.length;
   const part = Math.min(7, profil.seancesParSemaine) / 7;
   const kcal = Math.round((repos.kcal + (moyenneSeance - repos.kcal) * part) / 50) * 50;
   return { ...repos, kcal, glucidesG: Math.round((kcal - repos.proteinesG * 4 - repos.lipidesG * 9) / 4) };

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bouton, Compteur, Discret, Ligne, Puce, Puces, Texte, Titre } from '@/components/ui';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { estAtteint, placerObjectif, pluriel } from '@/core';
+import { alertePoidsCible, estAtteint, placerObjectif, pluriel } from '@/core';
 import { useApp } from '@/state/store';
 
 type Type = 'course' | 'poids' | 'force';
@@ -20,6 +20,13 @@ export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
   const [distance, setDistance] = useState('10 km');
   const [minutes, setMinutes] = useState(40);
   const [poids, setPoids] = useState(profil.poidsCibleKg);
+  /** Une cible dangereuse n'est pas prise : on explique pourquoi. */
+  const [alerte, setAlerte] = useState<string | null>(null);
+  const changerPoids = (kg: number) => {
+    const a = alertePoidsCible(profil, kg);
+    setAlerte(a);
+    if (!a) setPoids(kg);
+  };
   const [exercice, setExercice] = useState('Squat');
   const [charge, setCharge] = useState(120);
   const [jours, setJours] = useState(28);
@@ -42,13 +49,14 @@ export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
             <Compteur libelle="Temps visé" valeur={duree(minutes)} onMoins={() => setMinutes(Math.max(10, minutes - 1))} onPlus={() => setMinutes(minutes + 1)} />
           </>
         ) : type === 'poids' ? (
-          <Compteur libelle="Poids visé" valeur={`${poids} kg`} onMoins={() => setPoids(poids - 1)} onPlus={() => setPoids(poids + 1)} />
+          <Compteur libelle="Poids visé" valeur={`${poids} kg`} onMoins={() => changerPoids(poids - 1)} onPlus={() => changerPoids(poids + 1)} />
         ) : (
           <>
             <Puces>{['Squat', 'Développé couché', 'Soulevé de terre'].map((e) => <Puce key={e} libelle={e} actif={exercice === e} onPress={() => setExercice(e)} />)}</Puces>
             <Compteur libelle="Charge visée" valeur={`${String(charge).replace('.', ',')} kg`} onMoins={() => setCharge(Math.max(20, charge - 2.5))} onPlus={() => setCharge(charge + 2.5)} />
           </>
         )}
+        {type === 'poids' && alerte ? <Texte>{alerte}</Texte> : null}
         <Compteur libelle="Dans" valeur={`${jours} jours`} onMoins={() => setJours(Math.max(7, jours - 7))} onPlus={() => setJours(jours + 7)} />
         <Text style={s.resume}>{libelle} · borne {borne}, à {pluriel(jours / 7, 'semaine')} de route</Text>
         <Bouton titre="Placer sur la route" onPress={() => { ajouterObjectif(libelle, type, jours); fermer(); }} />

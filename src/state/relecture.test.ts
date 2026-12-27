@@ -37,6 +37,13 @@ describe('la route survit à un aller-retour par le serveur', () => {
   it('donne l\'avatar de départ à une carte enregistrée avant l\'avatar', () => {
     expect(versEtat({ ...vide, profil: profilApi, carte: { ...carte, suivi: ETAT.suivi } }, MIDI).avatar).toEqual(AVATAR_DEPART);
   });
+  it('rend le niveau, et ramène une cible dangereuse dans les limites', () => {
+    const niveau = { course: 'Occasionnel', volumeKm: 17, chrono: { km: 10, min: 55 }, muscu: 'Un peu' } as const;
+    const enregistree = JSON.parse(JSON.stringify(cartePourApi({ ...ETAT, profil: { ...PROFIL, niveau } })));
+    const lu = versEtat({ ...vide, profil: { ...profilApi, poids_cible_kg: 35 }, carte: enregistree }, MIDI);
+    expect(lu.profil).toMatchObject({ niveau, poidsCibleKg: 60 });
+    expect(lu.suivi).toEqual(ETAT.suivi);
+  });
   it('convertit une progression du temps des cases, sans rien perdre', () => {
     const { route: _, etapesSemaine, etapesPassees: __, sauteesSemaine: ___, ...reste } = carte.suivi;
     const ancienne = {

@@ -7,7 +7,7 @@ import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import {
   besoinsDuJour, besoinsMoyens, CRENEAUX, GOUTS_PAR_DEFAUT, listeDeCourses, nomPlat, planDuJour, quantiteLisible, RAYONS,
-  remplacer, SEANCES, type Gouts,
+  remplacer, type Gouts,
 } from '@/core';
 import { useApp } from '@/state/store';
 
@@ -64,7 +64,7 @@ function Semaine({ gouts }: { gouts: Gouts }) {
   // Calories : le jour même suit la séance réelle ; les autres jours, une moyenne selon le rythme choisi.
   const moyen = besoinsMoyens(profil);
   const derniere = etat.faitsAujourdhui[etat.faitsAujourdhui.length - 1];
-  const seanceReelle = derniere ? SEANCES[derniere.id] : etat.repos ? null : seanceDuJour;
+  const seanceReelle = derniere ? app.seancePour(derniere.id) : etat.repos ? null : seanceDuJour;
   const duJour = besoinsDuJour(profil, seanceReelle);
   const kcalDe = (j: number) => (semaine === 0 && j === aujourdhui ? duJour.kcal : moyen.kcal);
   const besoins = semaine === 0 && jour === aujourdhui ? duJour : moyen;

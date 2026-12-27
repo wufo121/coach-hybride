@@ -12,7 +12,7 @@ import { P } from '@/constants/polices';
 import { depart } from '@/features/carte/depart';
 import { FormulaireObjectif } from '@/features/objectifs/FormulaireObjectif';
 import { EnvoyerMontre } from '@/features/montre/EnvoyerMontre';
-import { avantRavito, decorA, decrireDecor, estAtteint, ravitosAtteints, recompensesGagnees, seancesPourAtteindre, pluriel, ajusterExercices, ajusterSeance, estGuidee, exercicesPour, pointsEffort, SEANCES, type Exercice, type Seance } from '@/core';
+import { avantRavito, decorA, decrireDecor, estAtteint, ravitosAtteints, recompensesGagnees, seancesPourAtteindre, pluriel, ajusterExercices, ajusterSeance, estGuidee, exercicesPour, pointsEffort, formaterAllure, type Exercice, type Seance } from '@/core';
 import { useApp, type SerieFaite } from '@/state/store';
 
 import { DecorCourse, DecorForce, DecorPodium, VOILE } from './Decors';
@@ -23,12 +23,12 @@ const DIFFICULTES = ['', 'Très facile', 'Facile', 'Facile', 'Modéré', 'Modér
 
 /** Affiche la bonne séance selon son type, puis l'écran de fin. */
 export function SeanceEnCours() {
-  const { etat, abandonnerSeance } = useApp();
+  const { etat, abandonnerSeance, seancePour } = useApp();
   const [series, setSeries] = useState<SerieFaite[] | null>(null);
   const [debut] = useState(() => Date.now());
   if (!etat.seanceEnCours || !etat.profil) return null;
   // Version courte ou reprise : durée et séries allégées.
-  const seance = ajusterSeance(SEANCES[etat.seanceEnCours], etat.format);
+  const seance = ajusterSeance(seancePour(etat.seanceEnCours), etat.format);
 
   if (series) return <Fin seance={seance} series={series} minutesEcoulees={Math.round((Date.now() - debut) / 60000)} />;
   if (estGuidee(seance.id)) return <Force seance={seance} exercices={ajusterExercices(exercicesPour(seance.id, etat.profil), etat.format)} onFin={setSeries} onQuitter={abandonnerSeance} />;
@@ -147,6 +147,7 @@ function Course({ seance, onFin, onQuitter }: { seance: Seance; onFin: () => voi
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {chiffre(`${seance.dureeMin}`, 'minutes')}
           {seance.km ? chiffre(kg(seance.km), 'km environ') : null}
+          {seance.allureSecKm ? chiffre(formaterAllure(seance.allureSecKm), 'min/km environ') : null}
           {seance.zone ? chiffre(`Z${seance.zone}`, 'zone cardio') : null}
         </View>
         {seance.denivele ? <Texte>{seance.denivele} m de dénivelé.</Texte> : null}

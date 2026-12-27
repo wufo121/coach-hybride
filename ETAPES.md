@@ -77,6 +77,8 @@ Chaque étape donne un résultat visible. On ne passe à la suivante que quand �
 
 **Ce qu'on construit.** Écran de consentement daté, export depuis l'app, politique de confidentialité.
 
+**Déjà là.** La case de consentement et une politique provisoire (`src/features/confidentialite/Politique.tsx`) : il manque le responsable et son contact.
+
 **Ce que tu fais.** Relecture par un juriste.
 
 ## Étape 11 : bêta

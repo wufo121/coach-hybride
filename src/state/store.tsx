@@ -5,7 +5,7 @@ import { api, ENV, ErreurApi } from '@/api/client';
 import {
   adapterSeance, apresCheckIn, blocage as calculerBlocage, avancer, donneesDemo, effortsParSemaine, effortsRestants, etapeDuPlan, etapesParSemaine, jourDeLaSemaine,
   libelleCourse, SEANCES, apresSeance, calculerFeu, GOUTS_PAR_DEFAUT, joursAvantCourse, maxEstime,
-  avancerJours, dateLocale, joursEcoules,
+  avancerJours, avecCibleSure, dateLocale, joursEcoules, seancePour,
   ajusterSeance, apresEtape, apresSaut, peutSauter, rangerCourse, rangMonte, rangPour, bilanSemaines, commencerPause, conseilFeuRouge, JOURS_REPRISE, prochainObjectif, RECUP, reprendre, type Format,
   nouveauSuivi, placerObjectif, pointsEffort, ratioDuSuivi,
   AVATAR_DEPART, type Avatar, type CheckIn, type Etape, type Feu, type Gouts, type IdSeance, type ObjectifCarte, type Profil, type Seance, type Suivi,
@@ -26,6 +26,8 @@ export type PhaseOuverture = 'chargement' | 'injoignable' | 'expiree' | 'prete';
 type Etat = {
   ouverture: PhaseOuverture;
   profil: Profil | null;
+  /** L'inscription vient de finir : on montre le plan (et on propose un compte) avant les onglets. */
+  planARevoir: boolean;
   checkin: CheckIn | null;
   /** Où on en est sur la route (src/core/voyage.ts). Ne fait que monter. */
   bornes: number;
@@ -69,7 +71,7 @@ type Etat = {
 
 const DEPART: Etat = {
   ouverture: 'prete', jour: dateLocale(new Date()),
-  profil: null, checkin: null, bornes: 0, etapeActuelle: 0, objectifs: [], seanceEnCours: null, effortEnCours: null, effortsEtape: [], faitsAujourdhui: [], repos: false,
+  profil: null, planARevoir: false, checkin: null, bornes: 0, etapeActuelle: 0, objectifs: [], seanceEnCours: null, effortEnCours: null, effortsEtape: [], faitsAujourdhui: [], repos: false,
   format: 'normal', recupEnCours: false, recupDuJour: false, bilanVu: null, points: 0,
   suivi: nouveauSuivi(), historique: [], records: { squat: 0, couche: 0 }, avatar: AVATAR_DEPART,
   gouts: null, decalages: {}, manges: {}, coches: {}, jeton: null, email: null, messageSync: null,
@@ -127,13 +129,17 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
   /** Pourquoi on ne peut pas faire d'effort maintenant (`null` si on peut). Le mode dev l'ignore. */
   const etatRythme = { effortsParSemaine: efforts, effortsSemaine: etat.suivi.seancesSemaine + etat.suivi.sauteesSemaine, effortsDuJour: etat.faitsAujourdhui.length };
   const blocage = profil && !modeDev ? calculerBlocage(etatRythme) : null;
-  const adapter = (id: IdSeance) => (feu ? adapterSeance(id, feu.niveau) ?? SEANCES[id] : SEANCES[id]);
+  /** Semaines du plan déjà faites : les courses s'allongent doucement avec elles (src/core/niveau.ts). */
+  const semainesFaites = profil ? Math.floor(etat.etapeActuelle / etapesParSemaine(profil)) : 0;
+  /** La séance au niveau de la personne. */
+  const auNiveau = (id: IdSeance) => seancePour(id, profil?.niveau, semainesFaites);
+  const adapter = (id: IdSeance) => (feu ? adapterSeance(id, feu.niveau, auNiveau) ?? auNiveau(id) : auNiveau(id));
   // Les aléas : pause (rien à faire), reprise (séances à 70 %), feu rouge (récup ou repos, la séance attend).
   const enPause = etat.suivi.pause > 0;
   const enReprise = etat.suivi.reprise > 0;
   const formatNormal: Format = enReprise ? 'reprise' : 'normal';
   const feuRouge = feu?.niveau === 'rouge' ? conseilFeuRouge(checkin?.douleur ?? 0) : null;
-  const seancePrevue: Seance | null = restants[0] ? SEANCES[restants[0]] : null;
+  const seancePrevue: Seance | null = restants[0] ? auNiveau(restants[0]) : null;
   const seanceDuJour: Seance | null = blocage || enPause || feuRouge || !restants[0] ? null : ajusterSeance(adapter(restants[0]), formatNormal);
   // Le bilan des semaines passées : une fois par semaine, et seulement s'il a quelque chose à dire.
   const objectifCourse = etat.objectifs.find((o) => o.id === 'course') ?? null;
@@ -173,7 +179,9 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
 
   return {
     etat, ratio, feu, seancePrevue, seanceDuJour, etape, restants, blocage, effortsParSemaine: efforts,
-    enPause, enReprise, feuRouge, bilan,
+    enPause, enReprise, feuRouge, bilan, semainesFaites,
+    /** La séance au niveau de la personne, puis la même adaptée au feu du jour. */
+    seancePour: auNiveau, adapter,
     rang: rangPour(etat.points),
     /** On peut sauter la séance prévue (tant que la semaine n'est pas bouclée). */
     peutSauter: !!profil && !enPause && (modeDev || peutSauter(etatRythme)),
@@ -190,19 +198,23 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
     adaptee: !!(seancePrevue && seanceDuJour && seancePrevue.id !== seanceDuJour.id),
     journeeValidee: !!checkin && (etat.faitsAujourdhui.length > 0 || etat.repos || etat.recupDuJour),
 
-    creerProfil(p: Profil) {
+    /** Fin des questions : le plan est créé, et montré avant d'ouvrir les onglets. */
+    creerProfil(brut: Profil) {
+      const p = avecCibleSure(brut);
       const objectifs = p.course
         ? [placerObjectif(libelleCourse(p.course), joursAvantCourse(p.course.date), 0, 'course')]
         : [];
-      maj((e) => ({ ...e, profil: p, objectifs, suivi: nouveauSuivi(), jour: dateLocale(new Date()) }));
+      maj((e) => ({ ...e, profil: p, planARevoir: true, objectifs, suivi: nouveauSuivi(), jour: dateLocale(new Date()) }));
       envoyer((j) => api.majProfil(j, profilPourApi(p)));
     },
+    ouvrirLePlan: () => maj((e) => ({ ...e, planARevoir: false })),
     majAvatar(avatar: Avatar) {
       maj((e) => ({ ...e, avatar }));
     },
     majProfil(partiel: Partial<Profil>) {
       if (!profil) return;
-      const p = { ...profil, ...partiel };
+      // Le poids, la taille ou l'âge changent : la cible reste sans danger.
+      const p = avecCibleSure({ ...profil, ...partiel });
       maj((e) => ({ ...e, profil: p }));
       envoyer((j) => api.majProfil(j, profilPourApi(p)));
     },

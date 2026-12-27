@@ -14,10 +14,10 @@ import { partagerFichier } from './partager';
  * L'envoi direct par Garmin Connect viendra quand Garmin aura validé l'accès développeur.
  */
 export function EnvoyerMontre({ id, format, fermer }: { id: IdSeance; format: Format; fermer: () => void }) {
-  const { etat } = useApp();
+  const { etat, semainesFaites } = useApp();
   const [message, setMessage] = useState<string | null>(null);
   if (!etat.profil) return null;
-  const entrainement = entrainementPour(id, etat.profil, format);
+  const entrainement = entrainementPour(id, etat.profil, format, semainesFaites);
   const nom = nomFichierFit(entrainement);
 
   const telecharger = async () => {

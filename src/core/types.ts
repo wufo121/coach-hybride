@@ -24,6 +24,16 @@ export type TypeCourse = 'Hyrox' | '10 km' | 'Semi' | 'Marathon' | 'Trail' | 'Ul
 export type ObjectifParallele = 'Plus de muscle' | 'Prise de force' | 'Perte de gras' | 'Forme générale';
 export type Lieu = 'Salle complète' | 'Maison';
 
+/** Ce que la personne fait déjà (voir niveau.ts). */
+export type Niveau = {
+  course: 'Débutant' | 'Occasionnel' | 'Régulier';
+  /** Kilomètres courus par semaine aujourd'hui. */
+  volumeKm: number;
+  /** Un chrono récent, s'il y en a un. */
+  chrono: { km: number; min: number } | null;
+  muscu: 'Jamais' | 'Un peu' | 'Régulièrement';
+};
+
 export type Profil = {
   prenom: string;
   age: number;
@@ -37,6 +47,8 @@ export type Profil = {
   lieu: Lieu;
   materielMaison: string[];
   zonesSensibles: string[];
+  /** Absent pour un compte créé avant les questions de niveau : le plan type s'applique. */
+  niveau?: Niveau;
 };
 
 export type IdSeance =
@@ -54,6 +66,10 @@ export type Seance = {
   zone?: 1 | 2 | 3 | 4 | 5;
   km?: number;
   denivele?: number;
+  /** Allure visée, en secondes par km (la partie rapide pour une séance de fractions). */
+  allureSecKm?: number;
+  /** Nombre de fractions, quand il dépend du niveau. */
+  repetitions?: number;
 };
 
 export type Exercice = {

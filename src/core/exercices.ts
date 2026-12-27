@@ -1,3 +1,4 @@
+import { chargeDeDepart, MATERIEL_DEBUT } from './niveau';
 import type { Exercice, Profil } from './types';
 
 // Chaque mouvement a plusieurs variantes, de la plus équipée à celle au poids du corps.
@@ -7,6 +8,8 @@ type Variante = { nom: string; chargeKg: number; materiel: string[] };
 type Mouvement = { variantes: Variante[]; series: number; reps: number; reposSec: number };
 
 const SALLE = ['salle'];
+/** En salle, ces mouvements se font à la barre : jamais moins que son poids. */
+const AVEC_BARRE = ['Squat barre', 'Soulevé de terre roumain', 'Développé couché', 'Développé militaire'];
 
 const MOUVEMENTS: Record<string, Mouvement> = {
   squat: { series: 5, reps: 5, reposSec: 150, variantes: [
@@ -61,20 +64,23 @@ const CONTENU: Record<SeanceGuidee, string[]> = {
   leger: ['mobilite', 'gainage', 'lateral', 'pont'],
 };
 
-type ProfilMateriel = Pick<Profil, 'lieu' | 'materielMaison' | 'enParallele'>;
+type ProfilMateriel = Pick<Profil, 'lieu' | 'materielMaison' | 'enParallele' | 'niveau'> & Partial<Pick<Profil, 'poidsKg' | 'sexe'>>;
 
 export function exercicesPour(seance: SeanceGuidee, profil: ProfilMateriel): Exercice[] {
   const maison = profil.lieu === 'Maison';
+  // Jamais fait de musculation : ni barre ni tractions pour commencer, même en salle.
+  const debute = profil.niveau?.muscu === 'Jamais';
+  const materiel = maison ? profil.materielMaison.filter((x) => !debute || (x !== 'Barre + poids' && x !== 'Barre de traction')) : debute ? MATERIEL_DEBUT : null;
   const hypertrophie = profil.enParallele.includes('Plus de muscle');
 
   return CONTENU[seance].map((cle) => {
     const m = MOUVEMENTS[cle];
     const variante =
-      m.variantes.find((v) => (maison ? v.materiel.every((x) => profil.materielMaison.includes(x)) : true)) ??
+      m.variantes.find((v) => (materiel ? v.materiel.every((x) => materiel.includes(x)) : v.nom !== 'Tractions lestées' || profil.niveau?.muscu !== 'Un peu')) ??
       m.variantes[m.variantes.length - 1];
 
     let { series, reps, reposSec } = m;
-    let chargeKg = variante.chargeKg;
+    let chargeKg = chargeDeDepart(variante.chargeKg, variante.materiel.includes('Barre + poids') || (variante.materiel === SALLE && AVEC_BARRE.includes(variante.nom)), profil);
     // Objectif muscle : on passe en 4 × 10 à 80 % de la charge, arrondie à 2,5 kg.
     if (hypertrophie && reps > 1 && reps < 10) {
       chargeKg = Math.round((chargeKg * 0.8) / 2.5) * 2.5;
