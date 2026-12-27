@@ -2,13 +2,15 @@ import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { C } from '@/constants/couleurs';
+import { useLargeur } from '@/hooks/use-largeur';
 
 const COULEURS = [C.accent, C.objectif, '#FF8FA6', '#7FD6F5', C.blanc];
 const NOMBRE = 36;
 
 /** Une pluie de confettis, une seule fois. Rien si le téléphone demande moins d'animations. */
 export function Confettis() {
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
+  const width = useLargeur();
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     let actif = true;

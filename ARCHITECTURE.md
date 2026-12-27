@@ -34,7 +34,9 @@ coach-hybride/
 │  │  ├─ avatar.ts      Les choix de l'avatar et les pièces à gagner
 │  │  ├─ exercices.ts   Exercices selon le matériel
 │  │  ├─ nutrition.ts   Calories et macros du jour
-│  │  ├─ repas.ts       Plats, goûts, plan de la semaine, courses
+│  │  ├─ aliments.ts    Aliments : valeurs, régime, geste de cuisson
+│  │  ├─ repas.ts       Plats, goûts, portions, plan de la semaine, courses
+│  │  ├─ objectifs.ts   Courses proposées dans l'écran Objectifs
 │  │  └─ *.test.ts      114 tests avec ceux de state/
 │  ├─ state/            L'état de l'app
 │  │  ├─ store.tsx      L'état et toutes les actions (useApp)

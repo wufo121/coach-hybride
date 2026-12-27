@@ -83,10 +83,8 @@ function SeanceDuJour({ empeche }: { empeche: () => void }) {
           <Text style={s.autreAction}>Faire d'abord</Text>
         </Pressable>
       ) : null}
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}><Bouton titre="Je ne peux pas" variante="contour" onPress={empeche} /></View>
-        <View style={{ flex: 1 }}><Bouton titre="Vers ma montre" variante="contour" onPress={() => setMontre(true)} /></View>
-      </View>
+      <Bouton titre="Je ne peux pas" variante="contour" onPress={empeche} />
+      <Lien titre="Voir les étapes pour ma montre" onPress={() => setMontre(true)} />
       {montre ? <EnvoyerMontre id={seance.id} format={app.enReprise ? 'reprise' : 'normal'} fermer={() => setMontre(false)} /> : null}
     </>
   );

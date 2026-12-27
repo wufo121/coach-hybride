@@ -90,7 +90,8 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 - **Sauter une séance** (« Je ne peux pas » ou feu rouge) : le plan passe à la suivante, sans points et sans avancer. Rien de ce qui est gagné n'est perdu.
 - **Comptes d'avant** (progression en cases) : à l'ouverture, une semaine de cases devient 100 bornes et les objectifs suivent (`src/state/relecture.ts`).
 - **Rangs** : les points d'effort font changer la matière du disque : Gomme, Fonte, Acier, Bronze, Argent, Or (divisions I, II, III), puis Légende. Ils ne se perdent jamais. L'onglet Moi montre les 7 disques ; Progrès et records montre la comparaison avec tes semaines d'avant et les graphiques d'avancement. Règles : `src/core/rang.ts`.
-- **Montre Garmin** : « Vers ma montre » (sous la séance du jour, et dans la séance de course) montre la séance étape par étape et crée un vrai fichier d'entraînement `.FIT` (échauffement, fractions, récup, zones cardio ; séries et repos pour le renfo). On le copie dans `GARMIN/NewFiles` en branchant la montre en USB. L'envoi direct par Garmin Connect demande un accès développeur Garmin (à demander). Code : `src/core/montre.ts`.
+- **Montre Garmin** : le lien « Voir les étapes pour ma montre » (sous la séance du jour, et dans la séance de course) montre la séance étape par étape. Le fichier est replié en bas, car il demande un câble : l'app crée un vrai fichier d'entraînement `.FIT` (échauffement, fractions, récup, zones cardio ; séries et repos pour le renfo). On le copie dans `GARMIN/NewFiles` en branchant la montre en USB. L'envoi direct par Garmin Connect demande un accès développeur Garmin (à demander). Code : `src/core/montre.ts`.
+- **Repas** : un menu par défaut s'affiche tout de suite, les goûts l'affinent. Chaque repas a une part fixe de la journée : changer l'un ne modifie pas les autres. La source de protéines du plat est dosée d'abord, le reste complète les calories. Un repas coché est gardé tel quel. Aliments et gestes de cuisson : `src/core/aliments.ts` ; plats et portions : `src/core/repas.ts`.
 - Le plan est simulé par des règles (`planSemaine` dans `src/core/plan.ts`), en attendant le vrai calcul du plan. Le rythme est dans `src/core/rythme.ts`.
 
 ## Ce que l'app fait déjà
@@ -104,8 +105,8 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 | Séance de course : brief puis saisie de la durée, distance, dénivelé | Fait (montre : plus tard) |
 | Fin de séance : difficulté, points d'effort, record, avance sur la route | Fait |
 | Parcours : route sans fin peinte d'un seul tenant (6 décors qui se fondent l'un dans l'autre, 4 lumières), animaux, bateaux et météo animés, ravitos, bornes, villes-étapes, décor suivant caché dans les nuages, avatar qui court et laisse ses traces de pas | Fait |
-| Objectifs en villes-étapes sur la route (course, poids, force) | Fait |
-| Repas : goûts, semaine de repas, autre plat, repas mangés, liste de courses | Fait |
+| Objectifs en villes-étapes sur la route (course, Hyrox, trail, ultra, poids, force) | Fait |
+| Repas : menu par défaut, goûts, semaine de repas, recettes, autre plat, repas mangés, liste de courses | Fait |
 | Moi : disques des rangs, comparaison avec soi, graphique de régularité, effort, rythme, records, trophées, historique | Fait |
 | Profil : réglages, matériel, compte, suppression des données | Fait |
 | Session mémorisée, et données relues à l'ouverture (profil, objectifs, check-in du jour, séances, position sur la route) | Fait |

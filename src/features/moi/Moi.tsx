@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -14,13 +14,14 @@ import { avancement, avantDecor, BORNES_PAR_SEMAINE, decorA, decrireDecor, LEGEN
 import { Vignette } from '@/features/carte/Decouverte';
 import { FormulaireObjectif } from '@/features/objectifs/FormulaireObjectif';
 import { useProgres } from '@/features/progression/useProgres';
+import { useLargeur } from '@/hooks/use-largeur';
 import { useApp } from '@/state/store';
 
 /** Onglet Moi : mon avatar et mon rang, mon voyage, mes chiffres, puis les détails et les réglages. */
 export function Moi() {
   const { etat, effortsParSemaine } = useApp();
   const p = useProgres();
-  const { width } = useWindowDimensions();
+  const width = useLargeur();
   const { top } = useSafeAreaInsets();
   const [objectifs, setObjectifs] = useState(false);
   const rang = rangPour(p.points);

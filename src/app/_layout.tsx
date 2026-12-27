@@ -2,13 +2,14 @@ import { DefaultTheme, ThemeProvider } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
 import { BadgeEnv } from '@/components/badge-env';
 import { C } from '@/constants/couleurs';
 import { FICHIERS_POLICES } from '@/constants/polices';
+import { LARGEUR_APP } from '@/constants/theme';
 import { Demarrage } from '@/features/demarrage/Demarrage';
 import { Ouverture } from '@/features/ouverture/Ouverture';
 import { SeanceEnCours } from '@/features/seance/Seance';
@@ -43,9 +44,15 @@ export default function Racine() {
       <ThemeProvider value={THEME}>
         <StatusBar style="dark" />
         <AnimatedSplashOverlay />
-        <Contenu />
+        <View style={s.fond}><View style={s.colonne}><Contenu /></View></View>
         <BadgeEnv />
       </ThemeProvider>
     </AppProvider>
   );
 }
+
+// Sur ordinateur, l'app reste une colonne au centre de la fenêtre : boutons et décors gardent leur taille de téléphone.
+const s = StyleSheet.create({
+  fond: { flex: 1, backgroundColor: C.craie },
+  colonne: { flex: 1, ...(Platform.OS === 'web' ? { width: '100%', maxWidth: LARGEUR_APP, alignSelf: 'center', overflow: 'hidden' } : null) },
+});

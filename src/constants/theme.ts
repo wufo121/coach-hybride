@@ -63,4 +63,8 @@ export const Spacing = {
 
 // Place réservée en bas pour la barre d'onglets (sur le web : la barre d'app-tabs.web.tsx).
 export const BottomTabInset = Platform.select({ ios: 50, android: 80, web: 74 }) ?? 0;
-export const MaxContentWidth = 800;
+
+/** Sur ordinateur, toute l'app tient dans une colonne de cette largeur : la route y entre en entier (LARGEUR_MAX de la carte). */
+export const LARGEUR_APP = 560;
+/** Une feuille ouverte dans un Modal sort de la colonne : on la centre à la même largeur. */
+export const FEUILLE_CENTREE = Platform.OS === 'web' ? { width: '100%', maxWidth: LARGEUR_APP, alignSelf: 'center' } as const : {};

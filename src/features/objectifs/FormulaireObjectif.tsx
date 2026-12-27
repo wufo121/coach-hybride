@@ -5,25 +5,31 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bouton, Compteur, Discret, Ligne, Puce, Puces, Texte, Titre } from '@/components/ui';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { estAtteint, placerObjectif, pluriel } from '@/core';
+import { bornerKm, COURSES_VISEES, dureeLisible, estAtteint, libelleCourseVisee, placerObjectif, pluriel, type CourseVisee } from '@/core';
+import { FEUILLE_CENTREE } from '@/constants/theme';
 import { useApp } from '@/state/store';
 
 type Type = 'course' | 'poids' | 'force';
-const TEMPS: Record<string, number> = { '5 km': 20, '10 km': 40, Semi: 90, Marathon: 195 };
-const duree = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : `${min} min`);
 
 /** La feuille des objectifs : choisir une ville-étape sur la route, ou en retirer une. */
 export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
   const { etat, ajouterObjectif, supprimerObjectif } = useApp();
   const profil = etat.profil!;
   const [type, setType] = useState<Type>('course');
-  const [distance, setDistance] = useState('10 km');
-  const [minutes, setMinutes] = useState(40);
+  const [course, setCourse] = useState<CourseVisee>('10 km');
+  const [minutes, setMinutes] = useState(50);
+  const [km, setKm] = useState(40);
   const [poids, setPoids] = useState(profil.poidsCibleKg);
   const [exercice, setExercice] = useState('Squat');
   const [charge, setCharge] = useState(120);
   const [jours, setJours] = useState(28);
-  const libelle = type === 'course' ? `${distance} en ${duree(minutes)}` : type === 'poids' ? `Peser ${poids} kg` : `${exercice} à ${String(charge).replace('.', ',')} kg`;
+  const choisirCourse = (c: CourseVisee) => {
+    const depart = COURSES_VISEES[c];
+    setCourse(c);
+    if ('km' in depart) setKm(depart.km);
+    else setMinutes(depart.minutes);
+  };
+  const libelle = type === 'course' ? libelleCourseVisee(course, minutes, km) : type === 'poids' ? `Peser ${poids} kg` : `${exercice} à ${String(charge).replace('.', ',')} kg`;
   const { top } = useSafeAreaInsets();
   const borne = placerObjectif(libelle, jours, etat.bornes).borneCible;
 
@@ -38,8 +44,10 @@ export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
         </View>
         {type === 'course' ? (
           <>
-            <Puces>{Object.keys(TEMPS).map((d) => <Puce key={d} libelle={d} actif={distance === d} onPress={() => { setDistance(d); setMinutes(TEMPS[d]); }} />)}</Puces>
-            <Compteur libelle="Temps visé" valeur={duree(minutes)} onMoins={() => setMinutes(Math.max(10, minutes - 1))} onPlus={() => setMinutes(minutes + 1)} />
+            <Puces>{(Object.keys(COURSES_VISEES) as CourseVisee[]).map((c) => <Puce key={c} libelle={c} actif={course === c} onPress={() => choisirCourse(c)} />)}</Puces>
+            {'km' in COURSES_VISEES[course]
+              ? <Compteur libelle="Distance" valeur={`${km} km`} onMoins={() => setKm(bornerKm(course, km - 5))} onPlus={() => setKm(bornerKm(course, km + 5))} />
+              : <Compteur libelle="Temps visé" valeur={dureeLisible(minutes)} onMoins={() => setMinutes(Math.max(10, minutes - 1))} onPlus={() => setMinutes(minutes + 1)} />}
           </>
         ) : type === 'poids' ? (
           <Compteur libelle="Poids visé" valeur={`${poids} kg`} onMoins={() => setPoids(poids - 1)} onPlus={() => setPoids(poids + 1)} />
@@ -70,5 +78,5 @@ const s = StyleSheet.create({
   rang: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   resume: { backgroundColor: C.objectif, color: C.encre, borderRadius: 14, padding: 14, fontSize: 15, fontFamily: P.gras, overflow: 'hidden' },
   fond: { flex: 1, backgroundColor: 'rgba(18,41,31,0.5)' },
-  feuille: { flex: 1, backgroundColor: C.papier, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
+  feuille: { ...FEUILLE_CENTREE, flex: 1, backgroundColor: C.papier, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
 });

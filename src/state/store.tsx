@@ -8,7 +8,7 @@ import {
   avancerJours, dateLocale, joursEcoules,
   ajusterSeance, apresEtape, apresSaut, peutSauter, rangerCourse, rangMonte, rangPour, bilanSemaines, commencerPause, conseilFeuRouge, JOURS_REPRISE, prochainObjectif, RECUP, reprendre, type Format,
   nouveauSuivi, placerObjectif, pointsEffort, ratioDuSuivi,
-  AVATAR_DEPART, type Avatar, type CheckIn, type Etape, type Feu, type Gouts, type IdSeance, type ObjectifCarte, type Profil, type Seance, type Suivi,
+  AVATAR_DEPART, type Avatar, type CheckIn, type Etape, type Feu, type Gouts, type IdSeance, type ObjectifCarte, type Profil, type RepasServi, type Seance, type Suivi,
 } from '@/core';
 
 import { garderSession, lireSession, oublierSession } from './jeton';
@@ -60,7 +60,8 @@ type Etat = {
   avatar: Avatar;
   gouts: Gouts | null;
   decalages: Record<string, number>;
-  manges: Record<string, boolean>;
+  /** Les repas mangés aujourd'hui, gardés tels qu'ils ont été servis : plus rien ne les modifie. */
+  manges: Record<string, RepasServi>;
   coches: Record<string, boolean>;
   jeton: string | null;
   email: string | null;
@@ -314,11 +315,13 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
       maj((e) => ({ ...e, objectifs: e.objectifs.filter((o) => o.id !== id) }));
       if (idServeur !== undefined) envoyer((j) => api.supprimerObjectif(j, idServeur));
     },
-    definirGouts: (g: Gouts) => maj((e) => ({ ...e, gouts: g, decalages: {}, manges: {}, coches: {} })),
-    modifierGouts: () => maj((e) => ({ ...e, gouts: null })),
+    definirGouts: (g: Gouts) => maj((e) => ({ ...e, gouts: g, decalages: {}, coches: {} })),
     goutsOuDefaut: etat.gouts ?? GOUTS_PAR_DEFAUT,
     autrePlat: (cle: string) => maj((e) => ({ ...e, decalages: { ...e.decalages, [cle]: (e.decalages[cle] ?? 0) + 1 } })),
-    basculerMange: (cle: string) => maj((e) => ({ ...e, manges: { ...e.manges, [cle]: !e.manges[cle] } })),
+    basculerMange: (cle: string, repas: RepasServi) => maj((e) => {
+      const { [cle]: dejaMange, ...autres } = e.manges;
+      return { ...e, manges: dejaMange ? autres : { ...autres, [cle]: repas } };
+    }),
     basculerCoche: (nom: string) => maj((e) => ({ ...e, coches: { ...e.coches, [nom]: !e.coches[nom] } })),
     /** Compte existant : ses données remplacent celles de l'app. Compte sans données : il reçoit celles de l'app. */
     async seConnecter(email: string, motDePasse: string, nouveau: boolean): Promise<string | null> {

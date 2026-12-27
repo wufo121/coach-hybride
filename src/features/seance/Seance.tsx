@@ -152,7 +152,7 @@ function Course({ seance, onFin, onQuitter }: { seance: Seance; onFin: () => voi
         {seance.denivele ? <Texte>{seance.denivele} m de dénivelé.</Texte> : null}
         <Texte>Fais ta séance avec ou sans montre, puis reviens ici pour faire avancer ton avatar.</Texte>
         <Bouton titre="J'ai fini" onPress={onFin} />
-        <Bouton titre="Vers ma montre" variante="contour" onPress={() => setMontre(true)} />
+        <Lien titre="Voir les étapes pour ma montre" onPress={() => setMontre(true)} />
       </Scene>
       {montre ? <EnvoyerMontre id={seance.id} format={etat.format} fermer={() => setMontre(false)} /> : null}
     </>

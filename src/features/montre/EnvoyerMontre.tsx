@@ -1,21 +1,23 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Bloc, Bouton, Discret, Texte, Titre } from '@/components/ui';
+import { Bloc, Bouton, Discret, Lien, Texte, Titre } from '@/components/ui';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
+import { FEUILLE_CENTREE } from '@/constants/theme';
 import { encoderFit, entrainementPour, lignesMontre, nomFichierFit, type Format, type IdSeance } from '@/core';
 import { useApp } from '@/state/store';
 
 import { partagerFichier } from './partager';
 
 /**
- * « Envoyer sur ma montre » : la séance étape par étape, et le fichier .FIT pour une montre Garmin.
+ * La séance étape par étape, à recopier sur sa montre. Le fichier .FIT pour Garmin est replié en bas : il demande un câble USB.
  * L'envoi direct par Garmin Connect viendra quand Garmin aura validé l'accès développeur.
  */
 export function EnvoyerMontre({ id, format, fermer }: { id: IdSeance; format: Format; fermer: () => void }) {
   const { etat } = useApp();
   const [message, setMessage] = useState<string | null>(null);
+  const [fichier, setFichier] = useState(false);
   if (!etat.profil) return null;
   const entrainement = entrainementPour(id, etat.profil, format);
   const nom = nomFichierFit(entrainement);
@@ -47,22 +49,18 @@ export function EnvoyerMontre({ id, format, fermer }: { id: IdSeance; format: Fo
         ))}
         <Discret>Les zones suivent les zones cardio réglées sur ta montre.</Discret>
 
-        <Bouton titre="Fichier Garmin (.FIT)" onPress={telecharger} />
-        {message ? <Texte style={{ fontFamily: P.gras }}>{message}</Texte> : null}
-
-        <Bloc style={{ gap: 6 }}>
-          <Texte style={{ fontFamily: P.gras }}>Mettre la séance sur la montre</Texte>
-          <Discret>1. Branche ta montre à l'ordinateur avec son câble USB.</Discret>
-          <Discret>2. Ouvre le dossier GARMIN, puis NewFiles.</Discret>
-          <Discret>3. Copie le fichier dedans, puis débranche la montre.</Discret>
-          <Discret>4. La séance apparaît dans le menu Entraînements de la montre.</Discret>
-          <Discret>Depuis le téléphone : envoie-toi le fichier (mail, Drive) pour le copier depuis l'ordinateur.</Discret>
-        </Bloc>
-        <Bloc>
-          <Texte style={{ fontFamily: P.gras }}>Envoi direct par Garmin Connect : bientôt</Texte>
-          <Discret>Il faut d'abord que Garmin valide l'accès de Coach Hybride à son programme pour développeurs. Ensuite, un bouton enverra la séance sans câble.</Discret>
-        </Bloc>
-        <Bouton titre="Fermer" variante="contour" onPress={fermer} />
+        <Bouton titre="Fermer" onPress={fermer} />
+        {fichier ? (
+          <Bloc fond={C.papier} style={{ gap: 6, borderWidth: 1, borderColor: C.ligne }}>
+            <Texte style={{ fontFamily: P.gras }}>Fichier pour montre Garmin</Texte>
+            <Discret>Il faut un ordinateur et le câble USB de la montre. L'envoi sans câble viendra quand Garmin aura donné son accord.</Discret>
+            <Discret>1. Crée le fichier avec le bouton ci-dessous.</Discret>
+            <Discret>2. Branche la montre, ouvre son dossier GARMIN, puis NewFiles.</Discret>
+            <Discret>3. Copie le fichier dedans et débranche : la séance est dans le menu Entraînements.</Discret>
+            <Bouton titre="Créer le fichier .FIT" variante="contour" onPress={telecharger} />
+            {message ? <Texte style={{ fontFamily: P.gras }}>{message}</Texte> : null}
+          </Bloc>
+        ) : <Lien titre="J'ai une Garmin et un câble USB" onPress={() => setFichier(true)} />}
       </ScrollView>
     </View>
     </Modal>
@@ -71,7 +69,7 @@ export function EnvoyerMontre({ id, format, fermer }: { id: IdSeance; format: Fo
 
 const s = StyleSheet.create({
   fond: { flex: 1, backgroundColor: 'rgba(18,41,31,0.5)', justifyContent: 'flex-end' },
-  feuille: { backgroundColor: C.papier, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 12, paddingBottom: 40, marginTop: 60 },
+  feuille: { ...FEUILLE_CENTREE, backgroundColor: C.papier, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 12, paddingBottom: 40, marginTop: 60 },
   rang: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   fermerZone: { width: 48, height: 48, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
   fermer: { color: C.discret, fontSize: 20, fontFamily: P.gras },
