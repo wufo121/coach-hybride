@@ -1,0 +1,7 @@
+{
+  "name": "studio",
+  "private": true,
+  "description": "Dessine les images de l'app (voir README.md)",
+  "scripts": { "dessiner": "node dessiner.cjs" },
+  "dependencies": { "sharp": "^0.34.0" }
+}

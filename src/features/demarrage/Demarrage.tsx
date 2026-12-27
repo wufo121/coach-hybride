@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { Bouton, Compteur, Discret, Ecran, Puce, Puces, Barre, Texte, Titre } from '@/components/ui';
-import { KiloDit } from '@/components/ui/Kilo';
+import { apiDisponible } from '@/api/client';
+import { Bouton, Compteur, Discret, Ecran, Lien, Puce, Puces, Barre, Texte, Titre } from '@/components/ui';
 import { C } from '@/constants/couleurs';
+import { P } from '@/constants/polices';
 import { borner, dateDansSemaines, type ObjectifParallele, type Profil, type TypeCourse } from '@/core';
+import { Atelier } from '@/features/avatar/Atelier';
+import { Connexion } from '@/features/compte/Connexion';
+import { DecorCourse } from '@/features/seance/Decors';
 import { useApp } from '@/state/store';
 
 const COURSES: TypeCourse[] = ['Hyrox', '10 km', 'Semi', 'Marathon', 'Trail', 'Ultra-trail'];
@@ -15,9 +19,11 @@ export const ZONES = ['Genou', 'Dos', 'Épaule', 'Cheville'];
 
 const basculer = <T,>(liste: T[], x: T) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
 
-/** Les trois écrans de démarrage : profil, objectifs, entraînement. */
+/** Le démarrage : son avatar, puis trois écrans (profil, objectifs, entraînement). */
 export function Demarrage() {
-  const { creerProfil } = useApp();
+  const { creerProfil, etat } = useApp();
+  const [connexion, setConnexion] = useState(false);
+  const [avatarPret, setAvatarPret] = useState(false);
   const [etape, setEtape] = useState(0);
   const [semaines, setSemaines] = useState(16);
   const [consentement, setConsentement] = useState(false);
@@ -34,6 +40,25 @@ export function Demarrage() {
     creerProfil({ ...p, prenom: p.prenom.trim() || 'Athlète', course: p.course ? { ...p.course, date: dateDansSemaines(semaines) } : null });
   };
 
+  if (connexion) {
+    return (
+      <Ecran>
+        <Titre>Content de te revoir</Titre>
+        <Connexion />
+        <Bouton titre="Retour" variante="contour" onPress={() => setConnexion(false)} />
+      </Ecran>
+    );
+  }
+
+  if (!avatarPret) {
+    return (
+      <Atelier titre="Crée ton avatar" bas={<>
+        <Bouton titre="C'est moi" onPress={() => setAvatarPret(true)} />
+        {apiDisponible && !etat.jeton ? <Lien titre="J'ai déjà un compte" onPress={() => setConnexion(true)} /> : null}
+      </>} />
+    );
+  }
+
   return (
     <Ecran>
       <Discret>Étape {etape + 1}/3</Discret>
@@ -42,8 +67,9 @@ export function Demarrage() {
 
       {etape === 0 ? (
         <>
-          <KiloDit texte="Salut, moi c'est Kilo. On règle ton profil en une minute." />
-          <TextInput style={s.champ} placeholder="Ton prénom" placeholderTextColor={C.discretSombre} value={p.prenom} onChangeText={(prenom) => maj({ prenom })} autoComplete="given-name" />
+          <View style={s.accueil}><DecorCourse /></View>
+          <Texte>À toi de jouer. On règle ton profil en une minute.</Texte>
+          <TextInput style={s.champ} placeholder="Ton prénom" placeholderTextColor={C.discret} value={p.prenom} onChangeText={(prenom) => maj({ prenom })} autoComplete="given-name" />
           <View>
             <Compteur libelle="Âge" valeur={`${p.age} ans`} onMoins={() => maj({ age: borner('age', p.age - 1) })} onPlus={() => maj({ age: borner('age', p.age + 1) })} />
             <Compteur libelle="Poids" valeur={`${p.poidsKg} kg`} onMoins={() => { const v = borner('poidsKg', p.poidsKg - 1); maj({ poidsKg: v, poidsCibleKg: v }); }} onPlus={() => { const v = borner('poidsKg', p.poidsKg + 1); maj({ poidsKg: v, poidsCibleKg: v }); }} />
@@ -64,7 +90,7 @@ export function Demarrage() {
           </Puces>
           {p.course ? (
             <View>
-              <TextInput style={s.champ} placeholder="Nom de la course" placeholderTextColor={C.discretSombre} value={p.course.nom} onChangeText={(nom) => maj({ course: { ...p.course!, nom } })} />
+              <TextInput style={s.champ} placeholder="Nom de la course" placeholderTextColor={C.discret} value={p.course.nom} onChangeText={(nom) => maj({ course: { ...p.course!, nom } })} />
               {p.course.type === 'Trail' || p.course.type === 'Ultra-trail' ? (
                 <Compteur libelle="Distance" valeur={`${p.course.km} km`} onMoins={() => maj({ course: { ...p.course!, km: Math.max(15, p.course!.km - 5) } })} onPlus={() => maj({ course: { ...p.course!, km: p.course!.km + 5 } })} />
               ) : null}
@@ -101,14 +127,15 @@ export function Demarrage() {
       ) : null}
 
       <View style={{ gap: 10, marginTop: 8 }}>
-        <Bouton titre={etape === 2 ? 'Créer mon plan' : 'Continuer'} variante="clair" inactif={etape === 2 && !consentement} onPress={suivant} />
-        {etape > 0 ? <Bouton titre="Retour" variante="contour" onPress={() => setEtape(etape - 1)} /> : null}
+        <Bouton titre={etape === 2 ? 'Créer mon plan' : 'Continuer'} inactif={etape === 2 && !consentement} onPress={suivant} />
+        <Bouton titre="Retour" variante="contour" onPress={() => (etape > 0 ? setEtape(etape - 1) : setAvatarPret(false))} />
       </View>
     </Ecran>
   );
 }
 
 const s = StyleSheet.create({
-  champ: { minHeight: 54, borderRadius: 27, backgroundColor: C.encre2, color: C.ivoire, fontSize: 17, fontWeight: '600', paddingHorizontal: 20, marginBottom: 6 },
-  question: { fontSize: 18, fontWeight: '700' },
+  accueil: { height: 230, marginHorizontal: -20 },
+  champ: { minHeight: 54, borderRadius: 18, backgroundColor: C.craie, color: C.nuit, fontSize: 17, fontFamily: P.demi, paddingHorizontal: 20, marginBottom: 6 },
+  question: { fontSize: 18, fontFamily: P.gras },
 });

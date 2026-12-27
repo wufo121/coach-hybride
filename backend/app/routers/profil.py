@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Response, status
 from sqlmodel import Session, delete, select
 
 from ..db import get_session
-from ..models import CheckIn, DouleurHebdo, Objectif, Profil, Seance, Utilisateur
+from ..models import Carte, CheckIn, DouleurHebdo, Objectif, Profil, Seance, Utilisateur
 from ..schemas import ProfilMaj
 from ..security import utilisateur_courant
 
@@ -39,14 +39,14 @@ def exporter(user: Utilisateur = Depends(utilisateur_courant), session: Session 
     return {
         "email": user.email,
         "profil": session.get(Profil, user.id).model_dump(mode="json"),
-        "objectifs": tout(Objectif), "checkins": tout(CheckIn), "seances": tout(Seance), "douleurs": tout(DouleurHebdo),
+        "carte": tout(Carte), "objectifs": tout(Objectif), "checkins": tout(CheckIn), "seances": tout(Seance), "douleurs": tout(DouleurHebdo),
     }
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
 def supprimer(user: Utilisateur = Depends(utilisateur_courant), session: Session = Depends(get_session)) -> Response:
     """RGPD : supprime le compte et toutes ses données."""
-    for table in (Objectif, CheckIn, Seance, DouleurHebdo):
+    for table in (Carte, Objectif, CheckIn, Seance, DouleurHebdo):
         session.exec(delete(table).where(table.user_id == user.id))
     session.exec(delete(Profil).where(Profil.user_id == user.id))
     session.delete(user)

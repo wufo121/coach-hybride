@@ -72,8 +72,8 @@ describe('profil et textes', () => {
     expect(dateDansSemaines(2, new Date(2026, 10, 13, 0, 30))).toBe('2026-11-27');
   });
   it('accorde au pluriel', () => {
-    expect(pluriel(1, 'case')).toBe('1 case');
-    expect(pluriel(3, 'case')).toBe('3 cases');
+    expect(pluriel(1, 'séance')).toBe('1 séance');
+    expect(pluriel(3, 'séance')).toBe('3 séances');
   });
 });
 

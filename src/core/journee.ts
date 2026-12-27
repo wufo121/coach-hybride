@@ -16,11 +16,13 @@ export type Suivi = {
   serieJours: number;
   /** Vrai dès qu'un check-in a été validé aujourd'hui. */
   checkinDuJour: boolean;
-  /** Semaines commencées depuis le début du plan (0 = la première) : sert au rythme (rythme.ts). */
+  /** Semaines commencées depuis le début du plan (0 = la première) : le bilan ne s'affiche qu'une fois par semaine. */
   semaine: number;
-  /** Cases finies cette semaine, et celles des semaines passées (bilan du dimanche, voir aleas.ts). */
-  casesSemaine: number;
-  casesPassees: number[];
+  /** Étapes du plan finies cette semaine, et celles des semaines passées (bilan du dimanche, voir aleas.ts). */
+  etapesSemaine: number;
+  etapesPassees: number[];
+  /** Séances sautées cette semaine : elles comptent dans le plafond de la semaine (rythme.ts). */
+  sauteesSemaine: number;
   /** Jours de pause restants (malade, blessé, voyage) : le plan et la série sont gelés. */
   pause: number;
   /** Jours de reprise restants après une pause : séances allégées. */
@@ -34,7 +36,7 @@ export const jourDeLaSemaine = (d: Date = new Date()) => (d.getDay() + 6) % 7;
 
 export function nouveauSuivi(jourSemaine: number = jourDeLaSemaine()): Suivi {
   return { jourSemaine, pointsSemaine: 0, seancesSemaine: 0, chargesPassees: [], pointsParJour: [0], serieJours: 0, checkinDuJour: false, semaine: 0,
-    casesSemaine: 0, casesPassees: [], pause: 0, reprise: 0 };
+    etapesSemaine: 0, etapesPassees: [], sauteesSemaine: 0, pause: 0, reprise: 0 };
 }
 
 /** Refaire le check-in le même jour ne rallonge pas la série. */
@@ -48,7 +50,10 @@ export function apresSeance(s: Suivi, points: number): Suivi {
   return { ...s, pointsSemaine: s.pointsSemaine + points, seancesSemaine: s.seancesSemaine + 1, pointsParJour };
 }
 
-export const apresCase = (s: Suivi): Suivi => ({ ...s, casesSemaine: s.casesSemaine + 1 });
+export const apresEtape = (s: Suivi): Suivi => ({ ...s, etapesSemaine: s.etapesSemaine + 1 });
+
+/** Des séances sautées : pas de points, pas de route. */
+export const apresSaut = (s: Suivi, seances: number): Suivi => ({ ...s, sauteesSemaine: s.sauteesSemaine + seances });
 
 /** Met le plan en pause pour quelques jours. */
 export const commencerPause = (s: Suivi, jours: number): Suivi => ({ ...s, pause: Math.max(1, jours), reprise: 0 });
@@ -72,11 +77,26 @@ export function lendemain(s: Suivi, joursReprise = 7): Suivi {
   };
   if (s.jourSemaine < 6) return { ...base, jourSemaine: s.jourSemaine + 1 };
   return {
-    ...base, jourSemaine: 0, pointsSemaine: 0, seancesSemaine: 0, casesSemaine: 0,
+    ...base, jourSemaine: 0, pointsSemaine: 0, seancesSemaine: 0, etapesSemaine: 0, sauteesSemaine: 0,
     semaine: enPause ? s.semaine : s.semaine + 1,
-    casesPassees: enPause ? s.casesPassees : [...s.casesPassees, s.casesSemaine].slice(-SEMAINES_GARDEES),
+    etapesPassees: enPause ? s.etapesPassees : [...s.etapesPassees, s.etapesSemaine].slice(-SEMAINES_GARDEES),
     chargesPassees: [...s.chargesPassees, s.pointsSemaine].slice(-SEMAINES_GARDEES),
   };
+}
+
+/** Nombre de jours entre une date AAAA-MM-JJ et aujourd'hui, à l'heure du téléphone. Jamais négatif (horloge reculée, voyage). */
+export function joursEcoules(depuis: string, aujourdhui: Date = new Date()): number {
+  const debut = new Date(`${depuis}T00:00:00`);
+  const fin = new Date(aujourdhui.getFullYear(), aujourdhui.getMonth(), aujourdhui.getDate());
+  // L'arrondi absorbe les jours de 23 h et 25 h (changements d'heure).
+  return Math.max(0, Math.round((fin.getTime() - debut.getTime()) / 86_400_000));
+}
+
+/** Applique `lendemain` pour chaque jour écoulé (0 : rien ne change). */
+export function avancerJours(s: Suivi, jours: number, joursReprise = 7): Suivi {
+  let suivi = s;
+  for (let i = 0; i < jours; i++) suivi = lendemain(suivi, joursReprise);
+  return suivi;
 }
 
 /**

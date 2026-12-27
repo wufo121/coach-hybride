@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Barre, Bouton, Discret, Ecran, Ligne, Puce, Puces, Section, Texte, Titre } from '@/components/ui';
-import { KiloDit } from '@/components/ui/Kilo';
+import { AvatarDit } from '@/components/ui/avatar/Avatar';
 import { C } from '@/constants/couleurs';
+import { P } from '@/constants/polices';
 import {
   besoinsDuJour, besoinsMoyens, CRENEAUX, GOUTS_PAR_DEFAUT, listeDeCourses, nomPlat, planDuJour, quantiteLisible, RAYONS,
   remplacer, SEANCES, type Gouts,
@@ -29,21 +30,21 @@ function ChoixDesGouts() {
     <Ecran>
       <Discret>Repas · étape 1 sur 2</Discret>
       <Titre>Tes goûts</Titre>
-      <KiloDit texte="Dis-moi ce que tu aimes, je m'occupe du menu et des courses." />
-      <Texte style={{ fontWeight: '700', fontSize: 18 }}>Régime</Texte>
+      <AvatarDit texte="Dis-moi ce que tu aimes, je m'occupe du menu et des courses." />
+      <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>Régime</Texte>
       <Puces>
         <Puce libelle="Omnivore" actif={!g.vegetarien} onPress={() => setG({ ...g, vegetarien: false })} />
         <Puce libelle="Végétarien" actif={g.vegetarien} onPress={() => setG({ ...g, vegetarien: true })} />
       </Puces>
-      <Texte style={{ fontWeight: '700', fontSize: 18 }}>J'adore</Texte>
+      <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>J'adore</Texte>
       <Puces>{AIME.map((x) => <Puce key={x} libelle={x} actif={g.adore.includes(x)} onPress={() => setG({ ...g, adore: basculer(g.adore, x), aimePas: g.aimePas.filter((y) => y !== x) })} />)}</Puces>
-      <Texte style={{ fontWeight: '700', fontSize: 18 }}>Je n'aime pas</Texte>
+      <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>Je n'aime pas</Texte>
       <Puces>{AIME_PAS.map((x) => <Puce key={x} libelle={x} actif={g.aimePas.includes(x)} onPress={() => setG({ ...g, aimePas: basculer(g.aimePas, x), adore: g.adore.filter((y) => y !== x) })} />)}</Puces>
-      <Texte style={{ fontWeight: '700', fontSize: 18 }}>Sans</Texte>
+      <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>Sans</Texte>
       <Puces>{['lactose', 'gluten', 'fruits à coque', 'poisson'].map((x) => <Puce key={x} libelle={x.charAt(0).toUpperCase() + x.slice(1)} actif={g.sans.includes(x)} onPress={() => setG({ ...g, sans: basculer(g.sans, x) })} />)}</Puces>
-      <Texte style={{ fontWeight: '700', fontSize: 18 }}>Temps en cuisine</Texte>
+      <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>Temps en cuisine</Texte>
       <Puces>{[15, 30, 45].map((x) => <Puce key={x} libelle={`${x} min max`} actif={g.tempsMaxMin === x} onPress={() => setG({ ...g, tempsMaxMin: x })} />)}</Puces>
-      <Texte style={{ fontWeight: '700', fontSize: 18 }}>Budget</Texte>
+      <Texte style={{ fontFamily: P.gras, fontSize: 18 }}>Budget</Texte>
       <Puces>{[1, 2, 3].map((x) => <Puce key={x} libelle={'€'.repeat(x)} actif={g.budget === x} onPress={() => setG({ ...g, budget: x })} />)}</Puces>
       <Bouton titre="Générer ma semaine" onPress={() => definirGouts(g)} />
     </Ecran>
@@ -75,12 +76,12 @@ function Semaine({ gouts }: { gouts: Gouts }) {
   return (
     <Ecran>
       <View style={{ backgroundColor: C.accent, marginHorizontal: -20, marginTop: -20, padding: 20, gap: 8, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
-        <Text style={{ color: C.blanc, fontWeight: '600' }}>{['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'][jour]} · {semaine ? 'semaine prochaine' : 'cette semaine'}</Text>
-        <Titre taille={72} style={{ color: C.blanc }}>{besoins.kcal} <Text style={{ fontSize: 24 }}>kcal</Text></Titre>
+        <Text style={{ color: C.blanc, fontFamily: P.demi }}>{['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'][jour]} · {semaine ? 'semaine prochaine' : 'cette semaine'}</Text>
+        <Titre taille={64} style={{ color: C.blanc }}>{besoins.kcal} <Text style={{ fontSize: 24 }}>kcal</Text></Titre>
         <View style={{ height: 12, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.3)', overflow: 'hidden' }}>
           <View style={{ width: `${Math.min(100, (mange / besoins.kcal) * 100)}%`, height: 12, backgroundColor: C.blanc }} />
         </View>
-        <Text style={{ color: C.blanc, fontWeight: '600' }}>{mange} kcal mangées · protéines {besoins.proteinesG} g · glucides {besoins.glucidesG} g · lipides {besoins.lipidesG} g</Text>
+        <Text style={{ color: C.blanc, fontFamily: P.demi }}>{mange} kcal mangées · protéines {besoins.proteinesG} g · glucides {besoins.glucidesG} g · lipides {besoins.lipidesG} g</Text>
       </View>
 
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -101,18 +102,18 @@ function Semaine({ gouts }: { gouts: Gouts }) {
             const k = cle(c);
             const fait = !!etat.manges[k];
             return (
-              <View key={k} style={{ borderBottomWidth: 1, borderColor: C.encre3, paddingBottom: 10, gap: 8 }}>
+              <View key={k} style={{ borderBottomWidth: 1, borderColor: C.ligne, paddingBottom: 10, gap: 8 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: fait }} accessibilityLabel={`${CRENEAUX[c]} mangé`} onPress={() => app.basculerMange(k)}
-                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: fait ? C.accent : C.encre2, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: C.blanc, fontWeight: '900' }}>{fait ? '✓' : ''}</Text>
+                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: fait ? C.accent : C.craie, borderWidth: fait ? 0 : 2, borderColor: C.ligne, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: C.blanc, fontFamily: P.gras }}>{fait ? '✓' : ''}</Text>
                   </Pressable>
                   <Pressable style={{ flex: 1 }} onPress={() => setOuvert(ouvert === k ? null : k)}>
                     <Discret>{CRENEAUX[c]} · {plat.minutes} min</Discret>
-                    <Texte style={{ fontWeight: '700', textDecorationLine: fait ? 'line-through' : 'none' }}>{nomPlat(plat, gouts)}</Texte>
+                    <Texte style={{ fontFamily: P.gras, textDecorationLine: fait ? 'line-through' : 'none' }}>{nomPlat(plat, gouts)}</Texte>
                     <Discret>{Math.round((plat.kcal * facteur) / 10) * 10} kcal · {Math.round(plat.proteines * facteur)} g prot.</Discret>
                   </Pressable>
-                  <Puce libelle="↻" onPress={() => app.autrePlat(k)} />
+                  <Puce libelle="Changer" onPress={() => app.autrePlat(k)} />
                 </View>
                 {ouvert === k ? plat.ingredients.map((i) => (
                   <View key={i.nom} style={{ flexDirection: 'row', justifyContent: 'space-between', marginLeft: 56 }}>
@@ -133,7 +134,7 @@ function Semaine({ gouts }: { gouts: Gouts }) {
               return (
                 <Pressable key={`${l.nom}${l.unite}`} accessibilityRole="checkbox" accessibilityState={{ checked: coche }} onPress={() => app.basculerCoche(l.nom)}>
                   <Ligne>
-                    <Texte style={{ flex: 1, fontWeight: '600', textDecorationLine: coche ? 'line-through' : 'none', color: coche ? C.discretSombre : C.ivoire }}>{coche ? '✓ ' : ''}{l.nom}</Texte>
+                    <Texte style={{ flex: 1, fontFamily: P.demi, textDecorationLine: coche ? 'line-through' : 'none', color: coche ? C.discret : C.nuit }}>{coche ? '✓ ' : ''}{l.nom}</Texte>
                     <Discret>{quantiteLisible(l.quantite, l.unite, true)}</Discret>
                   </Ligne>
                 </Pressable>

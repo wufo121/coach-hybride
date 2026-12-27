@@ -7,14 +7,21 @@ coach-hybride/
 ├─ src/
 │  ├─ app/              Les routes. Un fichier = une adresse. Ils réexportent juste un écran.
 │  │  ├─ _layout.tsx    Choisit quoi afficher : démarrage, séance en cours, ou les onglets
-│  │  ├─ index.tsx      Aujourd'hui      ├─ carte.tsx    Carte
-│  │  ├─ repas.tsx      Repas            ├─ progres.tsx  Progrès      └─ profil.tsx  Profil
+│  │  ├─ index.tsx      Parcours (l'accueil)
+│  │  ├─ repas.tsx      Repas
+│  │  └─ moi/           Moi, et ses deux pages : progres.tsx et profil.tsx
 │  ├─ features/         Les écrans, un dossier par fonctionnalité
 │  │  ├─ demarrage/     Profil, objectifs, rythme (3 étapes)
+│  │  ├─ ouverture/     Chargement, serveur injoignable, session expirée
+│  │  ├─ compte/        Formulaire de connexion
 │  │  ├─ checkin/       Les 4 questions du matin
-│  │  ├─ aujourdhui/    Feu du jour, phrase de Kilo, séance, raccourcis
-│  │  ├─ seance/        Force guidée (séries, chrono de repos), course, fin de séance
-│  │  ├─ carte/         La carte infinie, son décor, le formulaire d'objectif
+│  │  ├─ sentier/       L'accueil : la carte en fond, et la feuille du bas (check-in, séance, pause, bilan)
+│  │  ├─ avatar/        L'atelier : choisir son apparence
+│  │  ├─ carte/         La route : fresque, vivants et météo, bornes, ravitos, villes-étapes, avatar qui court
+│  │  ├─ objectifs/     Le formulaire d'objectif
+│  │  ├─ seance/        Force guidée (une série = un disque de plus sur la barre), course, fin de séance
+│  │  ├─ montre/        Envoi de la séance vers la montre
+│  │  ├─ moi/           Les disques des rangs
 │  │  ├─ repas/         Goûts, repas de la semaine, liste de courses
 │  │  ├─ progression/   Effort, rythme, records, trophées, historique
 │  │  └─ profil/        Réglages, matériel, compte, suppression des données
@@ -22,26 +29,33 @@ coach-hybride/
 │  │  ├─ feu.ts         Feu vert, orange, rouge
 │  │  ├─ effort.ts      Points d'effort, ratio de charge, max estimé
 │  │  ├─ plan.ts        Semaine type par objectif, adaptation au feu
-│  │  ├─ carte.ts       Cases, zones, placement des objectifs
+│  │  ├─ carte.ts       Étapes du plan, placement des objectifs
+│  │  ├─ voyage.ts      La route : bornes par séance, ravitos, décors, villes-étapes
+│  │  ├─ avatar.ts      Les choix de l'avatar et les pièces à gagner
 │  │  ├─ exercices.ts   Exercices selon le matériel
 │  │  ├─ nutrition.ts   Calories et macros du jour
 │  │  ├─ repas.ts       Plats, goûts, plan de la semaine, courses
-│  │  └─ *.test.ts      23 tests
-│  ├─ state/store.tsx   L'état de l'app et toutes les actions (useApp)
+│  │  └─ *.test.ts      114 tests avec ceux de state/
+│  ├─ state/            L'état de l'app
+│  │  ├─ store.tsx      L'état et toutes les actions (useApp)
+│  │  ├─ session.ts     L'ouverture : session gardée, jeton expiré, serveur injoignable
+│  │  ├─ relecture.ts   Traduit les données du serveur vers l'état de l'app
+│  │  └─ jeton.ts       Garde le jeton sur le téléphone (jeton.web.ts : dans le navigateur)
 │  ├─ api/client.ts     Toutes les requêtes vers le backend
-│  ├─ components/ui/    Boutons, puces, compteurs, barres, Kilo
-│  └─ constants/        Couleurs
+│  ├─ components/ui/    Boutons, puces, compteurs, barres, confettis, et `avatar/` (dessin et poses de l'avatar)
+│  └─ constants/        Couleurs, polices, et la liste des images
+├─ studio/              Les scripts Node qui dessinent les images (voir studio/README.md)
 └─ backend/
    ├─ app/
    │  ├─ main.py        Point d'entrée FastAPI
    │  ├─ config.py      Réglages (.env)
    │  ├─ db.py          Connexion à la base
-   │  ├─ models.py      Les 6 tables
+   │  ├─ models.py      Les 7 tables
    │  ├─ schemas.py     Ce que l'API reçoit et renvoie
    │  ├─ security.py    Mots de passe et jetons de connexion
    │  ├─ routers/       auth, profil, suivi (objectifs, check-ins, séances), risque
    │  └─ services/      Calculs partagés (points d'effort, ratio)
-   └─ tests/            8 tests
+   └─ tests/            14 tests
 ```
 
 ## Qui parle à qui
@@ -68,8 +82,9 @@ Le code est le même dans les deux cas : seule la ligne `DATABASE_URL` de `backe
 | Table | Contenu |
 | --- | --- |
 | `utilisateur` | E-mail et mot de passe haché |
-| `profil` | Profil, matériel, goûts, case actuelle sur la carte, date du consentement santé |
-| `objectif` | Libellé, délai, case de départ et case cible |
+| `profil` | Profil, matériel, goûts, étape du plan (`case_actuelle`), date du consentement santé |
+| `carte` | Étape du plan, efforts déjà faits, course visée, suivi (série, semaine, pause, avatar, `route` : bornes et villes-étapes), records |
+| `objectif` | Libellé, délai (`case_depart` et `case_cible` ne servent plus qu'aux comptes d'avant la route) |
 | `checkin` | Les 4 réponses du jour, le feu et sa raison (un par jour) |
 | `seance` | Séance faite, durée, difficulté, points d'effort, séries |
 | `douleurhebdo` | Question hebdomadaire sur les blessures : les étiquettes du futur modèle de risque |
@@ -81,10 +96,11 @@ Le code est le même dans les deux cas : seule la ligne `DATABASE_URL` de `backe
 | `POST /auth/inscription`, `POST /auth/connexion` | Créer un compte, se connecter (renvoie un jeton) |
 | `GET /moi`, `PATCH /moi` | Lire et modifier le profil |
 | `GET /moi/export`, `DELETE /moi` | RGPD : exporter ses données, supprimer son compte |
+| `GET /carte`, `PUT /carte` | Lire et enregistrer la position sur la carte (c'est l'app qui la tient) |
 | `GET /objectifs`, `POST /objectifs`, `DELETE /objectifs/{id}` | Objectifs, placés sur la carte par le serveur |
 | `PUT /checkins`, `GET /checkins` | Check-in du jour |
-| `POST /seances`, `GET /seances` | Enregistrer une séance (calcule les points, avance d'une case) |
-| `GET /progression` | Points des 7 derniers jours, ratio, rythme, case actuelle |
+| `POST /seances`, `GET /seances` | Enregistrer une séance (calcule les points ; avance d'une étape seulement si l'app n'a pas enregistré de carte) |
+| `GET /progression` | Points des 7 derniers jours, ratio, rythme, étape du plan |
 | `GET /risque` | Niveau de risque (règle du ratio pour l'instant) |
 | `PUT /douleurs` | Réponse hebdomadaire sur les blessures |
 

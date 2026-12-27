@@ -1,46 +1,67 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Barre, Bouton, Ecran, Puce, Puces, Texte, Titre } from '@/components/ui';
-import { KiloDit } from '@/components/ui/Kilo';
+import { Bandeau, Barre, Discret, Lien, Puce, Puces, Titre } from '@/components/ui';
 import type { CheckIn as Reponses } from '@/core';
 import { useApp } from '@/state/store';
 
-const QUESTIONS: { cle: 'sommeil' | 'courbatures' | 'douleur' | 'stress'; titre: string; choix: string[] }[] = [
-  { cle: 'sommeil', titre: 'Sommeil', choix: ['Mauvais', 'Moyen', 'Bon'] },
-  { cle: 'courbatures', titre: 'Courbatures', choix: ['Aucune', 'Légères', 'Marquées', 'Fortes'] },
-  { cle: 'douleur', titre: 'Douleur', choix: ['Aucune', 'Gêne', 'Douleur'] },
-  { cle: 'stress', titre: 'Stress', choix: ['Faible', 'Moyen', 'Élevé'] },
+type Cle = 'sommeil' | 'courbatures' | 'douleur' | 'stress';
+const QUESTIONS: { cle: Cle; titre: string; choix: string[] }[] = [
+  { cle: 'sommeil', titre: 'Tu as bien dormi ?', choix: ['Mal', 'Moyen', 'Bien'] },
+  { cle: 'courbatures', titre: 'Des courbatures ?', choix: ['Aucune', 'Légères', 'Marquées', 'Fortes'] },
+  { cle: 'douleur', titre: 'Une douleur ?', choix: ['Aucune', 'Une gêne', 'Une douleur'] },
+  { cle: 'stress', titre: 'Et le stress ?', choix: ['Faible', 'Moyen', 'Élevé'] },
 ];
 const ZONES = ['Genou', 'Dos', 'Épaule', 'Cheville', 'Hanche', 'Mollet'];
 
-/** Le check-in du matin : 4 réponses, puis le feu du jour. */
+/** Le check-in du matin, dans la feuille du parcours : une question à la fois, on touche, on passe à la suivante. */
 export function CheckIn() {
   const { validerCheckIn } = useApp();
-  const [r, setR] = useState<Partial<Record<string, number>>>({});
+  const [r, setR] = useState<Partial<Record<Cle, number>>>({});
+  const [i, setI] = useState(0);
+  const [zoneDemandee, setZoneDemandee] = useState(false);
   const [zone, setZone] = useState<string | undefined>();
-  const faites = QUESTIONS.filter((q) => r[q.cle] !== undefined).length;
+  const q = QUESTIONS[i];
+
+  const repondre = (valeur: number) => {
+    const suite = { ...r, [q.cle]: valeur };
+    setR(suite);
+    if (q.cle === 'douleur') {
+      setZone(undefined);
+      if (valeur > 0) return setZoneDemandee(true);
+    }
+    if (i + 1 < QUESTIONS.length) return setI(i + 1);
+    validerCheckIn({ ...(suite as unknown as Reponses), zoneDouleur: (suite.douleur ?? 0) > 0 ? zone : undefined });
+  };
+  const choisirZone = (z?: string) => { setZone(z); setZoneDemandee(false); setI(i + 1); };
+  const retour = () => (zoneDemandee ? setZoneDemandee(false) : setI(i - 1));
 
   return (
-    <Ecran>
-      <Titre taille={56}>Check-in</Titre>
-      <Barre ratio={faites / 4} hauteur={6} />
-      <KiloDit texte="Bien dormi ? Dis-moi tout, quatre réponses suffisent." />
-      {QUESTIONS.map((q) => (
-        <View key={q.cle} style={{ gap: 10 }}>
-          <Texte style={{ fontSize: 18, fontWeight: '700' }}>{q.titre}</Texte>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {q.choix.map((libelle, i) => <Puce key={libelle} etire libelle={libelle} actif={r[q.cle] === i} onPress={() => setR({ ...r, [q.cle]: i })} />)}
-          </View>
-          {q.cle === 'douleur' && (r.douleur ?? 0) > 0 ? (
-            <Puces>{ZONES.map((z) => <Puce key={z} libelle={z} actif={zone === z} onPress={() => setZone(z)} />)}</Puces>
-          ) : null}
+    <View style={{ gap: 14 }}>
+      <Bandeau gauche="Check-in du matin" droite={`${i + 1} sur ${QUESTIONS.length}`} />
+      <Barre ratio={(i + 1) / QUESTIONS.length} hauteur={8} />
+      <Titre taille={30}>{zoneDemandee ? 'Où ça ?' : q.titre}</Titre>
+      {zoneDemandee ? (
+        <Puces>
+          {ZONES.map((z) => <Puce key={z} libelle={z} actif={zone === z} onPress={() => choisirZone(z)} />)}
+          <Puce libelle="Ailleurs" onPress={() => choisirZone()} />
+        </Puces>
+      ) : (
+        <View style={q.choix.length > 3 ? s.grille : s.rang}>
+          {q.choix.map((libelle, n) => (
+            <View key={libelle} style={q.choix.length > 3 ? s.moitie : { flex: 1 }}>
+              <Puce haute libelle={libelle} actif={r[q.cle] === n} onPress={() => repondre(n)} />
+            </View>
+          ))}
         </View>
-      ))}
-      <Bouton
-        titre="Mon feu du jour" variante="clair" inactif={faites < 4}
-        onPress={() => validerCheckIn({ ...(r as unknown as Reponses), zoneDouleur: (r.douleur ?? 0) > 0 ? zone : undefined })}
-      />
-    </Ecran>
+      )}
+      {i > 0 || zoneDemandee ? <Lien titre="Revenir" onPress={retour} /> : <Discret style={{ textAlign: 'center' }}>Quatre réponses, et ta séance s'adapte à ta forme.</Discret>}
+    </View>
   );
 }
+
+const s = StyleSheet.create({
+  rang: { flexDirection: 'row', gap: 8 },
+  grille: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  moitie: { flexGrow: 1, flexBasis: '45%' },
+});

@@ -1,0 +1,47 @@
+// Les images du parcours, dessinées par les scripts du dossier studio/ (voir studio/README.md pour les refaire).
+/** La fresque : 12 bandes de 100 bornes qui se suivent sans raccord, puis recommencent. Deux par paysage. */
+export const BANDES = [
+  require('@/assets/images/rendus/bande-0.webp'), require('@/assets/images/rendus/bande-1.webp'),
+  require('@/assets/images/rendus/bande-2.webp'), require('@/assets/images/rendus/bande-3.webp'),
+  require('@/assets/images/rendus/bande-4.webp'), require('@/assets/images/rendus/bande-5.webp'),
+  require('@/assets/images/rendus/bande-6.webp'), require('@/assets/images/rendus/bande-7.webp'),
+  require('@/assets/images/rendus/bande-8.webp'), require('@/assets/images/rendus/bande-9.webp'),
+  require('@/assets/images/rendus/bande-10.webp'), require('@/assets/images/rendus/bande-11.webp'),
+];
+/** Le tout début du voyage : la première bande, et ce qu'on voit dessous. */
+export const DEPART = { bande: require('@/assets/images/rendus/bande-depart.webp'), avant: require('@/assets/images/rendus/bande-avant.webp') };
+
+/** Ce qui bouge sur la fresque. Les places sont dans fresque.json, écrit par studio/mondes.cjs. */
+export const VIVANTS: Record<string, number> = {
+  canard: require('@/assets/images/rendus/vie-canard.webp'), voilier: require('@/assets/images/rendus/vie-voilier.webp'),
+  voilierBleu: require('@/assets/images/rendus/vie-voilierBleu.webp'), voilierLilas: require('@/assets/images/rendus/vie-voilierLilas.webp'),
+  renard: require('@/assets/images/rendus/vie-renard.webp'), crabe: require('@/assets/images/rendus/vie-crabe.webp'),
+  papillon: require('@/assets/images/rendus/vie-papillon.webp'), papillonJaune: require('@/assets/images/rendus/vie-papillonJaune.webp'),
+  mouette: require('@/assets/images/rendus/vie-mouette.webp'), montgolfiere: require('@/assets/images/rendus/vie-montgolfiere.webp'),
+  nacelle: require('@/assets/images/rendus/vie-nacelle.webp'), ailes: require('@/assets/images/rendus/vie-ailes.webp'),
+  roue: require('@/assets/images/rendus/vie-roue.webp'), halo: require('@/assets/images/rendus/vie-halo.webp'),
+};
+
+export const PARCOURS = {
+  ravitoAllume: require('@/assets/images/rendus/ravito-allume.webp'), ravitoAvenir: require('@/assets/images/rendus/ravito-avenir.webp'),
+  villeAvenir: require('@/assets/images/rendus/ville-avenir.webp'), villeAtteinte: require('@/assets/images/rendus/ville-atteinte.webp'),
+  bornePassee: require('@/assets/images/rendus/borne-passee.webp'), borneAvenir: require('@/assets/images/rendus/borne-avenir.webp'), nuages: require('@/assets/images/rendus/nuages.webp'), nuage: require('@/assets/images/rendus/nuage.webp'),
+  cadeau: require('@/assets/images/rendus/cadeau.webp'),
+};
+
+export const BARRE = require('@/assets/images/rendus/barre.webp');
+/** Les disques vus par la tranche, dans l'ordre où on les charge. */
+export const DISQUES = [
+  require('@/assets/images/rendus/disque-tartan.webp'), require('@/assets/images/rendus/disque-fluo.webp'), require('@/assets/images/rendus/disque-blanc.webp'),
+  require('@/assets/images/rendus/disque-rose.webp'), require('@/assets/images/rendus/disque-cobalt.webp'),
+];
+
+export const FONDS = {
+  force: require('@/assets/images/rendus/fond-force.webp'), podium: require('@/assets/images/rendus/fond-podium.webp'), course: require('@/assets/images/rendus/bande-course.webp'),
+};
+
+/** Un disque par rang, de la gomme à la légende (même ordre que PALIERS dans src/core/rang.ts). */
+export const RANGS = [
+  require('@/assets/images/rendus/rang-0.webp'), require('@/assets/images/rendus/rang-1.webp'), require('@/assets/images/rendus/rang-2.webp'), require('@/assets/images/rendus/rang-3.webp'),
+  require('@/assets/images/rendus/rang-4.webp'), require('@/assets/images/rendus/rang-5.webp'), require('@/assets/images/rendus/rang-6.webp'),
+];

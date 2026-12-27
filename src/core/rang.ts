@@ -1,8 +1,8 @@
-// Les rangs : les points d'effort font grimper, comme sur la carte. Seuils provisoires.
+// Les rangs : les points d'effort changent la matière du disque, de la gomme à l'or. Seuils provisoires.
 // Les points ne se perdent jamais : arrêter quelques jours ne fait pas redescendre.
-// Une case sautée ne rapporte rien ; une récup, si (c'est un effort).
+// Une séance sautée ne rapporte rien ; une récup, si (c'est un effort).
 
-export const PALIERS = ['Sentier', 'Forêt', 'Col', 'Crête', 'Sommet', 'Glacier'] as const;
+export const PALIERS = ['Gomme', 'Fonte', 'Acier', 'Bronze', 'Argent', 'Or'] as const;
 export const DIVISIONS = ['I', 'II', 'III'] as const;
 export const LEGENDE = 'Légende';
 /** 6 paliers × 3 divisions, puis Légende : 19 marches (0 à 18). */
@@ -15,7 +15,7 @@ export function seuilMarche(k: number): number {
 
 export type Rang = {
   marche: number;
-  /** 0 = Sentier … 5 = Glacier, 6 = Légende. */
+  /** 0 = Gomme … 5 = Or, 6 = Légende. */
   palier: number;
   nom: string;
   division: string | null;

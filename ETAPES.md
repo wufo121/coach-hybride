@@ -16,10 +16,10 @@ Chaque étape donne un résultat visible. On ne passe à la suivante que quand �
 
 **Ce qu'on construit.**
 - Mémoriser le jeton sur le téléphone (`npx expo install expo-secure-store`).
-- À l'ouverture : relire profil, objectifs, check-in du jour, séances et case actuelle depuis le backend.
+- À l'ouverture : relire profil, objectifs, check-in du jour, séances et position depuis le backend.
 - Le « jour suivant » de démonstration disparaît : l'app compare la date du dernier check-in à aujourd'hui.
 
-**C'est fini quand.** Tu fermes l'app, tu la rouvres : tu es toujours connecté, sur la bonne case.
+**C'est fini quand.** Tu fermes l'app, tu la rouvres : tu es toujours connecté, au bon endroit.
 
 ## Étape 3 : comprendre et modifier une règle
 
@@ -33,15 +33,17 @@ Chaque étape donne un résultat visible. On ne passe à la suivante que quand �
 
 **Pourquoi.** La carte répète une semaine type. Il faut des phases (base, spécifique, affûtage) et des semaines de récupération jusqu'à la course.
 
-**Ce qu'on construit.** `src/core/plan.ts` génère la suite de séances case par case selon l'objectif, la date et le niveau. Une case-objectif devient un vrai test (10 km chrono, max au squat) et demande le résultat.
+**Ce qu'on construit.** `src/core/plan.ts` génère la suite de séances étape par étape selon l'objectif, la date et le niveau. Une ville-étape devient un vrai test (10 km chrono, max au squat) et demande le résultat.
 
 **Ce que tu fais.** Tu fais relire les plans par un coach diplômé.
 
-**C'est fini quand.** La case 40 d'un plan ultra-trail n'est pas la même que la case 4.
+**C'est fini quand.** La semaine 10 d'un plan ultra-trail n'est pas la même que la semaine 1.
 
 ## Étape 5 : la carte illustrée
 
-**Ce qu'on construit.** Une illustration par biome en image de fond, le chemin qui se dessine en s'animant, Kilo qui saute d'une case à l'autre (`npx expo install react-native-svg`, animations avec Reanimated, déjà installé).
+**Fait.** La route sans fin : 6 décors, ravitos, villes-étapes, avatar personnalisable qui court. Les images viennent de `studio/`.
+
+**Ce qu'on construit.** Une illustration par biome en image de fond, le chemin qui se dessine en s'animant, l'avatar qui avance (`npx expo install react-native-svg`, animations avec Reanimated, déjà installé).
 
 **Ce que tu fais.** Tu fais dessiner les biomes (illustrateur ou outil de génération d'images).
 
@@ -63,7 +65,7 @@ Chaque étape donne un résultat visible. On ne passe à la suivante que quand �
 
 ## Étape 8 : notifications
 
-**Ce qu'on construit.** Rappel du check-in à l'heure choisie, rappel doux si la case attend depuis 3 jours.
+**Ce qu'on construit.** Rappel du check-in à l'heure choisie, rappel doux si la séance attend depuis 3 jours.
 
 ## Étape 9 : mise en ligne du backend
 

@@ -55,3 +55,4 @@ backend/*.db
 .venv/
 __pycache__/
 .pytest_cache/
+studio/node_modules/
