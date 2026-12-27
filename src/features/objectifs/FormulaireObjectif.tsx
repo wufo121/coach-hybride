@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bouton, Compteur, Discret, Ligne, Puce, Puces, Texte, Titre } from '@/components/ui';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { bornerKm, COURSES_VISEES, dureeLisible, estAtteint, libelleCourseVisee, placerObjectif, pluriel, type CourseVisee } from '@/core';
+import { bornerKm, COURSES_PROPOSEES, dureeLisible, estAtteint, libelleCourseVisee, placerObjectif, pluriel, type CourseVisee } from '@/core';
 import { FEUILLE_CENTREE } from '@/constants/theme';
 import { useApp } from '@/state/store';
 
@@ -24,7 +24,7 @@ export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
   const [charge, setCharge] = useState(120);
   const [jours, setJours] = useState(28);
   const choisirCourse = (c: CourseVisee) => {
-    const depart = COURSES_VISEES[c];
+    const depart = COURSES_PROPOSEES[c];
     setCourse(c);
     if ('km' in depart) setKm(depart.km);
     else setMinutes(depart.minutes);
@@ -44,8 +44,8 @@ export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
         </View>
         {type === 'course' ? (
           <>
-            <Puces>{(Object.keys(COURSES_VISEES) as CourseVisee[]).map((c) => <Puce key={c} libelle={c} actif={course === c} onPress={() => choisirCourse(c)} />)}</Puces>
-            {'km' in COURSES_VISEES[course]
+            <Puces>{(Object.keys(COURSES_PROPOSEES) as CourseVisee[]).map((c) => <Puce key={c} libelle={c} actif={course === c} onPress={() => choisirCourse(c)} />)}</Puces>
+            {'km' in COURSES_PROPOSEES[course]
               ? <Compteur libelle="Distance" valeur={`${km} km`} onMoins={() => setKm(bornerKm(course, km - 5))} onPlus={() => setKm(bornerKm(course, km + 5))} />
               : <Compteur libelle="Temps visé" valeur={dureeLisible(minutes)} onMoins={() => setMinutes(Math.max(10, minutes - 1))} onPlus={() => setMinutes(minutes + 1)} />}
           </>

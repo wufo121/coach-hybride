@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  accorderGouts, ALIMENTS, avancement, bornerKm, compatibles, COURSES_VISEES, etapeDuPlan, GOUTS_PAR_DEFAUT, ingredientOk, libelleCourseVisee, listeDeCourses,
+  accorderGouts, ALIMENTS, avancement, bornerKm, compatibles, COURSES_PROPOSEES, etapeDuPlan, GOUTS_PAR_DEFAUT, ingredientOk, libelleCourseVisee, listeDeCourses,
   placerObjectif, planDuJour, platsValides, prochainObjectif, remplacer, sequence, servir,
 } from './index';
 
@@ -95,7 +95,7 @@ describe('repas', () => {
 
 describe('objectifs de course', () => {
   it('propose toutes les courses de l\'inscription', () => {
-    expect(Object.keys(COURSES_VISEES)).toEqual(expect.arrayContaining(['Hyrox', '10 km', 'Semi', 'Marathon', 'Trail', 'Ultra-trail']));
+    expect(Object.keys(COURSES_PROPOSEES)).toEqual(expect.arrayContaining(['Hyrox', '10 km', 'Semi', 'Marathon', 'Trail', 'Ultra-trail']));
   });
   it('vise un temps sur route et en Hyrox, une distance en trail', () => {
     expect(libelleCourseVisee('Hyrox', 90, 40)).toBe('Hyrox en 1 h 30');

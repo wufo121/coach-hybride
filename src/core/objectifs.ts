@@ -4,7 +4,7 @@ import type { TypeCourse } from './types';
 
 export type CourseVisee = TypeCourse | '5 km';
 /** Le chrono de départ en minutes, ou la distance de départ en km. */
-export const COURSES_VISEES: Record<CourseVisee, { minutes: number } | { km: number }> = {
+export const COURSES_PROPOSEES: Record<CourseVisee, { minutes: number } | { km: number }> = {
   '5 km': { minutes: 25 }, '10 km': { minutes: 50 }, Semi: { minutes: 110 }, Marathon: { minutes: 240 },
   Hyrox: { minutes: 90 }, Trail: { km: 40 }, 'Ultra-trail': { km: 140 },
 };
@@ -20,4 +20,4 @@ export function bornerKm(course: CourseVisee, km: number): number {
 
 /** « Hyrox en 1 h 30 », « Trail 40 km ». */
 export const libelleCourseVisee = (course: CourseVisee, minutes: number, km: number) =>
-  ('km' in COURSES_VISEES[course] ? `${course} ${km} km` : `${course} en ${dureeLisible(minutes)}`);
+  ('km' in COURSES_PROPOSEES[course] ? `${course} ${km} km` : `${course} en ${dureeLisible(minutes)}`);
