@@ -111,6 +111,6 @@ export const ICONES: Record<Dessin, number> = {
   'sans-course': require('@/assets/images/rendus/icone-sans-course.webp'),
   muscle: require('@/assets/images/rendus/icone-muscle.webp'),
   force: require('@/assets/images/rendus/icone-force.webp'),
-  metre: require('@/assets/images/rendus/icone-metre.webp'),
+  balance: require('@/assets/images/rendus/icone-balance.webp'),
   forme: require('@/assets/images/rendus/icone-forme.webp'),
 };

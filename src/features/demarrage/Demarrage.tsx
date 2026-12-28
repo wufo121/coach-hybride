@@ -188,7 +188,7 @@ function Accord({ coche, onPress }: { coche: boolean; onPress: () => void }) {
 
 const LARGEUR = { width: '100%', maxWidth: 560, alignSelf: 'center' } as const;
 const s = StyleSheet.create({
-  contenu: { ...LARGEUR, padding: 20, paddingTop: 12, gap: 16 },
+  contenu: { ...LARGEUR, padding: 20, paddingTop: 8, paddingBottom: 14, gap: 16 },
   tete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   accueil: { height: 170, marginHorizontal: -20 },
   rangee: { flexDirection: 'row', gap: 8 },

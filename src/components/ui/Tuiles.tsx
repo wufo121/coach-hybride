@@ -28,7 +28,7 @@ export function Tuiles<T extends Choix>({ choix, choisis, onChoix, unique, refus
   const [largeur, setLargeur] = useState(0);
   const parRangee = colonnes ?? (unique ? 2 : largeur >= 480 ? 5 : largeur >= 310 ? 4 : 3);
   const duo = parRangee === 2;
-  const icone = serre ? (duo ? 48 : 46) : duo ? 76 : 72;
+  const icone = serre ? (duo ? 48 : 50) : duo ? 76 : 72;
   const cote = Math.floor((largeur - ECART * (parRangee - 1)) / parRangee);
   const couleur = refus ? C.nuit : C.accent;
   return (

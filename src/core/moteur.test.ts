@@ -83,7 +83,7 @@ describe('nutrition', () => {
     expect(b.proteinesG * 4 + b.glucidesG * 4 + b.lipidesG * 9).toBeCloseTo(2800, -1);
   });
   it('applique le plancher de sécurité en perte de poids', () => {
-    const b = besoinsDuJour({ ...antoine, enParallele: ['Perte de gras'], poidsCibleKg: 70 }, null);
+    const b = besoinsDuJour({ ...antoine, enParallele: ['Perte de poids'], poidsCibleKg: 70 }, null);
     expect(b.plancherAtteint).toBe(false);
     expect(b.kcal).toBe(2150);
   });

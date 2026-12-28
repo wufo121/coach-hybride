@@ -53,7 +53,7 @@ export const choisirCourse = (r: Reponses, course: TypeCourse | 'aucune'): Repon
 
 const corpsDe = (r: Reponses) => (r.age !== null && r.poidsKg !== null && r.tailleCm !== null ? { age: r.age, poidsKg: r.poidsKg, tailleCm: r.tailleCm } : null);
 /** On ne parle de poids visé qu'à ceux qui veulent en changer. */
-export const viseUnPoids = (r: Reponses) => r.enParallele.includes('Perte de gras') || r.enParallele.includes('Plus de muscle');
+export const viseUnPoids = (r: Reponses) => r.enParallele.includes('Perte de poids') || r.enParallele.includes('Plus de muscle');
 /** Les poids visés possibles : seulement ceux sans danger (voir poids.ts). */
 export function poidsVisables(r: Reponses): number[] {
   const corps = corpsDe(r);

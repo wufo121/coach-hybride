@@ -26,6 +26,13 @@ const ETAT: EtatCarte = {
   avatar: { ...AVATAR_DEPART, peau: 'ebene', haut: 'veste' },
 };
 
+describe('un profil enregistré avant « Perte de poids »', () => {
+  it("relit « Perte de gras » sous son nouveau nom, sans perdre le reste", () => {
+    const { profil } = versEtat({ ...vide, carte: null, profil: { ...profilApi, en_parallele: ['Perte de gras', 'Prise de force'] } }, MIDI);
+    expect(profil).toMatchObject({ enParallele: ['Perte de poids', 'Prise de force'], poidsCibleKg: 73 });
+  });
+});
+
 describe('la route survit à un aller-retour par le serveur', () => {
   // JSON : exactement ce que le réseau transporte.
   const carte = JSON.parse(JSON.stringify(cartePourApi(ETAT)));

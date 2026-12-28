@@ -6,7 +6,7 @@ export const ZONES_DOULEUR = [...ZONES, 'Hanche', 'Mollet'] as const;
 export const COURSES = ['Hyrox', '10 km', 'Semi', 'Marathon', 'Trail', 'Ultra-trail', 'Pas de course'] as const;
 /** Les distances à objectif de temps, dans l'écran Objectifs. */
 export const DISTANCES = ['5 km', '10 km', 'Semi', 'Marathon'] as const;
-export const PARALLELES = ['Plus de muscle', 'Prise de force', 'Perte de gras', 'Forme générale'] as const;
+export const PARALLELES = ['Plus de muscle', 'Prise de force', 'Perte de poids', 'Forme générale'] as const;
 export const LIEUX = ['Salle complète', 'Maison'] as const;
 export const MATERIEL = ['Haltères', 'Kettlebell', 'Barre + poids', 'Banc', 'Barre de traction', 'Élastiques', 'Corde à sauter', 'Rameur'] as const;
 export const REGIMES = ['Omnivore', 'Végétarien'] as const;
@@ -20,7 +20,7 @@ export const DESSIN = {
   Homme: 'homme', Femme: 'femme',
   Genou: 'genou', Dos: 'dos', Épaule: 'epaule', Cheville: 'cheville', Hanche: 'hanche', Mollet: 'mollet',
   Hyrox: 'hyrox', '5 km': 'medaille-5', '10 km': 'medaille-10', Semi: 'medaille-21', Marathon: 'medaille-42', Trail: 'trail', 'Ultra-trail': 'ultra', 'Pas de course': 'sans-course',
-  'Plus de muscle': 'muscle', 'Prise de force': 'force', 'Perte de gras': 'metre', 'Forme générale': 'forme',
+  'Plus de muscle': 'muscle', 'Prise de force': 'force', 'Perte de poids': 'balance', 'Forme générale': 'forme',
   'Salle complète': 'salle', Maison: 'maison',
   Haltères: 'halteres', Kettlebell: 'kettlebell', 'Barre + poids': 'barre', Banc: 'banc', 'Barre de traction': 'traction', Élastiques: 'elastiques', 'Corde à sauter': 'corde', Rameur: 'rameur',
   Omnivore: 'omnivore', Végétarien: 'vegetarien',

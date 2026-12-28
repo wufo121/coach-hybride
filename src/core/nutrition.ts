@@ -22,7 +22,7 @@ export function besoinsDuJour(profil: ProfilNutrition, seance: Seance | null): B
   const depenseSeance = seance ? (seance.dureeMin * seance.kcalParMin * poidsKg) / 75 : 0;
 
   const prise = profil.enParallele.includes('Plus de muscle') || profil.poidsCibleKg > poidsKg;
-  const perte = profil.enParallele.includes('Perte de gras') || profil.poidsCibleKg < poidsKg;
+  const perte = profil.enParallele.includes('Perte de poids') || profil.poidsCibleKg < poidsKg;
 
   let kcal = base * 1.4 + depenseSeance + (prise ? 150 : 0);
   let plancherAtteint = false;

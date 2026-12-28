@@ -21,7 +21,7 @@ export type Feu = {
 };
 
 export type TypeCourse = 'Hyrox' | '10 km' | 'Semi' | 'Marathon' | 'Trail' | 'Ultra-trail';
-export type ObjectifParallele = 'Plus de muscle' | 'Prise de force' | 'Perte de gras' | 'Forme générale';
+export type ObjectifParallele = 'Plus de muscle' | 'Prise de force' | 'Perte de poids' | 'Forme générale';
 export type Lieu = 'Salle complète' | 'Maison';
 
 export type Profil = {

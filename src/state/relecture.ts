@@ -57,12 +57,15 @@ export function cartePourApi(e: EtatCarte): CarteApi {
 /** Un compte tout neuf a un profil vide : l'app donne toujours un prénom (« Athlète » par défaut). */
 export const profilRempli = (p: ProfilApi) => p.prenom !== '';
 
+/** « Perte de poids » s'appelait « Perte de gras » : les profils enregistrés avant gardent l'ancien nom côté serveur. */
+const lireParalleles = (noms: string[]) => noms.map((x) => (x === 'Perte de gras' ? 'Perte de poids' : x)) as Profil['enParallele'];
+
 function lireProfil(p: ProfilApi, carte: CarteApi | null): Profil {
   return {
     prenom: p.prenom, age: p.age, sexe: p.sexe as Profil['sexe'], tailleCm: p.taille_cm,
     poidsKg: p.poids_kg, poidsCibleKg: p.poids_cible_kg, seancesParSemaine: p.seances_par_semaine,
     lieu: p.lieu as Profil['lieu'], materielMaison: p.materiel_maison, zonesSensibles: p.zones_sensibles,
-    enParallele: p.en_parallele as Profil['enParallele'], course: (carte?.course ?? null) as Profil['course'],
+    enParallele: lireParalleles(p.en_parallele), course: (carte?.course ?? null) as Profil['course'],
   };
 }
 

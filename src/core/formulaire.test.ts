@@ -73,7 +73,7 @@ describe('formulaire de départ', () => {
   it('ne propose que des poids visés sans danger, et seulement à qui veut changer', () => {
     expect(poidsVisables(toi)[0]).toBe(60);
     expect(versProfil({ ...pret, poidsCibleKg: 76 })?.poidsCibleKg).toBe(82);
-    expect(versProfil({ ...pret, enParallele: ['Perte de gras'], poidsCibleKg: 76 })?.poidsCibleKg).toBe(76);
-    expect(versProfil({ ...pret, enParallele: ['Perte de gras'], poidsCibleKg: 35 })?.poidsCibleKg).toBe(60);
+    expect(versProfil({ ...pret, enParallele: ['Perte de poids'], poidsCibleKg: 76 })?.poidsCibleKg).toBe(76);
+    expect(versProfil({ ...pret, enParallele: ['Perte de poids'], poidsCibleKg: 35 })?.poidsCibleKg).toBe(60);
   });
 });
