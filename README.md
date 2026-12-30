@@ -88,6 +88,7 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 - **Avatar** : tout est libre dès le départ, sauf 10 pièces qui se gagnent aux ravitos. Règles : `src/core/avatar.ts`.
 - **Le plan** : chaque semaine a autant d'étapes que de jours d'entraînement choisis ; tu les fais quand tu veux.
 - **Course + renfo** selon le profil (objectif course, objectifs en parallèle, matériel). Quand il y a plus d'efforts que de jours, un renfo rejoint une course facile : c'est un jour **double**, et chacune des 2 séances fait avancer.
+- **Dénivelé (trail)** : demandé à l'ajout de la course, et réglable dans Profil. Les sorties longues et la rando-course prennent la pente de la course (la moitié 12 semaines avant, toute la pente 2 semaines avant) ; plus ça monte, moins il y a de km (100 m de montée = 1 km de plat). Sous 20 m par km, le fractionné remplace les côtes. Règles : `src/core/denivele.ts`.
 - **Garde-fous** : 2 efforts par jour au plus, et pas plus que les séances prévues dans la semaine. Pas de rattrapage : la route repart lundi. Règles : `src/core/rythme.ts`.
 - **Quand on ne peut pas** (bouton « Je ne peux pas » sous la séance du jour) :
   - Pas le temps : version courte (moins de la moitié du temps), elle fait avancer autant.

@@ -6,7 +6,7 @@ import { Bloc, Bouton, Compteur, Discret, Ecran, Puce, Puces, Section, Texte, Ti
 import { Tuiles } from '@/components/ui/Tuiles';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { borner, joursAvantCourse, LIEUX, MATERIEL } from '@/core';
+import { borner, denivelesTrail, estCourseTrail, joursAvantCourse, LIEUX, MATERIEL, repereDenivele } from '@/core';
 import { Connexion } from '@/features/compte/Connexion';
 import { ZONES } from '@/features/demarrage/Demarrage';
 import { useApp } from '@/state/store';
@@ -19,6 +19,14 @@ export function Profil() {
   const { etat, majProfil } = app;
   const p = etat.profil!;
   const [confirmer, setConfirmer] = useState(false);
+  // Un compte créé avant la question du dénivelé peut le donner ici.
+  const course = estCourseTrail(p.course) ? p.course : null;
+  const changerDenivele = (sens: 1 | -1) => {
+    if (!course) return;
+    const max = denivelesTrail(course.km).at(-1) ?? 0;
+    const denivele = course.denivele === undefined ? repereDenivele(course.km) : Math.min(max, Math.max(0, course.denivele + sens * 100));
+    majProfil({ course: { ...course, denivele } });
+  };
 
   return (
     <Ecran>
@@ -30,7 +38,7 @@ export function Profil() {
       <Bloc>
         {p.course ? (
           <>
-            <Discret>{p.course.type}{p.course.km ? ` · ${p.course.km} km` : ''} · {new Date(`${p.course.date}T00:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}</Discret>
+            <Discret>{p.course.type}{p.course.km ? ` · ${p.course.km} km` : ''}{p.course.denivele ? ` · D+ ${p.course.denivele} m` : ''} · {new Date(`${p.course.date}T00:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}</Discret>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
               <Titre taille={30} style={{ flex: 1 }}>{p.course.nom}</Titre>
               <Titre taille={24}>J-{joursAvantCourse(p.course.date)}</Titre>
@@ -42,6 +50,7 @@ export function Profil() {
       </Bloc>
 
       <View>
+        {course ? <Compteur libelle="Dénivelé de la course" valeur={course.denivele === undefined ? 'à régler' : `${course.denivele} m`} onMoins={() => changerDenivele(-1)} onPlus={() => changerDenivele(1)} /> : null}
         <Compteur libelle="Poids" valeur={`${p.poidsKg} kg`} onMoins={() => majProfil({ poidsKg: borner('poidsKg', p.poidsKg - 1) })} onPlus={() => majProfil({ poidsKg: borner('poidsKg', p.poidsKg + 1) })} />
         <Compteur libelle="Poids cible" valeur={`${p.poidsCibleKg} kg`} onMoins={() => majProfil({ poidsCibleKg: borner('poidsCibleKg', p.poidsCibleKg - 1) })} onPlus={() => majProfil({ poidsCibleKg: borner('poidsCibleKg', p.poidsCibleKg + 1) })} />
         <Compteur libelle="Séances par semaine" valeur={String(p.seancesParSemaine)} onMoins={() => majProfil({ seancesParSemaine: borner('seancesParSemaine', p.seancesParSemaine - 1) })} onPlus={() => majProfil({ seancesParSemaine: borner('seancesParSemaine', p.seancesParSemaine + 1) })} />

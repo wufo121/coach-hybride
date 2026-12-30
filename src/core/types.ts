@@ -30,7 +30,7 @@ export type Profil = {
   poidsKg: number;
   tailleCm: number;
   sexe: 'Homme' | 'Femme';
-  course: { type: TypeCourse; nom: string; km: number; date: string } | null;
+  course: { type: TypeCourse; nom: string; km: number; date: string; /** Montée totale en mètres (trail). Absente pour les comptes d'avant. */ denivele?: number } | null;
   enParallele: ObjectifParallele[];
   poidsCibleKg: number;
   seancesParSemaine: number;

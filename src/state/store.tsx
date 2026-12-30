@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 import { api, ENV, ErreurApi } from '@/api/client';
 import {
   adapterSeance, apresCheckIn, blocage as calculerBlocage, avancer, donneesDemo, effortsParSemaine, effortsRestants, etapeDuPlan, etapesParSemaine, jourDeLaSemaine,
-  libelleCourse, SEANCES, apresSeance, calculerFeu, GOUTS_PAR_DEFAUT, joursAvantCourse, maxEstime,
+  libelleCourse, SEANCES, seancePour, apresSeance, calculerFeu, GOUTS_PAR_DEFAUT, joursAvantCourse, maxEstime,
   avancerJours, dateLocale, joursEcoules,
   ajusterSeance, apresEtape, apresSaut, peutSauter, rangerCourse, rangMonte, rangPour, bilanSemaines, commencerPause, conseilFeuRouge, JOURS_REPRISE, prochainObjectif, RECUP, reprendre, type Format,
   nouveauSuivi, placerObjectif, pointsEffort, ratioDuSuivi,
@@ -127,13 +127,13 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
   /** Pourquoi on ne peut pas faire d'effort maintenant (`null` si on peut). Le mode dev l'ignore. */
   const etatRythme = { effortsParSemaine: efforts, effortsSemaine: etat.suivi.seancesSemaine + etat.suivi.sauteesSemaine, effortsDuJour: etat.faitsAujourdhui.length };
   const blocage = profil && !modeDev ? calculerBlocage(etatRythme) : null;
-  const adapter = (id: IdSeance) => (feu ? adapterSeance(id, feu.niveau) ?? SEANCES[id] : SEANCES[id]);
+  const adapter = (id: IdSeance) => (feu && adapterSeance(id, feu.niveau, profil?.course)) || seancePour(id, profil?.course ?? null);
   // Les aléas : pause (rien à faire), reprise (séances à 70 %), feu rouge (récup ou repos, la séance attend).
   const enPause = etat.suivi.pause > 0;
   const enReprise = etat.suivi.reprise > 0;
   const formatNormal: Format = enReprise ? 'reprise' : 'normal';
   const feuRouge = feu?.niveau === 'rouge' ? conseilFeuRouge(checkin?.douleur ?? 0) : null;
-  const seancePrevue: Seance | null = restants[0] ? SEANCES[restants[0]] : null;
+  const seancePrevue: Seance | null = restants[0] ? seancePour(restants[0], profil?.course ?? null) : null;
   const seanceDuJour: Seance | null = blocage || enPause || feuRouge || !restants[0] ? null : ajusterSeance(adapter(restants[0]), formatNormal);
   // Le bilan des semaines passées : une fois par semaine, et seulement s'il a quelque chose à dire.
   const objectifCourse = etat.objectifs.find((o) => o.id === 'course') ?? null;

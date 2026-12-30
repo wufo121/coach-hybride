@@ -9,8 +9,8 @@ import { Tuiles } from '@/components/ui/Tuiles';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import {
-  choisirCourse, COURSES_PROPOSEES, dateDansJours, dateLisible, DELAI_COURSE_JOURS, delaiLisible, distancesTrail, estTrail, manqueObjectif, manqueToi, mesureSuivante,
-  MESURES, poidsVisables, poidsVise, REPONSES_VIDES, versProfil, viseUnPoids, type Mesure, type ObjectifParallele, type Reponses,
+  choisirCourse, choisirDistance, COURSES_PROPOSEES, dateDansJours, dateLisible, DELAI_COURSE_JOURS, delaiLisible, denivelesTrail, distancesTrail, estTrail, manqueObjectif, manqueToi, mesureSuivante,
+  MESURES, poidsVisables, poidsVise, repereDenivele, REPONSES_VIDES, versProfil, viseUnPoids, type Mesure, type ObjectifParallele, type Reponses,
   LIEUX, MATERIEL,
 } from '@/core';
 import { Atelier } from '@/features/avatar/Atelier';
@@ -31,7 +31,7 @@ export function Demarrage() {
   const [avatarPret, setAvatarPret] = useState(false);
   const [etape, setEtape] = useState<0 | 1>(0);
   const [r, setR] = useState<Reponses>(REPONSES_VIDES);
-  const [feuille, setFeuille] = useState<Mesure | 'date' | 'km' | 'cible' | null>(null);
+  const [feuille, setFeuille] = useState<Mesure | 'date' | 'km' | 'denivele' | 'cible' | null>(null);
   /** On a touché « Continuer » trop tôt : on dit ce qui manque, jusqu'à ce que ce soit réglé. */
   const [insiste, setInsiste] = useState(false);
   const maj = (partiel: Partial<Reponses>) => setR((x) => ({ ...x, ...partiel }));
@@ -124,6 +124,7 @@ export function Demarrage() {
               <View style={s.groupe}>
                 <Champ libelle="Date" valeur={r.date ? dateLisible(r.date) : null} detail={r.date ? delaiLisible(r.date) : undefined} onPress={() => setFeuille('date')} />
                 {estTrail(r.course) ? <Champ libelle="Distance" valeur={`${r.km} km`} onPress={() => setFeuille('km')} /> : null}
+                {estTrail(r.course) ? <Champ libelle="Dénivelé" valeur={r.denivele === null ? null : `${r.denivele} m`} detail="la montée totale (D+)" onPress={() => setFeuille('denivele')} /> : null}
                 <TextInput style={s.saisie} accessibilityLabel="Nom de la course, facultatif" placeholder="Son nom (facultatif)" placeholderTextColor={C.discret} maxLength={60} value={r.nomCourse} onChangeText={(nomCourse) => maj({ nomCourse })} returnKeyType="done" />
               </View>
             ) : null}
@@ -171,7 +172,12 @@ export function Demarrage() {
       ) : null}
       {feuille === 'km' ? (
         <FeuilleBas titre="Distance (km)" fermer={fermer}>
-          <ListeNombres valeurs={distancesTrail(r.course)} valeur={r.km} repere={r.km} unite="km" choisir={(km) => { maj({ km }); fermer(); }} />
+          <ListeNombres valeurs={distancesTrail(r.course)} valeur={r.km} repere={r.km} unite="km" choisir={(km) => { setR(choisirDistance(r, km)); setFeuille('denivele'); }} />
+        </FeuilleBas>
+      ) : null}
+      {feuille === 'denivele' ? (
+        <FeuilleBas titre="Dénivelé positif (m)" fermer={fermer}>
+          <ListeNombres valeurs={denivelesTrail(r.km)} valeur={r.denivele} repere={repereDenivele(r.km)} unite="mètres" choisir={(denivele) => { maj({ denivele }); fermer(); }} />
         </FeuilleBas>
       ) : null}
       {feuille === 'cible' && r.poidsKg !== null ? (

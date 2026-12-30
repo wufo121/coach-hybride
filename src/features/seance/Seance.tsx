@@ -12,7 +12,7 @@ import { P } from '@/constants/polices';
 import { depart } from '@/features/carte/depart';
 import { FormulaireObjectif } from '@/features/objectifs/FormulaireObjectif';
 import { EnvoyerMontre } from '@/features/montre/EnvoyerMontre';
-import { avantRavito, decorA, decrireDecor, estAtteint, ravitosAtteints, recompensesGagnees, seancesPourAtteindre, pluriel, ajusterExercices, ajusterSeance, estGuidee, exercicesPour, pointsEffort, SEANCES, type Exercice, type Seance } from '@/core';
+import { avantRavito, decorA, decrireDecor, estAtteint, ravitosAtteints, recompensesGagnees, seancesPourAtteindre, pluriel, ajusterExercices, ajusterSeance, estGuidee, exercicesPour, pointsEffort, seancePour, SEANCES, type Exercice, type Seance } from '@/core';
 import { useApp, type SerieFaite } from '@/state/store';
 
 import { DecorCourse, DecorForce, DecorPodium, VOILE } from './Decors';
@@ -28,7 +28,7 @@ export function SeanceEnCours() {
   const [debut] = useState(() => Date.now());
   if (!etat.seanceEnCours || !etat.profil) return null;
   // Version courte ou reprise : durée et séries allégées.
-  const seance = ajusterSeance(SEANCES[etat.seanceEnCours], etat.format);
+  const seance = ajusterSeance(seancePour(etat.seanceEnCours, etat.profil.course), etat.format);
 
   if (series) return <Fin seance={seance} series={series} minutesEcoulees={Math.round((Date.now() - debut) / 60000)} />;
   if (estGuidee(seance.id)) return <Force seance={seance} exercices={ajusterExercices(exercicesPour(seance.id, etat.profil), etat.format)} onFin={setSeries} onQuitter={abandonnerSeance} />;
