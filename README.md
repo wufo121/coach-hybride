@@ -88,7 +88,7 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 - **Avatar** : tout est libre dès le départ, sauf 10 pièces qui se gagnent aux ravitos. Règles : `src/core/avatar.ts`.
 - **Le plan** : chaque semaine a autant d'étapes que de jours d'entraînement choisis ; tu les fais quand tu veux.
 - **Course + renfo** selon le profil (objectif course, objectifs en parallèle, matériel). Quand il y a plus d'efforts que de jours, un renfo rejoint une course facile : c'est un jour **double**, et chacune des 2 séances fait avancer.
-- **Dénivelé (trail)** : demandé à l'ajout de la course, et réglable dans Profil. Les sorties longues et la rando-course prennent la pente de la course (la moitié 12 semaines avant, toute la pente 2 semaines avant) ; plus ça monte, moins il y a de km (100 m de montée = 1 km de plat). Sous 20 m par km, le fractionné remplace les côtes. Règles : `src/core/denivele.ts`.
+- **Dénivelé (trail)** : demandé à l'ajout de la course, et réglable dans Profil. Les sorties longues et la rando-course prennent la pente de la course (la moitié 12 semaines avant, toute la pente 2 semaines avant) ; plus ça monte, moins il y a de km (100 m de montée coûtent 0,45 km de plat sur 10 km, 0,75 km sur 50 km). Sous 20 m par km, le fractionné remplace les côtes. Règles : `src/core/denivele.ts`.
 - **Garde-fous** : 2 efforts par jour au plus, et pas plus que les séances prévues dans la semaine. Pas de rattrapage : la route repart lundi. Règles : `src/core/rythme.ts`.
 - **Quand on ne peut pas** (bouton « Je ne peux pas » sous la séance du jour) :
   - Pas le temps : version courte (moins de la moitié du temps), elle fait avancer autant.
@@ -101,7 +101,7 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 - **Comptes d'avant** (progression en cases) : à l'ouverture, une semaine de cases devient 100 bornes et les objectifs suivent (`src/state/relecture.ts`).
 - **Rangs** : les points d'effort font changer la matière du disque : Gomme, Fonte, Acier, Bronze, Argent, Or (divisions I, II, III), puis Légende. Ils ne se perdent jamais. L'onglet Moi montre les 7 disques ; Progrès et records montre la comparaison avec tes semaines d'avant et les graphiques d'avancement. Règles : `src/core/rang.ts`.
 - **Montre Garmin** : « Vers ma montre » (sous la séance du jour, et dans la séance de course) montre la séance étape par étape et crée un vrai fichier d'entraînement `.FIT` (échauffement, fractions, récup, zones cardio ; séries et repos pour le renfo). On le copie dans `GARMIN/NewFiles` en branchant la montre en USB. L'envoi direct par Garmin Connect demande un accès développeur Garmin (à demander). Code : `src/core/montre.ts`.
-- Le plan est simulé par des règles (`planSemaine` dans `src/core/plan.ts`), en attendant le vrai calcul du plan. Le rythme est dans `src/core/rythme.ts`.
+- Le plan suit des règles tirées du rapport « Modèle de plans sportifs », à faire valider par un coach : place des séances (`src/core/plan.ts`), montée de 3,5 % par semaine et semaine allégée toutes les 4 semaines (`src/core/progression.ts`), charges réglées sur ce que tu soulèves (`src/core/charges.ts`). Le rythme est dans `src/core/rythme.ts`.
 
 ## Ce que l'app fait déjà
 
@@ -139,7 +139,7 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 | `npm run prod` | Lancer le front en prod |
 | `npm run dev -- --web` | Lancer le front dans le navigateur du PC |
 | `npm run mobile` | Ouvrir le front web dans une fenêtre de téléphone |
-| `npm test` | 133 tests : règles, session et relecture |
+| `npm test` | 155 tests : règles, session et relecture |
 | `npm run typecheck` | Vérifier les types |
 | `cd backend; .venv\Scripts\python -m pytest` | 14 tests du backend |
 

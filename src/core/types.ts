@@ -41,7 +41,7 @@ export type Profil = {
 
 export type IdSeance =
   | 'frac' | 'cotes' | 'tempo' | 'easy' | 'recov' | 'ef45' | 'long' | 'rando' | 'longr'
-  | 'bas' | 'haut' | 'complet' | 'leger' | 'hyrox';
+  | 'bas' | 'haut' | 'complet' | 'complet2' | 'leger' | 'hyrox';
 
 export type Seance = {
   id: IdSeance;
@@ -62,4 +62,8 @@ export type Exercice = {
   reps: number;
   chargeKg: number;
   reposSec: number;
+  /** Répétitions qu'on doit encore pouvoir faire à la fin de la série. */
+  reserve?: number;
+  /** Vrai tant qu'on ne connaît pas son niveau sur cet exercice : la charge est une première idée, à régler. */
+  aCaler?: boolean;
 };

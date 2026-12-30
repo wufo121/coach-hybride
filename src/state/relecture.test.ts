@@ -22,7 +22,7 @@ const vide = { objectifs: [], checkins: [], seances: [] };
 const ETAT: EtatCarte = {
   jour: '2026-11-12', profil: PROFIL, bornes: 137.5, etapeActuelle: 6, effortsEtape: ['ef45'], points: 1200, bilanVu: 1,
   objectifs: [placerObjectif('Trail du lac 40 km', 109, 0, 'course'), { ...placerObjectif('Squat', 28, 60, 's9'), idServeur: 9 }],
-  suivi: { ...apresEtape(apresSeance(apresCheckIn(nouveauSuivi(3)), 180)), semaine: 1, pause: 2 }, records: { squat: 110, couche: 80 },
+  suivi: { ...apresEtape(apresSeance(apresCheckIn(nouveauSuivi(3)), 180)), semaine: 1, pause: 2 }, records: { squat: 110, couche: 80, max: { 'Squat barre': 112.5 } },
   avatar: { ...AVATAR_DEPART, peau: 'ebene', haut: 'veste' },
 };
 

@@ -4,6 +4,8 @@ export * from './effort';
 export * from './feu';
 export * from './seances';
 export * from './denivele';
+export * from './progression';
+export * from './charges';
 export * from './plan';
 export * from './exercices';
 export * from './nutrition';

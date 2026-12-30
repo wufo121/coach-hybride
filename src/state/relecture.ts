@@ -1,7 +1,7 @@
 import type { CarteApi, CheckInApi, ObjectifApi, ProfilApi, SeanceApi } from '../api/client';
 import {
   borneDeLEtape, dateLocale, etapesParSemaine, jourDeLaSemaine, lireAvatar, nouveauSuivi, RECUP, SEANCES,
-  type Avatar, type CheckIn, type IdSeance, type ObjectifCarte, type Profil, type Suivi,
+  type Avatar, type CheckIn, type IdSeance, type ObjectifCarte, type Profil, type Suivi, type Records,
 } from '../core';
 
 // Traduit les données du backend vers l'état de l'app, et la position sur la route dans l'autre sens.
@@ -20,7 +20,7 @@ export type EtatCarte = {
   bilanVu: number | null;
   objectifs: ObjectifCarte[];
   suivi: Suivi;
-  records: { squat: number; couche: number };
+  records: Records;
   avatar: Avatar;
 };
 

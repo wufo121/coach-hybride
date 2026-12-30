@@ -13,7 +13,8 @@ export const SEANCES: Record<IdSeance, Seance> = {
   longr: { id: 'longr', type: 'course', nom: 'Sortie longue', dureeMin: 100, kcalParMin: 5, zone: 2, km: 18 },
   bas: { id: 'bas', type: 'force', nom: 'Force bas du corps', dureeMin: 60, kcalParMin: 5 },
   haut: { id: 'haut', type: 'force', nom: 'Force haut du corps', dureeMin: 55, kcalParMin: 5 },
-  complet: { id: 'complet', type: 'force', nom: 'Force corps complet', dureeMin: 50, kcalParMin: 5 },
+  complet: { id: 'complet', type: 'force', nom: 'Force corps complet A', dureeMin: 55, kcalParMin: 5 },
+  complet2: { id: 'complet2', type: 'force', nom: 'Force corps complet B', dureeMin: 50, kcalParMin: 5 },
   leger: { id: 'leger', type: 'force', nom: 'Renfo léger · gainage', dureeMin: 25, kcalParMin: 3.5 },
   hyrox: { id: 'hyrox', type: 'force', nom: 'Hyrox · ateliers', dureeMin: 60, kcalParMin: 6 },
 };

@@ -13,10 +13,10 @@ describe('plan de la semaine (course + renfo)', () => {
     expect(plan).toHaveLength(4);
     expect(types(plan).filter((t) => t === 'force')).toHaveLength(2);
     expect(plan.filter((e) => e.efforts.length === 2)).toHaveLength(2);
-    // Un double = une course facile + un renfo, jamais avec la sortie longue ni le fractionné.
+    // Un double = une course + un renfo, jamais avec la sortie longue.
     for (const e of plan.filter((x) => x.efforts.length === 2)) {
       expect(SEANCES[e.efforts[0]].type).toBe('course');
-      expect(['ef45', 'tempo', 'easy']).toContain(e.efforts[0]);
+      expect(['ef45', 'tempo', 'easy', 'frac']).toContain(e.efforts[0]);
       expect(SEANCES[e.efforts[1]].type).toBe('force');
     }
     expect(plan[plan.length - 1].efforts).toEqual(['longr']);
@@ -30,7 +30,7 @@ describe('plan de la semaine (course + renfo)', () => {
     expect(plan.flatMap((e) => e.efforts)).toContain('easy');
   });
   it('un seul jour : un jour double', () => {
-    expect(planSemaine(semi(1))).toEqual([{ efforts: ['ef45', 'bas'] }]);
+    expect(planSemaine(semi(1))).toEqual([{ efforts: ['ef45', 'complet'] }]);
   });
   it('jamais deux séances dures de suite', () => {
     const plan = planSemaine(semi(6)).map((e) => e.efforts[0]);

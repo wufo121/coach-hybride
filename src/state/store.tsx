@@ -8,6 +8,7 @@ import {
   avancerJours, dateLocale, joursEcoules,
   ajusterSeance, apresEtape, apresSaut, peutSauter, rangerCourse, rangMonte, rangPour, bilanSemaines, commencerPause, conseilFeuRouge, JOURS_REPRISE, prochainObjectif, RECUP, reprendre, type Format,
   nouveauSuivi, placerObjectif, pointsEffort, ratioDuSuivi,
+  maxisApres, maxisDe, semaineAllegee, estJambes, type Avancee, type Records, type SerieFaite,
   AVATAR_DEPART, type Avatar, type CheckIn, type Etape, type Feu, type Gouts, type IdSeance, type ObjectifCarte, type Profil, type Seance, type Suivi,
 } from '@/core';
 
@@ -17,8 +18,6 @@ import { ouvrirSession, relire } from './session';
 
 // L'état de l'app, en mémoire. Les écrans le lisent avec useApp() et le modifient par les actions.
 // Quand un compte est connecté, chaque action importante est aussi envoyée au backend, et tout est relu à l'ouverture (session.ts).
-
-export type SerieFaite = { exercice: string; reps: number; chargeKg: number; cle?: 'squat' | 'couche' };
 
 /** Ce que l'app affiche à l'ouverture : on relit le compte, un problème empêche de le relire, ou tout est prêt. */
 export type PhaseOuverture = 'chargement' | 'injoignable' | 'expiree' | 'prete';
@@ -55,7 +54,7 @@ type Etat = {
   /** Jour auquel correspond cet état, `suivi` compris (AAAA-MM-JJ) : comparé à aujourd'hui pour savoir combien de jours ont passé. */
   jour: string;
   historique: EntreeHistorique[];
-  records: { squat: number; couche: number };
+  records: Records;
   /** Ses choix d'apparence (src/core/avatar.ts). */
   avatar: Avatar;
   gouts: Gouts | null;
@@ -127,13 +126,16 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
   /** Pourquoi on ne peut pas faire d'effort maintenant (`null` si on peut). Le mode dev l'ignore. */
   const etatRythme = { effortsParSemaine: efforts, effortsSemaine: etat.suivi.seancesSemaine + etat.suivi.sauteesSemaine, effortsDuJour: etat.faitsAujourdhui.length };
   const blocage = profil && !modeDev ? calculerBlocage(etatRythme) : null;
-  const adapter = (id: IdSeance) => (feu && adapterSeance(id, feu.niveau, profil?.course)) || seancePour(id, profil?.course ?? null);
+  /** La semaine du plan et les max mesurés : de quoi donner à chaque séance sa taille et ses charges. */
+  const avancee: Avancee = { semaine: etat.suivi.semaine, maxis: maxisDe(etat.records) };
+  const taille = (id: IdSeance) => seancePour(id, profil?.course ?? null, avancee.semaine);
+  const adapter = (id: IdSeance) => (feu && adapterSeance(id, feu.niveau, profil?.course, avancee.semaine)) || taille(id);
   // Les aléas : pause (rien à faire), reprise (séances à 70 %), feu rouge (récup ou repos, la séance attend).
   const enPause = etat.suivi.pause > 0;
   const enReprise = etat.suivi.reprise > 0;
   const formatNormal: Format = enReprise ? 'reprise' : 'normal';
   const feuRouge = feu?.niveau === 'rouge' ? conseilFeuRouge(checkin?.douleur ?? 0) : null;
-  const seancePrevue: Seance | null = restants[0] ? seancePour(restants[0], profil?.course ?? null) : null;
+  const seancePrevue: Seance | null = restants[0] ? taille(restants[0]) : null;
   const seanceDuJour: Seance | null = blocage || enPause || feuRouge || !restants[0] ? null : ajusterSeance(adapter(restants[0]), formatNormal);
   // Le bilan des semaines passées : une fois par semaine, et seulement s'il a quelque chose à dire.
   const objectifCourse = etat.objectifs.find((o) => o.id === 'course') ?? null;
@@ -173,7 +175,9 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
 
   return {
     etat, ratio, feu, seancePrevue, seanceDuJour, etape, restants, blocage, effortsParSemaine: efforts,
-    enPause, enReprise, feuRouge, bilan,
+    enPause, enReprise, feuRouge, bilan, avancee, taille, adapter,
+    /** Une semaine sur quatre, tout est allégé. */
+    semaineAllegee: semaineAllegee(avancee.semaine),
     rang: rangPour(etat.points),
     /** On peut sauter la séance prévue (tant que la semaine n'est pas bouclée). */
     peutSauter: !!profil && !enPause && (modeDev || peutSauter(etatRythme)),
@@ -261,10 +265,10 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
     terminerSeance(seance: Seance, fin: FinDeSeance): { points: number; record: string | null; bornes: number; reste: Seance | null; recup: boolean; nouveauRang: string | null } {
       const points = pointsEffort(fin.dureeMin, fin.difficulte);
       let record: string | null = null;
-      const records = { ...etat.records };
+      const records: Records = { ...etat.records, max: maxisApres(avancee.maxis ?? {}, fin.series ?? [], fin.difficulte) };
       for (const s of fin.series ?? []) {
         if (!s.cle || s.chargeKg <= 0) continue;
-        const estime = maxEstime(s.chargeKg, s.reps);
+        const estime = maxEstime(s.chargeKg, s.reps, estJambes(s.exercice));
         if (estime > records[s.cle]) {
           records[s.cle] = estime;
           record = `${s.exercice} : ${estime} kg`;
@@ -299,7 +303,7 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
         difficulte: fin.difficulte, km: fin.km ?? null, denivele_m: fin.denivele ?? null,
         series: (fin.series ?? []).map((s) => ({ exercice: s.exercice, reps: s.reps, charge_kg: s.chargeKg })),
       }));
-      return { points, record, bornes: arrivee, reste: reste[0] ? SEANCES[reste[0]] : null, recup: false, nouveauRang };
+      return { points, record, bornes: arrivee, reste: reste[0] ? taille(reste[0]) : null, recup: false, nouveauRang };
     },
     /** Dev : simule le lendemain pour pouvoir enchaîner (sinon le jour avance tout seul, voir AppProvider). */
     jourSuivant: () => maj((e) => passerJours(e, 1)),

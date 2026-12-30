@@ -1,13 +1,21 @@
+import { volumeCourse } from './progression';
 import { SEANCES } from './seances';
 import type { IdSeance, Profil, Seance } from './types';
 
-// Le dénivelé compte autant que la distance en trail. On raisonne en « km-effort » :
-// 100 m de montée coûtent autant que 1 km de plat (0,9 mesuré sur 22 625 traileurs, 1 dans la règle ITRA).
+// Le dénivelé compte autant que la distance en trail. On raisonne en « km-effort » : des km de plat qui coûtent pareil.
+// Plus la sortie est longue, plus monter coûte cher : 100 m valent environ 450 m de plat sur 10 km, 750 m sur 50 km.
+// Mesuré à fréquence cardiaque égale sur 152 969 sorties de 2 243 coureurs (rapport « Modèle de plans sportifs »).
 // La part de pente à l'entraînement et les seuils sont provisoires, à faire valider par un coach.
 
 type Course = Profil['course'];
 
-export const kmEffort = (km: number, denivele: number): number => km + denivele / 100;
+/** Ce que coûtent 100 m de montée, en km de plat. `pente` : mètres de montée par km. */
+export function coutMontee(km: number, pente: number): number {
+  const cout = 0.504 + 0.183 * Math.log(Math.max(3, km) / 10) - (0.231 * Math.min(80, pente)) / 100;
+  return Math.min(1, Math.max(0.3, cout));
+}
+
+export const kmEffort = (km: number, denivele: number): number => (km > 0 ? km + (denivele / 100) * coutMontee(km, denivele / km) : 0);
 
 export const estCourseTrail = (course: Course): boolean => course?.type === 'Trail' || course?.type === 'Ultra-trail';
 
@@ -31,17 +39,42 @@ export function partDePente(jours: number): number {
 const joursAvant = (date: string, d: Date) =>
   Math.round((new Date(`${date}T00:00:00`).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86_400_000);
 
+/** Les courses faciles suivent la progression de la semaine. Le fractionné, les côtes et le tempo ne changent pas : on garde la qualité. */
+const PROGRESSIVES: IdSeance[] = ['easy', 'ef45', 'rando', 'long', 'longr'];
+/** Sur route, inutile d'allonger la sortie longue plus loin quand la course est courte (km). */
+const LONGUE_MAX: Partial<Record<NonNullable<Course>['type'], number>> = { '10 km': 12, Semi: 18 };
+
+/** Le plus long qu'on fait à l'entraînement, en km-effort. */
+function effortMax(id: IdSeance, course: Course): number {
+  if (!course) return Infinity;
+  if (id === 'long') return 0.8 * kmEffort(course.km, course.denivele ?? 0) || Infinity;
+  return (id === 'longr' && LONGUE_MAX[course.type]) || Infinity;
+}
+
 /**
- * La séance du catalogue, à la pente de la course préparée.
- * Même effort au total : quand ça monte plus, il y a moins de km. La durée ne change pas.
+ * La séance du catalogue, à la bonne taille pour cette semaine et cette course.
+ * En trail, la sortie longue et la rando prennent la pente de la course : même effort au total,
+ * donc moins de km quand ça monte plus.
  */
-export function seancePour(id: IdSeance, course: Course, aujourdhui: Date = new Date()): Seance {
+export function seancePour(id: IdSeance, course: Course, semaine = 0, aujourdhui: Date = new Date()): Seance {
   const seance = SEANCES[id];
+  if (!seance.km || !PROGRESSIVES.includes(id)) return seance;
+  const jours = course ? joursAvant(course.date, aujourdhui) : null;
+  const base = kmEffort(seance.km, seance.denivele ?? 0);
+  const plafond = effortMax(id, course);
+  const volume = volumeCourse(semaine, jours);
+  const effort = Math.min(base * volume, plafond * Math.min(1, volume));
   const pente = penteCourse(course);
-  if (pente === null || !course || (id !== 'long' && id !== 'rando') || !seance.km) return seance;
-  const visee = Math.min(PENTE_MAX, pente) * partDePente(joursAvant(course.date, aujourdhui));
-  const km = kmEffort(seance.km, seance.denivele ?? 0) / (1 + visee / 100);
-  return { ...seance, km: Math.round(km * 2) / 2, denivele: Math.round((km * visee) / 50) * 50 || undefined };
+  const adaptee = pente !== null && jours !== null && (id === 'long' || id === 'rando');
+  if (!adaptee && Math.abs(effort / base - 1) < 0.001) return seance;
+  const visee = adaptee ? Math.min(PENTE_MAX, pente) * partDePente(jours) : (seance.denivele ?? 0) / seance.km;
+  // Le coût de la montée dépend de la distance qu'on cherche : quelques allers-retours suffisent.
+  let km = seance.km;
+  for (let i = 0; i < 6; i++) km = effort / (1 + (visee / 100) * coutMontee(km, visee));
+  return {
+    ...seance, km: Math.round(km * 2) / 2, denivele: Math.round((km * visee) / 50) * 50 || undefined,
+    dureeMin: Math.round((seance.dureeMin * effort) / base / 5) * 5,
+  };
 }
 
 const suite = (max: number, pas: number) => Array.from({ length: Math.floor(max / pas) + 1 }, (_, i) => i * pas);

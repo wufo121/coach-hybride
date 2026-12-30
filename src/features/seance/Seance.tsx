@@ -12,8 +12,8 @@ import { P } from '@/constants/polices';
 import { depart } from '@/features/carte/depart';
 import { FormulaireObjectif } from '@/features/objectifs/FormulaireObjectif';
 import { EnvoyerMontre } from '@/features/montre/EnvoyerMontre';
-import { avantRavito, decorA, decrireDecor, estAtteint, ravitosAtteints, recompensesGagnees, seancesPourAtteindre, pluriel, ajusterExercices, ajusterSeance, estGuidee, exercicesPour, pointsEffort, seancePour, SEANCES, type Exercice, type Seance } from '@/core';
-import { useApp, type SerieFaite } from '@/state/store';
+import { avantRavito, decorA, decrireDecor, estAtteint, ravitosAtteints, recompensesGagnees, seancesPourAtteindre, pluriel, ajusterExercices, ajusterSeance, estGuidee, exercicesPour, pointsEffort, type Exercice, type Seance, type SerieFaite } from '@/core';
+import { useApp } from '@/state/store';
 
 import { DecorCourse, DecorForce, DecorPodium, VOILE } from './Decors';
 
@@ -23,15 +23,15 @@ const DIFFICULTES = ['', 'Très facile', 'Facile', 'Facile', 'Modéré', 'Modér
 
 /** Affiche la bonne séance selon son type, puis l'écran de fin. */
 export function SeanceEnCours() {
-  const { etat, abandonnerSeance } = useApp();
+  const { etat, avancee, taille, abandonnerSeance } = useApp();
   const [series, setSeries] = useState<SerieFaite[] | null>(null);
   const [debut] = useState(() => Date.now());
   if (!etat.seanceEnCours || !etat.profil) return null;
   // Version courte ou reprise : durée et séries allégées.
-  const seance = ajusterSeance(seancePour(etat.seanceEnCours, etat.profil.course), etat.format);
+  const seance = ajusterSeance(taille(etat.seanceEnCours), etat.format);
 
   if (series) return <Fin seance={seance} series={series} minutesEcoulees={Math.round((Date.now() - debut) / 60000)} />;
-  if (estGuidee(seance.id)) return <Force seance={seance} exercices={ajusterExercices(exercicesPour(seance.id, etat.profil), etat.format)} onFin={setSeries} onQuitter={abandonnerSeance} />;
+  if (estGuidee(seance.id)) return <Force seance={seance} exercices={ajusterExercices(exercicesPour(seance.id, etat.profil, avancee), etat.format)} onFin={setSeries} onQuitter={abandonnerSeance} />;
   return <Course seance={seance} onFin={() => setSeries([])} onQuitter={abandonnerSeance} />;
 }
 
@@ -54,7 +54,7 @@ function Force({ seance, exercices, onFin, onQuitter }: { seance: Seance; exerci
 
   const serieFaite = () => {
     const cle = ex.nom === 'Squat barre' ? 'squat' as const : ex.nom === 'Développé couché' ? 'couche' as const : undefined;
-    const suite = [...journal, { exercice: ex.nom, reps, chargeKg: charge, cle }];
+    const suite = [...journal, { exercice: ex.nom, reps, chargeKg: charge, cle, prevu: { reps: ex.reps, chargeKg: ex.chargeKg, reserve: ex.reserve ?? 0 } }];
     setJournal(suite);
     if (si + 1 < ex.series) {
       setSi(si + 1);
@@ -90,6 +90,8 @@ function Force({ seance, exercices, onFin, onQuitter }: { seance: Seance; exerci
         <>
           {ex.chargeKg > 0 || charge > 0 ? <Reglage libelle="charge" valeur={`${kg(charge)} kg`} onMoins={() => setCharge(Math.max(0, charge - 2.5))} onPlus={() => setCharge(charge + 2.5)} /> : null}
           <Reglage libelle={reps > 1 ? 'répétitions' : 'répétition'} valeur={String(reps)} onMoins={() => setReps(Math.max(1, reps - 1))} onPlus={() => setReps(reps + 1)} />
+          {ex.aCaler ? <Discret>Première fois : règle la charge pour garder {ex.reserve} répétitions en réserve. La suite partira de là.</Discret>
+            : ex.reserve ? <Discret>Arrête-toi quand tu pourrais encore en faire {ex.reserve}.</Discret> : null}
           <Bouton titre={`Série ${si + 1} faite`} onPress={serieFaite} />
         </>
       )}

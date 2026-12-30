@@ -9,9 +9,9 @@ const trail = { course: { type: 'Ultra-trail' as const, nom: 'UTMB', km: 140, da
 
 describe('plan et objectifs', () => {
   it('enchaîne les séances sans jour de repos', () => {
-    expect(sequence(trail)).toEqual(['cotes', 'bas', 'ef45', 'haut', 'rando', 'long']);
+    expect(sequence(trail)).toEqual(['cotes', 'complet', 'rando', 'complet2', 'ef45', 'long']);
     expect(etapeDuPlan(trail, 0).efforts).toEqual(['cotes']);
-    expect(etapeDuPlan(trail, 7).efforts).toEqual(['bas']);
+    expect(etapeDuPlan(trail, 7).efforts).toEqual(['complet']);
   });
   it('place un objectif selon son délai, à partir de là où on est', () => {
     const o = placerObjectif('10 km en 40 min', 28, 150, 'a');

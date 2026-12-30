@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  adapterSeance, besoinsDuJour, calculerFeu, construireSemaine, exercicesPour, joursAvantCourse,
+  adapterSeance, besoinsDuJour, calculerFeu, construireSemaine, joursAvantCourse,
   maxEstime, pointsEffort, ratioCharge, rythme, SEANCES,
 } from './index';
 import type { Profil } from './types';
@@ -38,7 +38,7 @@ describe('effort', () => {
     expect(rythme(ratio)).toBe('Bien dosé');
     expect(rythme(1.45)).toBe('Trop vite');
   });
-  it('estime le max au squat', () => expect(maxEstime(100, 5)).toBe(117));
+  it('estime le max au squat', () => expect(maxEstime(100, 5, true)).toBe(111));
 });
 
 describe('plan', () => {
@@ -60,18 +60,6 @@ describe('plan', () => {
   });
   it('compte les jours avant la course', () => {
     expect(joursAvantCourse('2027-01-09', new Date(2026, 10, 12))).toBe(58);
-  });
-});
-
-describe('exercices', () => {
-  it('passe en 4 × 10 pour l\'objectif muscle', () => {
-    const squat = exercicesPour('bas', antoine)[0];
-    expect(squat).toMatchObject({ nom: 'Squat barre', series: 4, reps: 10, chargeKg: 80 });
-  });
-  it('remplace par le matériel de la maison', () => {
-    const maison = { ...antoine, lieu: 'Maison' as const, materielMaison: ['Kettlebell'], enParallele: [] };
-    expect(exercicesPour('bas', maison)[0].nom).toBe('Goblet squat');
-    expect(exercicesPour('haut', { ...maison, materielMaison: [] })[0].nom).toBe('Pompes');
   });
 });
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { crcFit, encoderFit, entrainementPour, lignesMontre, nomFichierFit, type Profil } from './index';
+import { crcFit, encoderFit, entrainementPour, lignesMontre, nomFichierFit, type Profil, type ProfilForce } from './index';
 
-const profil: Pick<Profil, 'lieu' | 'materielMaison' | 'enParallele'> = { lieu: 'Salle complète', materielMaison: [], enParallele: [] };
+const profil: ProfilForce & Pick<Profil, 'course'> = { lieu: 'Salle complète', materielMaison: [], enParallele: [], sexe: 'Homme', age: 30, poidsKg: 75, course: null };
 
 describe('séance pour la montre', () => {
   it('structure le fractionné : échauffement, 5 × (1 000 m + récup), retour au calme', () => {
@@ -18,9 +18,12 @@ describe('séance pour la montre', () => {
     expect(lignesMontre(e)[1].startsWith('2 ×')).toBe(true);
   });
   it('renfo : séries × (répétitions + repos)', () => {
-    const e = entrainementPour('bas', profil);
+    const e = entrainementPour('bas', profil, 'normal', { semaine: 5, maxis: { 'Squat barre': 120 } });
     expect(e.sport).toBe('force');
-    expect(lignesMontre(e)[0]).toBe('5 × ( Squat barre 100 kg · 5 reps  /  Repos · 3 min )');
+    expect(lignesMontre(e)[0]).toBe('4 × ( Squat barre 102,5 kg · 5 reps  /  Repos · 3 min )');
+  });
+  it('la montre reçoit la même taille de séance que l’app', () => {
+    expect(lignesMontre(entrainementPour('ef45', profil, 'normal', { semaine: 3 }))).toEqual(['Endurance fondamentale · 35 min · zone 2']);
   });
   it('footing continu en zone 2', () => {
     expect(lignesMontre(entrainementPour('ef45', profil))).toEqual(['Endurance fondamentale · 45 min · zone 2']);
