@@ -1,7 +1,7 @@
 import type { CarteApi, CheckInApi, ObjectifApi, ProfilApi, SeanceApi } from '../api/client';
 import {
-  borneDeLEtape, dateLocale, etapesParSemaine, jourDeLaSemaine, lireAvatar, nouveauSuivi, RECUP, SEANCES,
-  type Avatar, type CheckIn, type IdSeance, type ObjectifCarte, type Profil, type Suivi,
+  borneDeLEtape, dateLocale, etapesParSemaine, jourDeLaSemaine, lireAvatar, lireNiveau, nouveauSuivi, RECUP, SEANCES,
+  type Avatar, type CheckIn, type IdSeance, type ObjectifCarte, type Profil, type Suivi, type Records,
 } from '../core';
 
 // Traduit les données du backend vers l'état de l'app, et la position sur la route dans l'autre sens.
@@ -20,7 +20,7 @@ export type EtatCarte = {
   bilanVu: number | null;
   objectifs: ObjectifCarte[];
   suivi: Suivi;
-  records: { squat: number; couche: number };
+  records: Records;
   avatar: Avatar;
 };
 
@@ -49,8 +49,8 @@ export function cartePourApi(e: EtatCarte): CarteApi {
     jour: e.jour, case_actuelle: e.etapeActuelle, efforts_case: e.effortsEtape,
     points: e.points, bilan_vu: e.bilanVu, course: e.profil?.course ?? null,
     objectif_course: 'libelle' in objectif ? objectif : null, records: e.records,
-    // L'avatar et la route voyagent avec le suivi, qui est un objet libre côté serveur : pas de colonne en plus dans la base.
-    suivi: { ...e.suivi, avatar: e.avatar, route: { bornes: e.bornes, villes } },
+    // L'avatar, le niveau de départ et la route voyagent avec le suivi, qui est un objet libre côté serveur : pas de colonne en plus dans la base.
+    suivi: { ...e.suivi, avatar: e.avatar, niveau: e.profil?.niveau, route: { bornes: e.bornes, villes } },
   };
 }
 
@@ -58,11 +58,13 @@ export function cartePourApi(e: EtatCarte): CarteApi {
 export const profilRempli = (p: ProfilApi) => p.prenom !== '';
 
 function lireProfil(p: ProfilApi, carte: CarteApi | null): Profil {
+  const niveau = lireNiveau((carte?.suivi as { niveau?: unknown } | undefined)?.niveau);
   return {
     prenom: p.prenom, age: p.age, sexe: p.sexe as Profil['sexe'], tailleCm: p.taille_cm,
     poidsKg: p.poids_kg, poidsCibleKg: p.poids_cible_kg, seancesParSemaine: p.seances_par_semaine,
     lieu: p.lieu as Profil['lieu'], materielMaison: p.materiel_maison, zonesSensibles: p.zones_sensibles,
     enParallele: p.en_parallele as Profil['enParallele'], course: (carte?.course ?? null) as Profil['course'],
+    ...(niveau ? { niveau } : null),
   };
 }
 
@@ -85,7 +87,7 @@ function reconstruireSuivi(profil: Profil, etapeActuelle: number, seances: Seanc
 
 type RouteEnregistree = { bornes: number; villes?: Record<string, [number, number]> };
 /** Un suivi enregistré, y compris par une version de l'app où l'on avançait de case en case. */
-type SuiviEnregistre = Partial<Suivi> & { avatar?: unknown; route?: RouteEnregistree; casesSemaine?: number; casesPassees?: number[] };
+type SuiviEnregistre = Partial<Suivi> & { avatar?: unknown; niveau?: unknown; route?: RouteEnregistree; casesSemaine?: number; casesPassees?: number[] };
 type CourseEnregistree = Omit<ObjectifCarte, 'id'> & { caseDepart?: number; caseCible?: number };
 
 export function versEtat({ profil: p, carte, objectifs, checkins, seances }: DonneesServeur, maintenant: Date = new Date()): EtatRelu {
@@ -93,7 +95,7 @@ export function versEtat({ profil: p, carte, objectifs, checkins, seances }: Don
   const jour = dateLocale(maintenant);
   const etapeActuelle = carte?.case_actuelle ?? p.case_actuelle;
   const effortsEtape = (carte?.efforts_case ?? []).filter(estSeance);
-  const { avatar, route, casesSemaine, casesPassees, ...suivi } = (carte?.suivi ?? {}) as SuiviEnregistre;
+  const { avatar, niveau: _, route, casesSemaine, casesPassees, ...suivi } = (carte?.suivi ?? {}) as SuiviEnregistre;
   // Compte du temps des cases : sa case devient la borne équivalente, et ses objectifs aussi. Rien n'est perdu.
   const enBornes = (c: number) => borneDeLEtape(profil, c);
   const bornes = route?.bornes ?? borneDeLEtape(profil, etapeActuelle, effortsEtape.length);

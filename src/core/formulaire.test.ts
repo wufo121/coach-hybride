@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  choisirCourse, dateDansJours, dateLisible, delaiLisible, distancesTrail, grilleMois, manqueObjectif, manqueToi, mesureSuivante, MESURES, moisDepuis,
+  choisirCourse, choisirDistance, dateDansJours, dateLisible, delaiLisible, distancesTrail, grilleMois, manqueObjectif, manqueToi, mesureSuivante, MESURES, moisDepuis,
   poidsVisables, REPONSES_VIDES, versProfil, type Reponses,
 } from './index';
 
-const toi: Reponses = { ...REPONSES_VIDES, prenom: ' Antoine ', sexe: 'Homme', age: 32, poidsKg: 82, tailleCm: 180, consentement: true };
+const toi: Reponses = { ...REPONSES_VIDES, prenom: ' Antoine ', sexe: 'Homme', age: 32, poidsKg: 82, tailleCm: 180, consentement: true, kmSemaine: 30, muscu: 'Un peu' };
 const pret: Reponses = { ...choisirCourse(toi, 'Semi'), date: '2027-05-23' };
 
 describe('agenda', () => {
@@ -69,6 +69,16 @@ describe('formulaire de départ', () => {
   it('garde la date quand on change de course, et propose la distance de départ', () => {
     expect(choisirCourse(pret, 'Marathon')).toMatchObject({ date: '2027-05-23', km: 42 });
     for (const c of ['Trail', 'Ultra-trail'] as const) expect(distancesTrail(c)).toContain(choisirCourse(toi, c).km);
+  });
+  it('demande le dénivelé pour un trail, et seulement pour un trail', () => {
+    const trail: Reponses = { ...choisirCourse(toi, 'Trail'), date: '2027-05-23' };
+    expect(manqueObjectif(trail)).toMatch(/dénivelé/);
+    expect(versProfil(trail)).toBeNull();
+    expect(versProfil({ ...trail, denivele: 2000 })?.course).toMatchObject({ km: 40, denivele: 2000 });
+    expect(versProfil({ ...trail, denivele: 0 })?.course?.denivele).toBe(0);
+    expect(versProfil(pret)?.course).not.toHaveProperty('denivele');
+    expect(choisirDistance({ ...trail, denivele: 2000 }, 60)).toMatchObject({ km: 60, denivele: null });
+    expect(choisirDistance({ ...trail, denivele: 2000 }, 40).denivele).toBe(2000);
   });
   it('ne propose que des poids visés sans danger, et seulement à qui veut changer', () => {
     expect(poidsVisables(toi)[0]).toBe(60);

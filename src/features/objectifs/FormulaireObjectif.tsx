@@ -6,11 +6,13 @@ import { Bouton, Compteur, Discret, Ligne, Puce, Puces, Texte, Titre } from '@/c
 import { Agenda, Champ, FeuilleBas } from '@/components/ui/Selection';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { dateDansJours, dateLisible, DELAI_OBJECTIF_JOURS, delaiLisible, estAtteint, joursAvantCourse, placerObjectif } from '@/core';
+import { dateDansJours, dateLisible, DELAI_OBJECTIF_JOURS, delaiLisible, estAtteint, joursAvantCourse, kmEffort, placerObjectif } from '@/core';
 import { useApp } from '@/state/store';
 
 type Type = 'course' | 'poids' | 'force';
-const TEMPS: Record<string, number> = { '5 km': 20, '10 km': 40, Semi: 90, Marathon: 195 };
+const TEMPS: Record<string, number> = { '5 km': 20, '10 km': 40, Semi: 90, Marathon: 195, Trail: 280 };
+/** Point de départ du temps visé en trail : 8 min par km-effort, arrondi à 5 min. À ajuster par la personne. */
+const tempsTrail = (km: number, denivele: number) => Math.round((kmEffort(km, denivele) * 8) / 5) * 5;
 const duree = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : `${min} min`);
 
 /** La feuille des objectifs : choisir une ville-étape sur la route, ou en retirer une. */
@@ -20,13 +22,17 @@ export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
   const [type, setType] = useState<Type>('course');
   const [distance, setDistance] = useState('10 km');
   const [minutes, setMinutes] = useState(40);
+  const [km, setKm] = useState(25);
+  const [denivele, setDenivele] = useState(1000);
+  const trail = distance === 'Trail';
+  const reglerTrail = (k: number, d: number) => { const m = Math.min(d, k * 100); setKm(k); setDenivele(m); setMinutes(tempsTrail(k, m)); };
   const [poids, setPoids] = useState(profil.poidsCibleKg);
   const [exercice, setExercice] = useState('Squat');
   const [charge, setCharge] = useState(120);
   const [date, setDate] = useState(() => dateDansJours(28));
   const [agenda, setAgenda] = useState(false);
   const jours = joursAvantCourse(date);
-  const libelle = type === 'course' ? `${distance} en ${duree(minutes)}` : type === 'poids' ? `Peser ${poids} kg` : `${exercice} à ${String(charge).replace('.', ',')} kg`;
+  const libelle = type === 'course' ? `${trail ? `Trail ${km} km, D+ ${denivele} m,` : distance} en ${duree(minutes)}` : type === 'poids' ? `Peser ${poids} kg` : `${exercice} à ${String(charge).replace('.', ',')} kg`;
   const { top } = useSafeAreaInsets();
   const borne = placerObjectif(libelle, jours, etat.bornes).borneCible;
 
@@ -41,8 +47,14 @@ export function FormulaireObjectif({ fermer }: { fermer: () => void }) {
         </View>
         {type === 'course' ? (
           <>
-            <Puces>{Object.keys(TEMPS).map((d) => <Puce key={d} libelle={d} actif={distance === d} onPress={() => { setDistance(d); setMinutes(TEMPS[d]); }} />)}</Puces>
-            <Compteur libelle="Temps visé" valeur={duree(minutes)} onMoins={() => setMinutes(Math.max(10, minutes - 1))} onPlus={() => setMinutes(minutes + 1)} />
+            <Puces>{Object.keys(TEMPS).map((d) => <Puce key={d} libelle={d} actif={distance === d} onPress={() => { setDistance(d); setMinutes(d === 'Trail' ? tempsTrail(km, denivele) : TEMPS[d]); }} />)}</Puces>
+            {trail ? (
+              <>
+                <Compteur libelle="Distance" valeur={`${km} km`} onMoins={() => reglerTrail(Math.max(5, km - 5), denivele)} onPlus={() => reglerTrail(Math.min(350, km + 5), denivele)} />
+                <Compteur libelle="Dénivelé" valeur={`${denivele} m`} onMoins={() => reglerTrail(km, Math.max(0, denivele - 100))} onPlus={() => reglerTrail(km, denivele + 100)} />
+              </>
+            ) : null}
+            <Compteur libelle="Temps visé" valeur={duree(minutes)} onMoins={() => setMinutes(Math.max(10, minutes - (trail ? 5 : 1)))} onPlus={() => setMinutes(minutes + (trail ? 5 : 1))} />
           </>
         ) : type === 'poids' ? (
           <Compteur libelle="Poids visé" valeur={`${poids} kg`} onMoins={() => setPoids(poids - 1)} onPlus={() => setPoids(poids + 1)} />

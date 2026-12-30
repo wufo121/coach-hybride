@@ -9,9 +9,9 @@ import { Tuiles } from '@/components/ui/Tuiles';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
 import {
-  choisirCourse, COURSES_PROPOSEES, dateDansJours, dateLisible, DELAI_COURSE_JOURS, delaiLisible, distancesTrail, estTrail, manqueObjectif, manqueToi, mesureSuivante,
-  MESURES, poidsVisables, poidsVise, REPONSES_VIDES, versProfil, viseUnPoids, type Mesure, type ObjectifParallele, type Reponses,
-  LIEUX, MATERIEL,
+  choisirCourse, choisirDistance, COURSES_PROPOSEES, dateDansJours, dateLisible, DELAI_COURSE_JOURS, delaiLisible, denivelesTrail, distancesTrail, estTrail, manqueObjectif, manqueToi, mesureSuivante,
+  MESURES, poidsVisables, poidsVise, repereDenivele, REPONSES_VIDES, versProfil, viseUnPoids, type Mesure, type ObjectifParallele, type Reponses,
+  CHARGES_PROPOSEES, KM_PROPOSES, LIEUX, manqueNiveau, MATERIEL, MUSCU,
 } from '@/core';
 import { Atelier } from '@/features/avatar/Atelier';
 import { Connexion } from '@/features/compte/Connexion';
@@ -23,31 +23,31 @@ export const ZONES = ['Genou', 'Dos', 'Épaule', 'Cheville'];
 
 const basculer = <T,>(liste: T[], x: T) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
 
-/** Le démarrage : son avatar, puis deux écrans courts (toi, ton objectif). Une touche par réponse. */
+/** Le démarrage : son avatar, puis trois écrans courts (toi, ton objectif, ton niveau). Une touche par réponse. */
 export function Demarrage() {
   const { creerProfil, etat } = useApp();
   const { height } = useWindowDimensions();
   const [connexion, setConnexion] = useState(false);
   const [avatarPret, setAvatarPret] = useState(false);
-  const [etape, setEtape] = useState<0 | 1>(0);
+  const [etape, setEtape] = useState<0 | 1 | 2>(0);
   const [r, setR] = useState<Reponses>(REPONSES_VIDES);
-  const [feuille, setFeuille] = useState<Mesure | 'date' | 'km' | 'cible' | null>(null);
+  const [feuille, setFeuille] = useState<Mesure | 'date' | 'km' | 'denivele' | 'cible' | 'squatKg' | 'coucheKg' | null>(null);
   /** On a touché « Continuer » trop tôt : on dit ce qui manque, jusqu'à ce que ce soit réglé. */
   const [insiste, setInsiste] = useState(false);
   const maj = (partiel: Partial<Reponses>) => setR((x) => ({ ...x, ...partiel }));
   const fermer = () => setFeuille(null);
 
-  const manque = etape === 0 ? manqueToi(r) : manqueObjectif(r);
+  const manque = etape === 0 ? manqueToi(r) : etape === 1 ? manqueObjectif(r) : manqueNiveau(r);
   const suivant = () => {
     if (manque) return setInsiste(true);
     setInsiste(false);
-    if (etape === 0) return setEtape(1);
+    if (etape < 2) return setEtape(etape === 0 ? 1 : 2);
     const profil = versProfil(r);
     if (profil) creerProfil(profil);
   };
   const retour = () => {
     setInsiste(false);
-    if (etape === 1) setEtape(0);
+    if (etape > 0) setEtape(etape === 2 ? 1 : 0);
     else setAvatarPret(false);
   };
 
@@ -88,10 +88,10 @@ export function Demarrage() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.papier }}>
       <ScrollView key={etape} keyboardShouldPersistTaps="handled" contentContainerStyle={s.contenu}>
         <View style={s.tete}>
-          <Titre taille={34}>{etape === 0 ? 'Ton profil' : 'Ton objectif'}</Titre>
-          <Discret>Étape {etape + 1}/2</Discret>
+          <Titre taille={34}>{['Ton profil', 'Ton objectif', 'Ton niveau'][etape]}</Titre>
+          <Discret>Étape {etape + 1}/3</Discret>
         </View>
-        <Barre ratio={(etape + 1) / 2} hauteur={6} />
+        <Barre ratio={(etape + 1) / 3} hauteur={6} />
 
         {etape === 0 ? (
           <>
@@ -111,7 +111,7 @@ export function Demarrage() {
             </View>
             <Accord coche={r.consentement} onPress={() => maj({ consentement: !r.consentement })} />
           </>
-        ) : (
+        ) : etape === 1 ? (
           <>
             <View style={s.groupe}>
               <Text style={s.question}>Ta prochaine course</Text>
@@ -124,6 +124,7 @@ export function Demarrage() {
               <View style={s.groupe}>
                 <Champ libelle="Date" valeur={r.date ? dateLisible(r.date) : null} detail={r.date ? delaiLisible(r.date) : undefined} onPress={() => setFeuille('date')} />
                 {estTrail(r.course) ? <Champ libelle="Distance" valeur={`${r.km} km`} onPress={() => setFeuille('km')} /> : null}
+                {estTrail(r.course) ? <Champ libelle="Dénivelé" valeur={r.denivele === null ? null : `${r.denivele} m`} detail="la montée totale (D+)" onPress={() => setFeuille('denivele')} /> : null}
                 <TextInput style={s.saisie} accessibilityLabel="Nom de la course, facultatif" placeholder="Son nom (facultatif)" placeholderTextColor={C.discret} maxLength={60} value={r.nomCourse} onChangeText={(nomCourse) => maj({ nomCourse })} returnKeyType="done" />
               </View>
             ) : null}
@@ -148,6 +149,33 @@ export function Demarrage() {
               {r.lieu === 'Maison' ? <Tuiles choix={MATERIEL} choisis={r.materiel} onChoix={(x) => maj({ materiel: basculer(r.materiel, x) })} /> : null}
             </View>
           </>
+        ) : (
+          <>
+            <Texte>Ton plan part de ce que tu fais déjà, puis il monte doucement.</Texte>
+            <View style={s.groupe}>
+              <Text style={s.question}>Combien tu cours par semaine en ce moment ?</Text>
+              <Puces>
+                {KM_PROPOSES.map((km) => <Puce key={km} libelle={km === 0 ? 'Je ne cours pas' : `${km} km`} actif={r.kmSemaine === km} onPress={() => maj({ kmSemaine: km })} />)}
+              </Puces>
+              <Discret>La moyenne de tes 4 dernières semaines, au plus proche.</Discret>
+            </View>
+            <View style={s.groupe}>
+              <Text style={s.question}>Tu fais de la musculation ?</Text>
+              <View style={s.rangee}>
+                {MUSCU.map((x) => <Puce key={x} etire libelle={x} actif={r.muscu === x} onPress={() => maj({ muscu: x })} />)}
+              </View>
+            </View>
+            {r.muscu && r.muscu !== 'Jamais' ? (
+              <View style={s.groupe}>
+                <Text style={s.question}>Ta charge pour 5 répétitions <Text style={s.facultatif}>(facultatif)</Text></Text>
+                <View style={s.rangee}>
+                  <Champ compact libelle="Squat" valeur={r.squatKg === null ? null : `${r.squatKg} kg`} onPress={() => setFeuille('squatKg')} />
+                  <Champ compact libelle="Développé couché" valeur={r.coucheKg === null ? null : `${r.coucheKg} kg`} onPress={() => setFeuille('coucheKg')} />
+                </View>
+                <Discret>Barre comprise. Si tu ne sais pas, on part léger et tu règles à la première séance.</Discret>
+              </View>
+            ) : null}
+          </>
         )}
       </ScrollView>
 
@@ -155,7 +183,7 @@ export function Demarrage() {
         {insiste && manque ? <Texte style={s.manque}>{manque}</Texte> : null}
         <View style={s.rangee}>
           <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={retour} style={({ pressed }) => [s.retour, pressed && { opacity: 0.7 }]}><Text style={s.fleche}>‹</Text></Pressable>
-          <View style={{ flex: 1 }}><Bouton titre={etape === 0 ? 'Continuer' : 'Créer mon plan'} onPress={suivant} /></View>
+          <View style={{ flex: 1 }}><Bouton titre={etape < 2 ? 'Continuer' : 'Créer mon plan'} onPress={suivant} /></View>
         </View>
       </View>
 
@@ -171,7 +199,17 @@ export function Demarrage() {
       ) : null}
       {feuille === 'km' ? (
         <FeuilleBas titre="Distance (km)" fermer={fermer}>
-          <ListeNombres valeurs={distancesTrail(r.course)} valeur={r.km} repere={r.km} unite="km" choisir={(km) => { maj({ km }); fermer(); }} />
+          <ListeNombres valeurs={distancesTrail(r.course)} valeur={r.km} repere={r.km} unite="km" choisir={(km) => { setR(choisirDistance(r, km)); setFeuille('denivele'); }} />
+        </FeuilleBas>
+      ) : null}
+      {feuille === 'denivele' ? (
+        <FeuilleBas titre="Dénivelé positif (m)" fermer={fermer}>
+          <ListeNombres valeurs={denivelesTrail(r.km)} valeur={r.denivele} repere={repereDenivele(r.km)} unite="mètres" choisir={(denivele) => { maj({ denivele }); fermer(); }} />
+        </FeuilleBas>
+      ) : null}
+      {feuille === 'squatKg' || feuille === 'coucheKg' ? (
+        <FeuilleBas titre={feuille === 'squatKg' ? 'Squat, 5 répétitions (kg)' : 'Développé couché, 5 répétitions (kg)'} fermer={fermer}>
+          <ListeNombres valeurs={CHARGES_PROPOSEES} valeur={r[feuille]} repere={60} unite="kg" choisir={(kg) => { maj({ [feuille]: kg }); fermer(); }} />
         </FeuilleBas>
       ) : null}
       {feuille === 'cible' && r.poidsKg !== null ? (

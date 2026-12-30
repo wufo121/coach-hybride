@@ -24,24 +24,36 @@ export type TypeCourse = 'Hyrox' | '10 km' | 'Semi' | 'Marathon' | 'Trail' | 'Ul
 export type ObjectifParallele = 'Plus de muscle' | 'Prise de force' | 'Perte de gras' | 'Forme générale';
 export type Lieu = 'Salle complète' | 'Maison';
 
+/** Ce que la personne fait déjà. `squatKg` et `coucheKg` : la charge qu'elle tient pour 5 répétitions, si elle la connaît. */
+export type Niveau = {
+  kmSemaine: number;
+  muscu: 'Jamais' | 'Un peu' | 'Régulièrement';
+  squatKg?: number;
+  coucheKg?: number;
+  /** Semaine du plan où les km ont été donnés : la montée repart de là. */
+  depuis?: number;
+};
+
 export type Profil = {
   prenom: string;
   age: number;
   poidsKg: number;
   tailleCm: number;
   sexe: 'Homme' | 'Femme';
-  course: { type: TypeCourse; nom: string; km: number; date: string } | null;
+  course: { type: TypeCourse; nom: string; km: number; date: string; /** Montée totale en mètres (trail). Absente pour les comptes d'avant. */ denivele?: number } | null;
   enParallele: ObjectifParallele[];
   poidsCibleKg: number;
   seancesParSemaine: number;
   lieu: Lieu;
   materielMaison: string[];
   zonesSensibles: string[];
+  /** Absent pour les comptes d'avant. */
+  niveau?: Niveau;
 };
 
 export type IdSeance =
   | 'frac' | 'cotes' | 'tempo' | 'easy' | 'recov' | 'ef45' | 'long' | 'rando' | 'longr'
-  | 'bas' | 'haut' | 'complet' | 'leger' | 'hyrox';
+  | 'bas' | 'haut' | 'complet' | 'complet2' | 'leger' | 'hyrox';
 
 export type Seance = {
   id: IdSeance;
@@ -54,6 +66,8 @@ export type Seance = {
   zone?: 1 | 2 | 3 | 4 | 5;
   km?: number;
   denivele?: number;
+  /** Nombre de répétitions d'une séance de qualité (fractionné, côtes, tempo). */
+  fois?: number;
 };
 
 export type Exercice = {
@@ -62,4 +76,8 @@ export type Exercice = {
   reps: number;
   chargeKg: number;
   reposSec: number;
+  /** Répétitions qu'on doit encore pouvoir faire à la fin de la série. */
+  reserve?: number;
+  /** Vrai tant qu'on ne connaît pas son niveau sur cet exercice : la charge est une première idée, à régler. */
+  aCaler?: boolean;
 };

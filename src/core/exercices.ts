@@ -1,87 +1,132 @@
+import { chargeConnue, chargePour, maxApresSeance, maxDepart, type Maxis, type Reference, type SerieMesuree } from './charges';
+import { prescrire, type Avancee, type But, type Role } from './progression';
 import type { Exercice, Profil } from './types';
 
 // Chaque mouvement a plusieurs variantes, de la plus équipée à celle au poids du corps.
 // On prend la première variante que le matériel de l'utilisateur permet.
+// Les séries et répétitions viennent de progression.ts, les charges de charges.ts.
 
-type Variante = { nom: string; chargeKg: number; materiel: string[] };
-type Mouvement = { variantes: Variante[]; series: number; reps: number; reposSec: number };
+/** `part` : max de l'exercice par rapport au max de référence (squat ou développé couché). Absente : poids du corps. */
+type Variante = { nom: string; materiel: string[]; part?: number; reps?: number };
+type Mouvement = { variantes: Variante[]; role: Role; ref?: Reference };
 
 const SALLE = ['salle'];
 
 const MOUVEMENTS: Record<string, Mouvement> = {
-  squat: { series: 5, reps: 5, reposSec: 150, variantes: [
-    { nom: 'Squat barre', chargeKg: 100, materiel: SALLE },
-    { nom: 'Squat barre', chargeKg: 70, materiel: ['Barre + poids'] },
-    { nom: 'Goblet squat', chargeKg: 24, materiel: ['Kettlebell'] },
-    { nom: 'Squat haltères', chargeKg: 40, materiel: ['Haltères'] },
-    { nom: 'Squat sauté', chargeKg: 0, materiel: [] },
+  squat: { role: 'principal', ref: 'squat', variantes: [
+    { nom: 'Squat barre', part: 1, materiel: SALLE },
+    { nom: 'Squat barre', part: 1, materiel: ['Barre + poids'] },
+    { nom: 'Goblet squat', part: 0.35, materiel: ['Kettlebell'] },
+    { nom: 'Squat haltères', part: 0.5, materiel: ['Haltères'] },
+    { nom: 'Squat sauté', reps: 8, materiel: [] },
   ] },
-  rdl: { series: 3, reps: 8, reposSec: 120, variantes: [
-    { nom: 'Soulevé de terre roumain', chargeKg: 80, materiel: SALLE },
-    { nom: 'Soulevé de terre roumain', chargeKg: 60, materiel: ['Barre + poids'] },
-    { nom: 'Soulevé roumain haltères', chargeKg: 40, materiel: ['Haltères'] },
-    { nom: 'Pont fessier une jambe', chargeKg: 0, materiel: [] },
+  rdl: { role: 'principal', ref: 'squat', variantes: [
+    { nom: 'Soulevé de terre roumain', part: 0.8, materiel: SALLE },
+    { nom: 'Soulevé de terre roumain', part: 0.8, materiel: ['Barre + poids'] },
+    { nom: 'Soulevé roumain haltères', part: 0.5, materiel: ['Haltères'] },
+    { nom: 'Pont fessier une jambe', reps: 12, materiel: [] },
   ] },
-  fente: { series: 3, reps: 12, reposSec: 90, variantes: [
-    { nom: 'Fentes marchées', chargeKg: 40, materiel: SALLE },
-    { nom: 'Fentes marchées', chargeKg: 30, materiel: ['Haltères'] },
-    { nom: 'Fentes marchées', chargeKg: 0, materiel: [] },
+  fente: { role: 'accessoire', ref: 'squat', variantes: [
+    { nom: 'Fentes marchées', part: 0.3, materiel: SALLE },
+    { nom: 'Fentes marchées', part: 0.3, materiel: ['Haltères'] },
+    { nom: 'Fentes marchées', reps: 12, materiel: [] },
   ] },
-  gainage: { series: 3, reps: 1, reposSec: 60, variantes: [{ nom: 'Gainage 45 s', chargeKg: 0, materiel: [] }] },
-  couche: { series: 4, reps: 6, reposSec: 150, variantes: [
-    { nom: 'Développé couché', chargeKg: 75, materiel: SALLE },
-    { nom: 'Développé couché', chargeKg: 55, materiel: ['Banc', 'Barre + poids'] },
-    { nom: 'Développé haltères', chargeKg: 28, materiel: ['Haltères'] },
-    { nom: 'Pompes', chargeKg: 0, materiel: [] },
+  mollets: { role: 'isolation', ref: 'squat', variantes: [
+    { nom: 'Mollets debout', part: 0.5, materiel: SALLE },
+    { nom: 'Mollets debout', part: 0.4, materiel: ['Haltères'] },
+    { nom: 'Mollets sur une marche', reps: 15, materiel: [] },
   ] },
-  traction: { series: 4, reps: 6, reposSec: 150, variantes: [
-    { nom: 'Tractions lestées', chargeKg: 10, materiel: SALLE },
-    { nom: 'Tractions', chargeKg: 0, materiel: ['Barre de traction'] },
-    { nom: 'Rowing élastique', chargeKg: 0, materiel: ['Élastiques'] },
-    { nom: 'Rowing inversé sous table', chargeKg: 0, materiel: [] },
+  couche: { role: 'principal', ref: 'couche', variantes: [
+    { nom: 'Développé couché', part: 1, materiel: SALLE },
+    { nom: 'Développé couché', part: 1, materiel: ['Banc', 'Barre + poids'] },
+    { nom: 'Développé haltères', part: 0.4, materiel: ['Haltères'] },
+    { nom: 'Pompes', reps: 10, materiel: [] },
   ] },
-  pont: { series: 3, reps: 12, reposSec: 60, variantes: [{ nom: 'Pont fessier', chargeKg: 0, materiel: [] }] },
-  lateral: { series: 3, reps: 1, reposSec: 45, variantes: [{ nom: 'Gainage latéral 30 s par côté', chargeKg: 0, materiel: [] }] },
-  mobilite: { series: 1, reps: 1, reposSec: 30, variantes: [{ nom: 'Mobilité hanches et chevilles 5 min', chargeKg: 0, materiel: [] }] },
-  militaire: { series: 3, reps: 8, reposSec: 120, variantes: [
-    { nom: 'Développé militaire', chargeKg: 45, materiel: SALLE },
-    { nom: 'Développé militaire haltères', chargeKg: 18, materiel: ['Haltères'] },
-    { nom: 'Pompes piquées', chargeKg: 0, materiel: [] },
+  tirage: { role: 'accessoire', ref: 'couche', variantes: [
+    { nom: 'Tirage vertical', part: 0.8, materiel: SALLE },
+    { nom: 'Tractions', reps: 6, materiel: ['Barre de traction'] },
+    { nom: 'Tirage élastique', reps: 12, materiel: ['Élastiques'] },
+    { nom: 'Rowing inversé sous table', reps: 10, materiel: [] },
   ] },
+  rowing: { role: 'accessoire', ref: 'couche', variantes: [
+    { nom: 'Rowing barre', part: 0.8, materiel: SALLE },
+    { nom: 'Rowing barre', part: 0.8, materiel: ['Barre + poids'] },
+    { nom: 'Rowing haltères', part: 0.35, materiel: ['Haltères'] },
+    { nom: 'Rowing élastique', reps: 12, materiel: ['Élastiques'] },
+    { nom: 'Rowing inversé sous table', reps: 10, materiel: [] },
+  ] },
+  militaire: { role: 'accessoire', ref: 'couche', variantes: [
+    { nom: 'Développé militaire', part: 0.6, materiel: SALLE },
+    { nom: 'Développé militaire haltères', part: 0.24, materiel: ['Haltères'] },
+    { nom: 'Pompes piquées', reps: 8, materiel: [] },
+  ] },
+  gainage: { role: 'gainage', variantes: [{ nom: 'Gainage 45 s', materiel: [] }] },
+  lateral: { role: 'gainage', variantes: [{ nom: 'Gainage latéral 30 s par côté', materiel: [] }] },
+  mobilite: { role: 'gainage', variantes: [{ nom: 'Mobilité hanches et chevilles 5 min', materiel: [] }] },
+  pont: { role: 'isolation', variantes: [{ nom: 'Pont fessier', reps: 12, materiel: [] }] },
 };
 
 /** Les séances de force guidées série par série. */
-export type SeanceGuidee = 'bas' | 'haut' | 'complet' | 'leger';
+export type SeanceGuidee = 'bas' | 'haut' | 'complet' | 'complet2' | 'leger';
 export const estGuidee = (id: string): id is SeanceGuidee => id in CONTENU;
 
+// Une seule charge lourde pour les jambes par séance, et des mollets pour la course.
 const CONTENU: Record<SeanceGuidee, string[]> = {
-  bas: ['squat', 'rdl', 'fente', 'gainage'],
-  haut: ['couche', 'traction', 'militaire', 'gainage'],
-  complet: ['squat', 'couche', 'traction', 'rdl'],
+  bas: ['squat', 'rdl', 'fente', 'mollets', 'gainage'],
+  haut: ['couche', 'tirage', 'militaire', 'rowing', 'gainage'],
+  complet: ['squat', 'couche', 'rowing', 'mollets', 'gainage'],
+  complet2: ['rdl', 'militaire', 'tirage', 'fente', 'gainage'],
   leger: ['mobilite', 'gainage', 'lateral', 'pont'],
 };
 
-type ProfilMateriel = Pick<Profil, 'lieu' | 'materielMaison' | 'enParallele'>;
+export type ProfilForce = Pick<Profil, 'lieu' | 'materielMaison' | 'enParallele' | 'sexe' | 'age' | 'poidsKg' | 'niveau'>;
 
-export function exercicesPour(seance: SeanceGuidee, profil: ProfilMateriel): Exercice[] {
+const JAMBES = Object.values(MOUVEMENTS).filter((m) => m.ref === 'squat').flatMap((m) => m.variantes.map((v) => v.nom));
+export const estJambes = (exercice: string) => JAMBES.includes(exercice);
+
+const butDe = (p: Pick<Profil, 'enParallele'>): But =>
+  p.enParallele.includes('Plus de muscle') ? 'muscle' : p.enParallele.includes('Prise de force') ? 'force' : 'equilibre';
+
+export function exercicesPour(seance: SeanceGuidee, profil: ProfilForce, { semaine, maxis = {} }: Avancee = { semaine: 0 }): Exercice[] {
   const maison = profil.lieu === 'Maison';
-  const hypertrophie = profil.enParallele.includes('Plus de muscle');
-
-  return CONTENU[seance].map((cle) => {
+  const vus = new Set<string>();
+  return CONTENU[seance].flatMap((cle, i): Exercice[] => {
     const m = MOUVEMENTS[cle];
-    const variante =
-      m.variantes.find((v) => (maison ? v.materiel.every((x) => profil.materielMaison.includes(x)) : true)) ??
-      m.variantes[m.variantes.length - 1];
-
-    let { series, reps, reposSec } = m;
-    let chargeKg = variante.chargeKg;
-    // Objectif muscle : on passe en 4 × 10 à 80 % de la charge, arrondie à 2,5 kg.
-    if (hypertrophie && reps > 1 && reps < 10) {
-      chargeKg = Math.round((chargeKg * 0.8) / 2.5) * 2.5;
-      series = 4;
-      reps = 10;
-      reposSec = 90;
-    }
-    return { nom: variante.nom, series, reps, chargeKg, reposSec };
+    const v = m.variantes.find((x) => !maison || x.materiel.every((y) => profil.materielMaison.includes(y))) ?? m.variantes[m.variantes.length - 1];
+    // Sans matériel, deux mouvements peuvent donner le même exercice : une fois suffit.
+    if (vus.has(v.nom)) return [];
+    vus.add(v.nom);
+    if (cle === 'mobilite') return [{ nom: v.nom, series: 1, reps: 1, chargeKg: 0, reposSec: 30 }];
+    const jambes = m.ref === 'squat';
+    // Le deuxième mouvement principal de la séance passe en accessoire, sauf s'il travaille l'autre moitié du corps.
+    const role = cle === 'rdl' && i > 0 ? 'accessoire' : m.role;
+    const p = prescrire(role, butDe(profil), semaine, jambes, profil.niveau?.muscu === 'Régulièrement');
+    if (v.part === undefined || !m.ref) return [{ nom: v.nom, series: p.series, reps: v.reps ?? p.reps, chargeKg: 0, reposSec: p.reposSec, ...(v.reps ? { reserve: p.reserve } : null) }];
+    const connu = maxis[v.nom];
+    const chargeKg = Math.max(2.5, chargePour(connu ?? maxDepart(m.ref, profil) * v.part, p.reps, p.reserve, jambes));
+    return [{ nom: v.nom, series: p.series, reps: p.reps, chargeKg, reposSec: p.reposSec, reserve: p.reserve, ...(connu === undefined && !(v.part === 1 && chargeConnue(m.ref, profil.niveau)) ? { aCaler: true } : null) }];
   });
+}
+
+export type SerieFaite = { exercice: string; reps: number; chargeKg: number; cle?: 'squat' | 'couche'; prevu?: SerieMesuree['prevu'] };
+
+/** Les max d'entraînement après une séance de force : ils donnent les charges de la prochaine. */
+export function maxisApres(maxis: Maxis, series: SerieFaite[], difficulte: number): Maxis {
+  const suite = { ...maxis };
+  for (const nom of new Set(series.map((s) => s.exercice))) {
+    const mesures = series.flatMap((s) => (s.exercice === nom && s.prevu ? [{ reps: s.reps, chargeKg: s.chargeKg, prevu: s.prevu }] : []));
+    const max = maxApresSeance(maxis[nom], mesures, difficulte, estJambes(nom));
+    if (max !== undefined) suite[nom] = max;
+  }
+  return suite;
+}
+
+/** Les records affichés (max estimés), et `max` : les max d'entraînement par exercice, qui donnent les charges. */
+export type Records = { squat: number; couche: number; max?: Maxis };
+/** Un compte d'avant les max par exercice part de ses records. L'ancienne formule voyait un peu trop haut : on en garde 95 %. */
+export function maxisDe(r: Records): Maxis {
+  const depart: Maxis = {};
+  if (r.squat > 0) depart['Squat barre'] = r.squat * 0.95;
+  if (r.couche > 0) depart['Développé couché'] = r.couche * 0.95;
+  return { ...depart, ...r.max };
 }

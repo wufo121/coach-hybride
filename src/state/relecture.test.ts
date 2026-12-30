@@ -8,7 +8,7 @@ const MIDI = new Date(2026, 10, 12, 12); // jeudi 12 novembre 2026
 const PROFIL: Profil = {
   prenom: 'Antoine', age: 25, poidsKg: 75, tailleCm: 180, sexe: 'Homme', enParallele: ['Plus de muscle'], poidsCibleKg: 73,
   course: { type: 'Trail', nom: 'Trail du lac', km: 40, date: '2027-03-01' },
-  seancesParSemaine: 4, lieu: 'Maison', materielMaison: ['Haltères'], zonesSensibles: ['Genou'],
+  seancesParSemaine: 4, lieu: 'Maison', materielMaison: ['Haltères'], zonesSensibles: ['Genou'], niveau: { kmSemaine: 20, muscu: 'Régulièrement', squatKg: 100 },
 };
 const profilApi: ProfilApi = {
   prenom: 'Antoine', age: 25, sexe: 'Homme', taille_cm: 180, poids_kg: 75, poids_cible_kg: 73, seances_par_semaine: 4, lieu: 'Maison',
@@ -22,7 +22,7 @@ const vide = { objectifs: [], checkins: [], seances: [] };
 const ETAT: EtatCarte = {
   jour: '2026-11-12', profil: PROFIL, bornes: 137.5, etapeActuelle: 6, effortsEtape: ['ef45'], points: 1200, bilanVu: 1,
   objectifs: [placerObjectif('Trail du lac 40 km', 109, 0, 'course'), { ...placerObjectif('Squat', 28, 60, 's9'), idServeur: 9 }],
-  suivi: { ...apresEtape(apresSeance(apresCheckIn(nouveauSuivi(3)), 180)), semaine: 1, pause: 2 }, records: { squat: 110, couche: 80 },
+  suivi: { ...apresEtape(apresSeance(apresCheckIn(nouveauSuivi(3)), 180)), semaine: 1, pause: 2 }, records: { squat: 110, couche: 80, max: { 'Squat barre': 112.5 } },
   avatar: { ...AVATAR_DEPART, peau: 'ebene', haut: 'veste' },
 };
 

@@ -1,3 +1,5 @@
+import { PENTE_ROULANTE, penteCourse, seancePour } from './denivele';
+import type { Avancee } from './progression';
 import { SEANCES } from './seances';
 import type { IdSeance, NiveauFeu, Profil, Seance } from './types';
 
@@ -46,66 +48,125 @@ const COURSES: Record<Famille, IdSeance[]> = {
   hyrox: ['ef45', 'frac', 'tempo'],
   'sans-course': ['ef45', 'tempo'],
 };
-/** Courses tranquilles : on peut leur ajouter un renfo le même jour. */
-const COURSES_FACILES: IdSeance[] = ['easy', 'ef45', 'rando', 'tempo'];
+/** Trail presque plat : du fractionné et de l'endurance plutôt que des côtes et de la rando. */
+const TRAIL_ROULANT: IdSeance[] = ['ef45', 'long', 'frac', 'tempo'];
 const LONGUES: IdSeance[] = ['long', 'longr'];
-const DURES: IdSeance[] = ['frac', 'cotes'];
+/** À quel point une course fatigue (1 : dure, 0 : tranquille). */
+const DURETE: Partial<Record<IdSeance, number>> = { frac: 1, cotes: 1, long: 1, longr: 1, tempo: 0.5, rando: 0.5 };
+/** En dessous de ce volume (km par semaine), pas encore de séances rapides. */
+const KM_POUR_LA_VITESSE = 15;
+const AVEC_JAMBES: IdSeance[] = ['bas', 'complet', 'complet2', 'hyrox'];
 
 /**
- * Plan d'une semaine type (simulation par règles, en attendant le vrai calcul du plan).
- * - Courses selon l'objectif, renfo selon les objectifs en parallèle (2 séances, 3 si muscle ou force).
- * - Autant d'étapes que de jours d'entraînement choisis. S'il y a plus d'efforts que de jours,
- *   un renfo rejoint une course facile : l'étape devient double.
- * - Ordre : jamais deux séances dures de suite, la sortie longue en fin de semaine.
+ * Les renfos, du plus important au moins important. Travailler chaque muscle deux fois par semaine vaut mieux qu'une :
+ * avec 2 ou 3 renfos, on fait le corps complet deux fois ; à 4, on alterne bas et haut.
  */
-export function planSemaine(profil: Pick<Profil, 'course' | 'seancesParSemaine' | 'enParallele'>): Etape[] {
+function renfos(fam: Famille, muscle: boolean, jours: number): IdSeance[] {
+  if (fam === 'hyrox') return muscle ? ['hyrox', 'complet', 'haut', 'complet2'] : ['hyrox', 'complet', 'haut'];
+  if (fam === 'sans-course' && muscle && jours >= 4) return ['bas', 'haut', 'bas', 'haut'];
+  return muscle || fam === 'sans-course' ? ['complet', 'complet2', 'haut'] : ['complet', 'complet2'];
+}
+
+/** La fatigue mal placée d'une semaine : plus c'est bas, mieux c'est. Le dernier jour est suivi du premier de la semaine d'après. */
+function cout(courses: (IdSeance | null)[], forces: (IdSeance | null)[]): number {
+  const n = courses.length;
+  const dur = (i: number) => DURETE[courses[i % n]!] ?? 0;
+  const longue = (i: number) => (LONGUES.includes(courses[i % n]!) ? 1 : 0);
+  const jambes = (i: number) => (AVEC_JAMBES.includes(forces[i % n]!) ? 1 : 0);
+  const haut = (i: number) => (forces[i % n] === 'haut' ? 1 : 0);
+  let c = 0;
+  for (let i = 0; i < n; i++) {
+    // Jusqu'à 3 jours d'entraînement, il y a la place pour du repos entre deux ; à moins de 7, entre deux semaines.
+    const lien = i + 1 < n ? (n <= 3 ? 0.4 : 1) : n === 7 ? 1 : n > 1 ? 0.3 : 0;
+    c += lien * (6 * dur(i) * dur(i + 1) + 14 * jambes(i) * dur(i + 1) ** 2 + 8 * jambes(i) * jambes(i + 1) + 4 * haut(i) * haut(i + 1) + 4 * longue(i) * jambes(i + 1));
+    if (n > 3 && i + 2 < n) c += 3 * jambes(i) * dur(i + 2);
+    // Le même jour : possible, mais mieux avec une course facile, et jamais avec la sortie longue si on peut l'éviter.
+    if (courses[i] && forces[i]) c += 1 + jambes(i) + (6 * dur(i)) + 14 * longue(i);
+    c += 2 * longue(i) * (n - 1 - i); // la sortie longue plutôt en fin de semaine
+  }
+  return c;
+}
+
+/** Essaie toutes les façons de ranger les efforts dans les jours, et garde la moins fatigante. */
+function ranger(courses: IdSeance[], forces: IdSeance[], jours: number): Etape[] {
+  const c: (IdSeance | null)[] = Array(jours).fill(null);
+  const f: (IdSeance | null)[] = Array(jours).fill(null);
+  let mieux = Infinity;
+  let plan: Etape[] = [];
+  const poser = (k: number) => {
+    if (k === courses.length + forces.length) {
+      const total = cout(c, f);
+      if (total < mieux - 1e-9) {
+        mieux = total;
+        plan = c.map((x, i) => ({ efforts: [x, f[i]].filter((y): y is IdSeance => y !== null) }));
+      }
+      return;
+    }
+    const surCourse = k < courses.length;
+    const ligne = surCourse ? c : f;
+    const vides = surCourse ? 0 : c.filter((x, i) => !x && !f[i]).length;
+    for (let i = 0; i < jours; i++) {
+      // Chaque jour reçoit au moins un effort : s'il reste juste assez de renfos, ils vont dans les jours vides.
+      if (ligne[i] || (!surCourse && c[i] && vides >= courses.length + forces.length - k)) continue;
+      ligne[i] = surCourse ? courses[k] : forces[k - courses.length];
+      poser(k + 1);
+      ligne[i] = null;
+    }
+  };
+  poser(0);
+  return plan;
+}
+
+const dejaRanges = new Map<string, Etape[]>();
+
+/**
+ * Plan d'une semaine type.
+ * - Courses selon l'objectif (et le dénivelé en trail), renfo selon les objectifs en parallèle (2 séances, 3 si muscle ou force).
+ * - Autant d'étapes que de jours d'entraînement choisis. S'il y a plus d'efforts que de jours, un renfo rejoint une course :
+ *   l'étape devient double, la course d'abord.
+ * - Ordre : les jambes loin des courses dures, jamais deux courses dures de suite, la sortie longue en fin de semaine.
+ * La taille des séances, elle, change chaque semaine : voir progression.ts.
+ */
+export function planSemaine(profil: Pick<Profil, 'course' | 'seancesParSemaine' | 'enParallele' | 'niveau'>): Etape[] {
   const jours = Math.max(1, Math.min(7, profil.seancesParSemaine));
   const fam = famille(profil);
-  const muscle = profil.enParallele.some((o) => o === 'Plus de muscle' || o === 'Prise de force');
-  const forces: IdSeance[] = fam === 'hyrox' ? ['hyrox', 'bas', 'haut'] : ['bas', 'haut'];
-  if (muscle) forces.push('complet');
-  if (fam === 'sans-course') forces.push(muscle ? 'bas' : 'complet');
+  const forces = renfos(fam, profil.enParallele.some((o) => o === 'Plus de muscle' || o === 'Prise de force'), jours).slice(0, jours);
 
   // Pas plus de 1,5 effort par jour en moyenne : on retire d'abord les courses les moins importantes, puis un renfo.
-  const courses = [...COURSES[fam]];
+  const pente = penteCourse(profil.course);
+  const courses = [...(pente !== null && pente < PENTE_ROULANTE ? TRAIL_ROULANT : COURSES[fam])];
+  // Qui court peu fait d'abord de l'endurance : ni fractionné, ni côtes, ni tempo.
+  if (profil.niveau && profil.niveau.kmSemaine < KM_POUR_LA_VITESSE) {
+    courses.splice(0, courses.length, ...courses.filter((id) => id === 'ef45' || LONGUES.includes(id)), 'easy');
+  }
   const max = jours + Math.ceil(jours / 2);
+  // La sortie longue garde son jour pour elle : pas plus de renfos que de jours restants.
+  if (jours > 1) while (forces.length > jours - 1 && courses.some((id) => LONGUES.includes(id))) forces.pop();
   while (courses.length + forces.length > max && courses.length > 1) courses.pop();
   while (courses.length + forces.length > max && forces.length > 1) forces.pop();
   // Plus de jours que d'efforts : on complète par de l'endurance facile.
   while (courses.length + forces.length < jours) courses.push('easy');
 
-  // Doubles : chaque renfo en trop rejoint la course la plus facile encore seule.
-  let doubles = courses.length + forces.length - jours;
-  const etapes: Etape[] = courses.map((id) => ({ efforts: [id] }));
-  const seuls = [...forces];
-  const facilite = (id: IdSeance) => (COURSES_FACILES.includes(id) ? COURSES_FACILES.indexOf(id) : 10 + (LONGUES.includes(id) ? 1 : 0));
-  for (const e of [...etapes].sort((a, b) => facilite(a.efforts[0]) - facilite(b.efforts[0]))) {
-    if (doubles <= 0 || !seuls.length) break;
-    e.efforts.push(seuls.shift()!);
-    doubles--;
-  }
-  etapes.push(...seuls.map((id) => ({ efforts: [id] })));
-
-  // Ordre de la semaine : doubles, séances dures, renfos, courses faciles en alternance ; la longue à la fin.
-  const groupe = (e: Etape) => (LONGUES.includes(e.efforts[0]) ? 4 : e.efforts.length > 1 ? 0 : DURES.includes(e.efforts[0]) ? 1 : SEANCES[e.efforts[0]].type === 'force' ? 2 : 3);
-  const files = [0, 1, 2, 3].map((g) => etapes.filter((e) => groupe(e) === g));
-  const ordre: Etape[] = [];
-  while (files.some((f) => f.length)) for (const f of files) if (f.length) ordre.push(f.shift()!);
-  return [...ordre, ...etapes.filter((e) => groupe(e) === 4)];
+  // Le rangement est toujours le même pour les mêmes efforts : on ne le calcule qu'une fois.
+  const cle = [jours, ...courses, ...forces].join();
+  let plan = dejaRanges.get(cle);
+  if (!plan) dejaRanges.set(cle, (plan = ranger(courses, forces, jours)));
+  return plan;
 }
 
 /**
  * Adapte un effort prévu au feu du jour.
- * Vert : on garde. Orange : une course dure devient 40 min faciles, un renfo devient un renfo léger.
+ * Vert : on garde. Orange : une course dure devient une course facile, un renfo devient un renfo léger.
  * Rouge : récupération (course) ou gainage et mobilité (renfo).
+ * `course` et `avancee` : la course préparée, la semaine du plan et le niveau, qui donnent la taille des sorties.
  */
-export function adapterSeance(prevue: IdSeance | null, feu: NiveauFeu): Seance | null {
+export function adapterSeance(prevue: IdSeance | null, feu: NiveauFeu, course: Profil['course'] = null, avancee: Avancee = { semaine: 0 }): Seance | null {
   if (!prevue) return null;
-  const seance = SEANCES[prevue];
+  const seance = seancePour(prevue, course, avancee);
   const force = seance.type === 'force';
   if (feu === 'rouge') return force ? SEANCES.leger : SEANCES.recov;
   if (feu === 'orange' && force) return SEANCES.leger;
-  if (feu === 'orange' && (seance.zone ?? 0) >= 3) return SEANCES.easy;
+  if (feu === 'orange' && (seance.zone ?? 0) >= 3) return seancePour('easy', course, avancee);
   return seance;
 }
 

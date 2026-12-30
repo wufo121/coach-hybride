@@ -25,8 +25,3 @@ export function rythme(ratio: number): Rythme {
   if (ratio < 0.8) return 'Trop peu';
   return 'Bien dosé';
 }
-
-/** 1RM estimé par la formule d'Epley. */
-export function maxEstime(chargeKg: number, reps: number): number {
-  return Math.round(chargeKg * (1 + reps / 30));
-}

@@ -5,7 +5,7 @@ import { Bandeau, Bouton, Discret, Lien, Puce, Puces, Texte, Titre } from '@/com
 import { SymboleEffort } from '@/components/ui/SymboleEffort';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { adapterSeance, ajusterSeance, avancer, avantRavito, DUREES_PAUSE, pluriel, RAISONS, SEANCES, seancesPourAtteindre, type IdSeance, type Raison, type Seance } from '@/core';
+import { ajusterSeance, avancer, avantRavito, DUREES_PAUSE, pluriel, RAISONS, SEANCES, seancesPourAtteindre, type IdSeance, type Raison, type Seance } from '@/core';
 import { CheckIn } from '@/features/checkin/CheckIn';
 import { EnvoyerMontre } from '@/features/montre/EnvoyerMontre';
 import { useApp } from '@/state/store';
@@ -70,6 +70,7 @@ function SeanceDuJour({ empeche }: { empeche: () => void }) {
           </View>
         </View>
         {pourquoi ? <Texte>{pourquoi}</Texte> : null}
+        {app.semaineAllegee && !app.enReprise ? <Discret>Semaine allégée : tu récupères, et tu repars plus fort.</Discret> : null}
         {app.enReprise ? <Discret>Semaine de reprise : séances à 70 % (encore {pluriel(etat.suivi.reprise, 'jour')}).</Discret> : null}
       </View>
       <Bouton titre="C'est parti" onPress={() => app.demarrerSeance()} />
@@ -94,7 +95,7 @@ function SeanceDuJour({ empeche }: { empeche: () => void }) {
 
 /** Un effort tel qu'il sera fait aujourd'hui (comme demarrerSeance dans le store). */
 const versionDuJour = (app: ReturnType<typeof useApp>, id: IdSeance) =>
-  ajusterSeance((app.feu && adapterSeance(id, app.feu.niveau)) || SEANCES[id], app.enReprise ? 'reprise' : 'normal');
+  ajusterSeance(app.adapter(id), app.enReprise ? 'reprise' : 'normal');
 
 /** Rien à lancer : journée finie, semaine bouclée, feu rouge ou pas envie. */
 function PasDeSeance() {
@@ -129,7 +130,7 @@ function PasDeSeance() {
 function JeNePeuxPas({ fermer }: { fermer: () => void }) {
   const app = useApp();
   const [raison, setRaison] = useState<Raison | null>(null);
-  const courte = app.restants[0] ? ajusterSeance(SEANCES[app.restants[0]], 'courte') : null;
+  const courte = app.restants[0] ? ajusterSeance(app.taille(app.restants[0]), 'courte') : null;
   const choix = RAISONS.find((r) => r.cle === raison);
   const puis = (action: () => void) => () => { fermer(); action(); };
   return (
