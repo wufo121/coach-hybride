@@ -12,7 +12,7 @@ export function libelleCourse(course: NonNullable<Profil['course']>): string {
 // Le plan : la semaine type, répétée. On fait ses étapes quand on veut, sans jour imposé.
 // La route, les ravitos et les décors : voir voyage.ts.
 
-type ProfilPlan = Pick<Profil, 'course' | 'seancesParSemaine' | 'enParallele'>;
+type ProfilPlan = Pick<Profil, 'course' | 'seancesParSemaine' | 'enParallele' | 'niveau'>;
 
 /** Nombre d'étapes dans une semaine du plan (= jours d'entraînement choisis). */
 export const etapesParSemaine = (profil: ProfilPlan) => planSemaine(profil).length;

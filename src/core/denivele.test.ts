@@ -18,7 +18,7 @@ describe('dénivelé', () => {
   });
   it('rapproche la sortie longue de la pente de la course, à effort égal', () => {
     const c = course(50, 3000);
-    const [tot, tard] = [seancePour('long', c, 0, loin), seancePour('long', c, 0, proche)];
+    const [tot, tard] = [seancePour('long', c, { semaine: 0 }, loin), seancePour('long', c, { semaine: 0 }, proche)];
     expect(tard.denivele!).toBeGreaterThan(tot.denivele!);
     expect(tard.km!).toBeLessThan(tot.km!);
     const catalogue = kmEffort(SEANCES.long.km!, SEANCES.long.denivele!);
@@ -41,18 +41,18 @@ describe('dénivelé', () => {
   });
   it('allonge les courses faciles semaine après semaine, puis relâche avant la course', () => {
     const c = course(80, 3000);
-    const efforts = [0, 1, 2, 3, 4].map((s) => { const x = seancePour('long', c, s, loin); return kmEffort(x.km!, x.denivele!); });
+    const efforts = [0, 1, 2, 3, 4].map((s) => { const x = seancePour('long', c, { semaine: s }, loin); return kmEffort(x.km!, x.denivele!); });
     expect(efforts[2]).toBeGreaterThan(efforts[0]);
     expect(efforts[3]).toBeLessThan(efforts[0]);
     expect(efforts[4]).toBeGreaterThan(efforts[2] - 0.5);
-    expect(seancePour('long', c, 10, new Date(2027, 4, 28)).dureeMin).toBeLessThan(seancePour('long', c, 10, loin).dureeMin * 0.6);
-    expect(seancePour('cotes', c, 10, loin)).toEqual(SEANCES.cotes);
+    expect(seancePour('long', c, { semaine: 10 }, new Date(2027, 4, 28)).dureeMin).toBeLessThan(seancePour('long', c, { semaine: 10 }, loin).dureeMin * 0.6);
+    expect(seancePour('cotes', c, { semaine: 10 }, loin)).toEqual(SEANCES.cotes);
   });
   it('ne dépasse pas la course : sortie longue limitée sur un trail court, un 10 km ou un semi', () => {
-    const x = seancePour('long', course(15, 500), 10, loin);
+    const x = seancePour('long', course(15, 500), { semaine: 10 }, loin);
     expect(kmEffort(x.km!, x.denivele!)).toBeLessThan(kmEffort(15, 500));
-    expect(seancePour('longr', { type: '10 km', nom: '', km: 10, date: '2027-06-01' }, 10, loin).km).toBe(12);
-    expect(seancePour('longr', { type: 'Marathon', nom: '', km: 42, date: '2027-06-01' }, 10, loin).km).toBeGreaterThan(24);
+    expect(seancePour('longr', { type: '10 km', nom: '', km: 10, date: '2027-06-01' }, { semaine: 10 }, loin).km).toBe(12);
+    expect(seancePour('longr', { type: 'Marathon', nom: '', km: 42, date: '2027-06-01' }, { semaine: 10 }, loin).km).toBeGreaterThan(24);
   });
   it('garde les règles du feu', () => {
     expect(adapterSeance('long', 'vert', course(50, 3000))?.denivele).not.toBe(SEANCES.long.denivele);

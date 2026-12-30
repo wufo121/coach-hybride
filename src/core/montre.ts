@@ -1,6 +1,7 @@
 import { ajusterExercices, ajusterSeance, type Format } from './aleas';
 import { seancePour } from './denivele';
-import { estGuidee, exercicesPour, type Avancee, type ProfilForce } from './exercices';
+import { estGuidee, exercicesPour, type ProfilForce } from './exercices';
+import type { Avancee } from './progression';
 import type { IdSeance, Profil } from './types';
 
 // La séance pour la montre : une suite d'étapes structurées (échauffement, fractions, récup…),
@@ -18,7 +19,7 @@ const estRepetition = (b: BlocMontre): b is { fois: number; pas: Pas[] } => 'foi
 
 /** Construit la séance structurée, avec le même format que l'app (version courte, reprise). */
 export function entrainementPour(id: IdSeance, profil: ProfilForce & Pick<Profil, 'course'>, format: Format = 'normal', avancee: Avancee = { semaine: 0 }): Entrainement {
-  const base = seancePour(id, profil.course, avancee.semaine);
+  const base = seancePour(id, profil.course, avancee);
   const seance = ajusterSeance(base, format);
   const r = seance.dureeMin / base.dureeMin; // < 1 en version courte ou en reprise
   // Nom court pour l'écran de la montre (32 caractères au plus).
@@ -40,17 +41,17 @@ export function entrainementPour(id: IdSeance, profil: ProfilForce & Pick<Profil
 
   switch (id) {
     case 'frac':
-      return { nom, sport: 'course', blocs: [ech(15), { fois: fois(5), pas: [
+      return { nom, sport: 'course', blocs: [ech(15), { fois: fois(base.fois ?? 5), pas: [
         { nom: '1 000 m vite', intensite: 'effort', duree: { metres: 1000 }, zone: 4 },
         { nom: 'Récup trot', intensite: 'recup', duree: { sec: 120 }, zone: 1 },
       ] }, retour(10)] };
     case 'cotes':
-      return { nom, sport: 'course', blocs: [ech(15), { fois: fois(8), pas: [
+      return { nom, sport: 'course', blocs: [ech(15), { fois: fois(base.fois ?? 8), pas: [
         { nom: 'Montée', intensite: 'effort', duree: { sec: 120 }, zone: 4 },
         { nom: 'Descente en trottinant', intensite: 'recup', duree: { sec: 120 }, zone: 1 },
       ] }, retour(10)] };
     case 'tempo':
-      return { nom, sport: 'course', blocs: [ech(12), { fois: fois(3), pas: [
+      return { nom, sport: 'course', blocs: [ech(12), { fois: fois(base.fois ?? 3), pas: [
         { nom: 'Tempo', intensite: 'effort', duree: { sec: 600 }, zone: 3 },
         { nom: 'Récup', intensite: 'recup', duree: { sec: 180 }, zone: 1 },
       ] }, retour(5)] };

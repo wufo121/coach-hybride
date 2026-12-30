@@ -1,5 +1,5 @@
-import { chargePour, maxApresSeance, maxDepart, type Maxis, type Reference, type SerieMesuree } from './charges';
-import { prescrire, type But, type Role } from './progression';
+import { chargeConnue, chargePour, maxApresSeance, maxDepart, type Maxis, type Reference, type SerieMesuree } from './charges';
+import { prescrire, type Avancee, type But, type Role } from './progression';
 import type { Exercice, Profil } from './types';
 
 // Chaque mouvement a plusieurs variantes, de la plus équipée à celle au poids du corps.
@@ -79,9 +79,7 @@ const CONTENU: Record<SeanceGuidee, string[]> = {
   leger: ['mobilite', 'gainage', 'lateral', 'pont'],
 };
 
-export type ProfilForce = Pick<Profil, 'lieu' | 'materielMaison' | 'enParallele' | 'sexe' | 'age' | 'poidsKg'>;
-/** Où on en est : la semaine du plan, et les max déjà mesurés, par nom d'exercice. */
-export type Avancee = { semaine: number; maxis?: Maxis };
+export type ProfilForce = Pick<Profil, 'lieu' | 'materielMaison' | 'enParallele' | 'sexe' | 'age' | 'poidsKg' | 'niveau'>;
 
 const JAMBES = Object.values(MOUVEMENTS).filter((m) => m.ref === 'squat').flatMap((m) => m.variantes.map((v) => v.nom));
 export const estJambes = (exercice: string) => JAMBES.includes(exercice);
@@ -102,11 +100,11 @@ export function exercicesPour(seance: SeanceGuidee, profil: ProfilForce, { semai
     const jambes = m.ref === 'squat';
     // Le deuxième mouvement principal de la séance passe en accessoire, sauf s'il travaille l'autre moitié du corps.
     const role = cle === 'rdl' && i > 0 ? 'accessoire' : m.role;
-    const p = prescrire(role, butDe(profil), semaine, jambes);
+    const p = prescrire(role, butDe(profil), semaine, jambes, profil.niveau?.muscu === 'Régulièrement');
     if (v.part === undefined || !m.ref) return [{ nom: v.nom, series: p.series, reps: v.reps ?? p.reps, chargeKg: 0, reposSec: p.reposSec, ...(v.reps ? { reserve: p.reserve } : null) }];
     const connu = maxis[v.nom];
     const chargeKg = Math.max(2.5, chargePour(connu ?? maxDepart(m.ref, profil) * v.part, p.reps, p.reserve, jambes));
-    return [{ nom: v.nom, series: p.series, reps: p.reps, chargeKg, reposSec: p.reposSec, reserve: p.reserve, ...(connu === undefined ? { aCaler: true } : null) }];
+    return [{ nom: v.nom, series: p.series, reps: p.reps, chargeKg, reposSec: p.reposSec, reserve: p.reserve, ...(connu === undefined && !(v.part === 1 && chargeConnue(m.ref, profil.niveau)) ? { aCaler: true } : null) }];
   });
 }
 

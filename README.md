@@ -101,7 +101,7 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 - **Comptes d'avant** (progression en cases) : à l'ouverture, une semaine de cases devient 100 bornes et les objectifs suivent (`src/state/relecture.ts`).
 - **Rangs** : les points d'effort font changer la matière du disque : Gomme, Fonte, Acier, Bronze, Argent, Or (divisions I, II, III), puis Légende. Ils ne se perdent jamais. L'onglet Moi montre les 7 disques ; Progrès et records montre la comparaison avec tes semaines d'avant et les graphiques d'avancement. Règles : `src/core/rang.ts`.
 - **Montre Garmin** : « Vers ma montre » (sous la séance du jour, et dans la séance de course) montre la séance étape par étape et crée un vrai fichier d'entraînement `.FIT` (échauffement, fractions, récup, zones cardio ; séries et repos pour le renfo). On le copie dans `GARMIN/NewFiles` en branchant la montre en USB. L'envoi direct par Garmin Connect demande un accès développeur Garmin (à demander). Code : `src/core/montre.ts`.
-- Le plan suit des règles tirées du rapport « Modèle de plans sportifs », à faire valider par un coach : place des séances (`src/core/plan.ts`), montée de 3,5 % par semaine et semaine allégée toutes les 4 semaines (`src/core/progression.ts`), charges réglées sur ce que tu soulèves (`src/core/charges.ts`). Le rythme est dans `src/core/rythme.ts`.
+- Le plan suit des règles tirées du rapport « Modèle de plans sportifs », à faire valider par un coach : place des séances (`src/core/plan.ts`), montée de 3,5 % par semaine et semaine allégée toutes les 4 semaines (`src/core/progression.ts`), charges réglées sur ce que tu soulèves (`src/core/charges.ts`), et point de départ selon ton niveau, demandé à l'inscription et réglable dans Profil (`src/core/niveau.ts`). Le rythme est dans `src/core/rythme.ts`.
 
 ## Ce que l'app fait déjà
 
@@ -139,7 +139,7 @@ Quand le backend sera en ligne (Render, Railway…) : mets son adresse dans `.en
 | `npm run prod` | Lancer le front en prod |
 | `npm run dev -- --web` | Lancer le front dans le navigateur du PC |
 | `npm run mobile` | Ouvrir le front web dans une fenêtre de téléphone |
-| `npm test` | 155 tests : règles, session et relecture |
+| `npm test` | 163 tests : règles, session et relecture |
 | `npm run typecheck` | Vérifier les types |
 | `cd backend; .venv\Scripts\python -m pytest` | 14 tests du backend |
 

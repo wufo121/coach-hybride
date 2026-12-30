@@ -1,4 +1,4 @@
-import type { Profil } from './types';
+import type { Niveau, Profil } from './types';
 
 // Les charges de la musculation. Tout part du max estimé sur chaque exercice : au début une valeur prudente,
 // ensuite ce que l'utilisateur a vraiment soulevé. Chiffres tirés du rapport « Modèle de plans sportifs »,
@@ -31,11 +31,27 @@ export type Maxis = Record<string, number>;
 /** Quart bas des max mesurés chez des débutants (avant 45 ans), pour un homme de 75 kg et une femme de 62 kg. */
 const DEPART = { Homme: { squat: 76, couche: 45, poids: 75 }, Femme: { squat: 53, couche: 31, poids: 62 } };
 
-/** Max de départ, volontairement bas : on ne connaît pas encore la personne. */
-export function maxDepart(ref: Reference, p: Pick<Profil, 'sexe' | 'age' | 'poidsKg'>): number {
+/** Selon l'habitude : un débutant complet part plus bas, un habitué part de la médiane des débutants testés plutôt que du quart bas. */
+const HABITUDE = { Jamais: 0.8, 'Un peu': 1, Régulièrement: 1.35 };
+/** Développé couché par rapport au squat, médiane de 350 767 compétiteurs de force athlétique. */
+const COUCHE_SUR_SQUAT = { Homme: 0.667, Femme: 0.556 };
+
+/** La charge donnée par la personne pour 5 répétitions, si elle la connaît. */
+export const chargeConnue = (ref: Reference, n: Niveau | undefined): number | undefined => (n?.muscu === 'Jamais' ? undefined : ref === 'squat' ? n?.squatKg : n?.coucheKg);
+
+/**
+ * Max de départ, du plus sûr au moins sûr : la charge que la personne connaît, celle de l'autre mouvement
+ * (moins 10 % de prudence : on se trompe d'environ 13 %), sinon une valeur volontairement basse.
+ */
+export function maxDepart(ref: Reference, p: Pick<Profil, 'sexe' | 'age' | 'poidsKg' | 'niveau'>): number {
+  const connue = chargeConnue(ref, p.niveau);
+  if (connue) return connue / partDuMax(5, ref === 'squat');
+  const autre = chargeConnue(ref === 'squat' ? 'couche' : 'squat', p.niveau);
+  const rapport = COUCHE_SUR_SQUAT[p.sexe];
+  if (autre) return (ref === 'squat' ? autre / partDuMax(5, false) / rapport : (autre / partDuMax(5, true)) * rapport) * 0.9;
   const d = DEPART[p.sexe];
   const taille = Math.min(1.2, Math.max(0.7, (p.poidsKg / d.poids) ** 0.67));
-  return d[ref] * taille * (p.age >= 45 || p.age < 18 ? 0.8 : 1);
+  return d[ref] * taille * (p.age >= 45 || p.age < 18 ? 0.8 : 1) * (p.niveau ? HABITUDE[p.niveau.muscu] : 1);
 }
 
 /** Une série faite, à côté de ce qui était prévu. */

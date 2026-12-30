@@ -11,7 +11,7 @@ coach-hybride/
 │  │  ├─ repas.tsx      Repas
 │  │  └─ moi/           Moi, et ses deux pages : progres.tsx et profil.tsx
 │  ├─ features/         Les écrans, un dossier par fonctionnalité
-│  │  ├─ demarrage/     Avatar, puis 2 écrans courts : profil, objectif
+│  │  ├─ demarrage/     Avatar, puis 3 écrans courts : profil, objectif, niveau
 │  │  ├─ ouverture/     Chargement, serveur injoignable, session expirée
 │  │  ├─ compte/        Formulaire de connexion
 │  │  ├─ checkin/       Les 4 questions du matin
@@ -31,6 +31,7 @@ coach-hybride/
 │  │  ├─ plan.ts        Semaine type par objectif, place des séances, adaptation au feu
 │  │  ├─ progression.ts Montée et semaines allégées, séries et répétitions
 │  │  ├─ charges.ts     Max estimé, charge de départ, charge après chaque séance
+│  │  ├─ niveau.ts      Niveau de départ : volume de la première semaine
 │  │  ├─ denivele.ts    Coût de la montée, taille des sorties
 │  │  ├─ carte.ts       Étapes du plan, placement des objectifs
 │  │  ├─ voyage.ts      La route : bornes par séance, ravitos, décors, villes-étapes
@@ -42,7 +43,7 @@ coach-hybride/
 │  │  ├─ exercices.ts   Exercices selon le matériel et la semaine
 │  │  ├─ nutrition.ts   Calories et macros du jour
 │  │  ├─ repas.ts       Plats, goûts, plan de la semaine, courses
-│  │  └─ *.test.ts      155 tests avec ceux de state/
+│  │  └─ *.test.ts      163 tests avec ceux de state/
 │  ├─ state/            L'état de l'app
 │  │  ├─ store.tsx      L'état et toutes les actions (useApp)
 │  │  ├─ session.ts     L'ouverture : session gardée, jeton expiré, serveur injoignable

@@ -1,4 +1,4 @@
-import { volumeCourse } from './progression';
+import { volumeCourse, type Avancee } from './progression';
 import { SEANCES } from './seances';
 import type { IdSeance, Profil, Seance } from './types';
 
@@ -39,7 +39,7 @@ export function partDePente(jours: number): number {
 const joursAvant = (date: string, d: Date) =>
   Math.round((new Date(`${date}T00:00:00`).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86_400_000);
 
-/** Les courses faciles suivent la progression de la semaine. Le fractionné, les côtes et le tempo ne changent pas : on garde la qualité. */
+/** Les courses faciles suivent la progression de la semaine. Le fractionné, les côtes et le tempo ne dépendent que du niveau de départ. */
 const PROGRESSIVES: IdSeance[] = ['easy', 'ef45', 'rando', 'long', 'longr'];
 /** Sur route, inutile d'allonger la sortie longue plus loin quand la course est courte (km). */
 const LONGUE_MAX: Partial<Record<NonNullable<Course>['type'], number>> = { '10 km': 12, Semi: 18 };
@@ -51,19 +51,40 @@ function effortMax(id: IdSeance, course: Course): number {
   return (id === 'longr' && LONGUE_MAX[course.type]) || Infinity;
 }
 
+/** Ce que vaut une répétition des séances de qualité. */
+const REPETITION: Partial<Record<IdSeance, { min: number; km: number; denivele?: number }>> = {
+  frac: { min: 6, km: 1.2 }, cotes: { min: 4, km: 0.6, denivele: 50 }, tempo: { min: 13, km: 2.6 },
+};
+/** Moins de répétitions quand on court peu : 2 au moins, jamais plus que le catalogue. */
+function qualite(seance: Seance, volume: number): Seance {
+  const r = REPETITION[seance.id];
+  if (!r || !seance.fois || !seance.km) return seance;
+  const fois = Math.max(2, Math.round(seance.fois * Math.min(1, volume)));
+  const enMoins = seance.fois - fois;
+  if (!enMoins) return seance;
+  return {
+    ...seance, fois, nom: seance.nom.replace(`${seance.fois} ×`, `${fois} ×`),
+    dureeMin: Math.round((seance.dureeMin - enMoins * r.min) / 5) * 5, km: Math.round((seance.km - enMoins * r.km) * 2) / 2,
+    denivele: seance.denivele && seance.denivele - enMoins * (r.denivele ?? 0),
+  };
+}
+
+/** En dessous, une sortie ne vaut pas le déplacement. */
+const DUREE_MIN = 20;
+
 /**
- * La séance du catalogue, à la bonne taille pour cette semaine et cette course.
+ * La séance du catalogue, à la bonne taille pour cette semaine, cette course et le niveau de départ.
  * En trail, la sortie longue et la rando prennent la pente de la course : même effort au total,
  * donc moins de km quand ça monte plus.
  */
-export function seancePour(id: IdSeance, course: Course, semaine = 0, aujourdhui: Date = new Date()): Seance {
+export function seancePour(id: IdSeance, course: Course, { semaine, volume: depart = 1, depuis }: Avancee = { semaine: 0 }, aujourdhui: Date = new Date()): Seance {
   const seance = SEANCES[id];
-  if (!seance.km || !PROGRESSIVES.includes(id)) return seance;
+  if (!seance.km || !PROGRESSIVES.includes(id)) return qualite(seance, depart);
   const jours = course ? joursAvant(course.date, aujourdhui) : null;
   const base = kmEffort(seance.km, seance.denivele ?? 0);
   const plafond = effortMax(id, course);
-  const volume = volumeCourse(semaine, jours);
-  const effort = Math.min(base * volume, plafond * Math.min(1, volume));
+  const volume = volumeCourse(semaine, jours, depuis);
+  const effort = Math.max((base * DUREE_MIN) / seance.dureeMin, Math.min(base * depart * volume, plafond * Math.min(1, volume)));
   const pente = penteCourse(course);
   const adaptee = pente !== null && jours !== null && (id === 'long' || id === 'rando');
   if (!adaptee && Math.abs(effort / base - 1) < 0.001) return seance;

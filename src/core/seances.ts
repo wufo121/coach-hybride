@@ -2,9 +2,9 @@ import type { IdSeance, Seance } from './types';
 
 // Catalogue des séances types. Valeurs provisoires, à faire valider par un coach.
 export const SEANCES: Record<IdSeance, Seance> = {
-  frac: { id: 'frac', type: 'course', nom: 'Fractionné 5 × 1 000 m', dureeMin: 55, kcalParMin: 7.8, zone: 4, km: 11 },
-  cotes: { id: 'cotes', type: 'course', nom: 'Côtes 8 × 2 min', dureeMin: 60, kcalParMin: 7.5, zone: 4, km: 9.5, denivele: 400 },
-  tempo: { id: 'tempo', type: 'course', nom: 'Tempo 3 × 10 min', dureeMin: 55, kcalParMin: 7, zone: 3, km: 11.5 },
+  frac: { id: 'frac', type: 'course', nom: 'Fractionné 5 × 1 000 m', dureeMin: 55, kcalParMin: 7.8, zone: 4, km: 11, fois: 5 },
+  cotes: { id: 'cotes', type: 'course', nom: 'Côtes 8 × 2 min', dureeMin: 60, kcalParMin: 7.5, zone: 4, km: 9.5, denivele: 400, fois: 8 },
+  tempo: { id: 'tempo', type: 'course', nom: 'Tempo 3 × 10 min', dureeMin: 55, kcalParMin: 7, zone: 3, km: 11.5, fois: 3 },
   easy: { id: 'easy', type: 'course', nom: 'Endurance facile', dureeMin: 40, kcalParMin: 4.5, zone: 2, km: 7.3 },
   recov: { id: 'recov', type: 'course', nom: 'Récupération', dureeMin: 20, kcalParMin: 4, zone: 1, km: 2 },
   ef45: { id: 'ef45', type: 'course', nom: 'Endurance fondamentale', dureeMin: 45, kcalParMin: 4.5, zone: 2, km: 8.2 },

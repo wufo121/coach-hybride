@@ -5,7 +5,7 @@ import {
   poidsVisables, REPONSES_VIDES, versProfil, type Reponses,
 } from './index';
 
-const toi: Reponses = { ...REPONSES_VIDES, prenom: ' Antoine ', sexe: 'Homme', age: 32, poidsKg: 82, tailleCm: 180, consentement: true };
+const toi: Reponses = { ...REPONSES_VIDES, prenom: ' Antoine ', sexe: 'Homme', age: 32, poidsKg: 82, tailleCm: 180, consentement: true, kmSemaine: 30, muscu: 'Un peu' };
 const pret: Reponses = { ...choisirCourse(toi, 'Semi'), date: '2027-05-23' };
 
 describe('agenda', () => {

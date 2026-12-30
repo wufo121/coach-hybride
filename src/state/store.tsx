@@ -8,7 +8,7 @@ import {
   avancerJours, dateLocale, joursEcoules,
   ajusterSeance, apresEtape, apresSaut, peutSauter, rangerCourse, rangMonte, rangPour, bilanSemaines, commencerPause, conseilFeuRouge, JOURS_REPRISE, prochainObjectif, RECUP, reprendre, type Format,
   nouveauSuivi, placerObjectif, pointsEffort, ratioDuSuivi,
-  maxisApres, maxisDe, semaineAllegee, estJambes, type Avancee, type Records, type SerieFaite,
+  maxisApres, maxisDe, volumeDepart, semaineAllegee, estJambes, type Avancee, type Records, type SerieFaite,
   AVATAR_DEPART, type Avatar, type CheckIn, type Etape, type Feu, type Gouts, type IdSeance, type ObjectifCarte, type Profil, type Seance, type Suivi,
 } from '@/core';
 
@@ -127,9 +127,9 @@ function fabriquer(etat: Etat, maj: (f: (e: Etat) => Etat) => void) {
   const etatRythme = { effortsParSemaine: efforts, effortsSemaine: etat.suivi.seancesSemaine + etat.suivi.sauteesSemaine, effortsDuJour: etat.faitsAujourdhui.length };
   const blocage = profil && !modeDev ? calculerBlocage(etatRythme) : null;
   /** La semaine du plan et les max mesurés : de quoi donner à chaque séance sa taille et ses charges. */
-  const avancee: Avancee = { semaine: etat.suivi.semaine, maxis: maxisDe(etat.records) };
-  const taille = (id: IdSeance) => seancePour(id, profil?.course ?? null, avancee.semaine);
-  const adapter = (id: IdSeance) => (feu && adapterSeance(id, feu.niveau, profil?.course, avancee.semaine)) || taille(id);
+  const avancee: Avancee = { semaine: etat.suivi.semaine, volume: profil ? volumeDepart(profil) : 1, depuis: profil?.niveau?.depuis, maxis: maxisDe(etat.records) };
+  const taille = (id: IdSeance) => seancePour(id, profil?.course ?? null, avancee);
+  const adapter = (id: IdSeance) => (feu && adapterSeance(id, feu.niveau, profil?.course, avancee)) || taille(id);
   // Les aléas : pause (rien à faire), reprise (séances à 70 %), feu rouge (récup ou repos, la séance attend).
   const enPause = etat.suivi.pause > 0;
   const enReprise = etat.suivi.reprise > 0;

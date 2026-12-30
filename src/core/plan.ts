@@ -1,4 +1,5 @@
 import { PENTE_ROULANTE, penteCourse, seancePour } from './denivele';
+import type { Avancee } from './progression';
 import { SEANCES } from './seances';
 import type { IdSeance, NiveauFeu, Profil, Seance } from './types';
 
@@ -52,6 +53,8 @@ const TRAIL_ROULANT: IdSeance[] = ['ef45', 'long', 'frac', 'tempo'];
 const LONGUES: IdSeance[] = ['long', 'longr'];
 /** À quel point une course fatigue (1 : dure, 0 : tranquille). */
 const DURETE: Partial<Record<IdSeance, number>> = { frac: 1, cotes: 1, long: 1, longr: 1, tempo: 0.5, rando: 0.5 };
+/** En dessous de ce volume (km par semaine), pas encore de séances rapides. */
+const KM_POUR_LA_VITESSE = 15;
 const AVEC_JAMBES: IdSeance[] = ['bas', 'complet', 'complet2', 'hyrox'];
 
 /**
@@ -124,7 +127,7 @@ const dejaRanges = new Map<string, Etape[]>();
  * - Ordre : les jambes loin des courses dures, jamais deux courses dures de suite, la sortie longue en fin de semaine.
  * La taille des séances, elle, change chaque semaine : voir progression.ts.
  */
-export function planSemaine(profil: Pick<Profil, 'course' | 'seancesParSemaine' | 'enParallele'>): Etape[] {
+export function planSemaine(profil: Pick<Profil, 'course' | 'seancesParSemaine' | 'enParallele' | 'niveau'>): Etape[] {
   const jours = Math.max(1, Math.min(7, profil.seancesParSemaine));
   const fam = famille(profil);
   const forces = renfos(fam, profil.enParallele.some((o) => o === 'Plus de muscle' || o === 'Prise de force'), jours).slice(0, jours);
@@ -132,6 +135,10 @@ export function planSemaine(profil: Pick<Profil, 'course' | 'seancesParSemaine' 
   // Pas plus de 1,5 effort par jour en moyenne : on retire d'abord les courses les moins importantes, puis un renfo.
   const pente = penteCourse(profil.course);
   const courses = [...(pente !== null && pente < PENTE_ROULANTE ? TRAIL_ROULANT : COURSES[fam])];
+  // Qui court peu fait d'abord de l'endurance : ni fractionné, ni côtes, ni tempo.
+  if (profil.niveau && profil.niveau.kmSemaine < KM_POUR_LA_VITESSE) {
+    courses.splice(0, courses.length, ...courses.filter((id) => id === 'ef45' || LONGUES.includes(id)), 'easy');
+  }
   const max = jours + Math.ceil(jours / 2);
   // La sortie longue garde son jour pour elle : pas plus de renfos que de jours restants.
   if (jours > 1) while (forces.length > jours - 1 && courses.some((id) => LONGUES.includes(id))) forces.pop();
@@ -149,17 +156,17 @@ export function planSemaine(profil: Pick<Profil, 'course' | 'seancesParSemaine' 
 
 /**
  * Adapte un effort prévu au feu du jour.
- * Vert : on garde. Orange : une course dure devient 40 min faciles, un renfo devient un renfo léger.
+ * Vert : on garde. Orange : une course dure devient une course facile, un renfo devient un renfo léger.
  * Rouge : récupération (course) ou gainage et mobilité (renfo).
- * `course` et `semaine` : la course préparée et la semaine du plan, qui donnent la taille des sorties.
+ * `course` et `avancee` : la course préparée, la semaine du plan et le niveau, qui donnent la taille des sorties.
  */
-export function adapterSeance(prevue: IdSeance | null, feu: NiveauFeu, course: Profil['course'] = null, semaine = 0): Seance | null {
+export function adapterSeance(prevue: IdSeance | null, feu: NiveauFeu, course: Profil['course'] = null, avancee: Avancee = { semaine: 0 }): Seance | null {
   if (!prevue) return null;
-  const seance = seancePour(prevue, course, semaine);
+  const seance = seancePour(prevue, course, avancee);
   const force = seance.type === 'force';
   if (feu === 'rouge') return force ? SEANCES.leger : SEANCES.recov;
   if (feu === 'orange' && force) return SEANCES.leger;
-  if (feu === 'orange' && (seance.zone ?? 0) >= 3) return SEANCES.easy;
+  if (feu === 'orange' && (seance.zone ?? 0) >= 3) return seancePour('easy', course, avancee);
   return seance;
 }
 

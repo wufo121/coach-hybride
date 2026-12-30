@@ -1,8 +1,8 @@
 import { limitesPoidsCible, poidsCibleSur } from './poids';
 import { LIMITES } from './profil';
-import type { Lieu, ObjectifParallele, Profil, TypeCourse } from './types';
+import type { Lieu, Niveau, ObjectifParallele, Profil, TypeCourse } from './types';
 
-// Le formulaire de départ : deux écrans. Ce qui fausserait le plan n'est pas rempli d'avance (`null` = pas encore répondu).
+// Le formulaire de départ : trois écrans. Ce qui fausserait le plan n'est pas rempli d'avance (`null` = pas encore répondu).
 
 export const COURSES_PROPOSEES: TypeCourse[] = ['Hyrox', '10 km', 'Semi', 'Marathon', 'Trail', 'Ultra-trail'];
 const KM: Record<TypeCourse, number> = { Hyrox: 0, '10 km': 10, Semi: 21, Marathon: 42, Trail: 40, 'Ultra-trail': 140 };
@@ -27,11 +27,18 @@ export type Reponses = {
   seances: number;
   lieu: Lieu;
   materiel: string[];
+  /** Km courus par semaine en ce moment. */
+  kmSemaine: number | null;
+  muscu: Niveau['muscu'] | null;
+  /** Charges connues pour 5 répétitions (facultatif). */
+  squatKg: number | null;
+  coucheKg: number | null;
 };
 
 export const REPONSES_VIDES: Reponses = {
   prenom: '', sexe: null, age: null, poidsKg: null, tailleCm: null, zones: [], consentement: false,
   course: null, nomCourse: '', km: 0, denivele: null, date: null, enParallele: [], poidsCibleKg: null, seances: 4, lieu: 'Salle complète', materiel: [],
+  kmSemaine: null, muscu: null, squatKg: null, coucheKg: null,
 };
 
 const suite = (de: number, a: number, pas = 1) => Array.from({ length: Math.floor((a - de) / pas) + 1 }, (_, i) => de + i * pas);
@@ -88,14 +95,22 @@ export function manqueObjectif(r: Reponses): string | null {
   return estTrail(r.course) && r.denivele === null ? 'Indique le dénivelé de ta course : ton plan en dépend.' : null;
 }
 
+/** Ce qui manque sur le dernier écran. */
+export function manqueNiveau(r: Reponses): string | null {
+  if (r.kmSemaine === null) return 'Dis combien tu cours en ce moment, même si c\'est zéro.';
+  return r.muscu === null ? 'Dis si tu fais déjà de la musculation.' : null;
+}
+
 /** Le profil complet, ou `null` s'il manque une réponse. */
 export function versProfil(r: Reponses): Profil | null {
   const corps = corpsDe(r);
-  if (manqueToi(r) || manqueObjectif(r) || !corps || !r.sexe) return null;
+  if (manqueToi(r) || manqueObjectif(r) || manqueNiveau(r) || !corps || !r.sexe) return null;
+  const charge = (kg: number | null) => (r.muscu !== 'Jamais' && kg ? kg : undefined);
   return {
     ...corps, prenom: r.prenom.trim(), sexe: r.sexe,
     course: r.course && r.course !== 'aucune' ? { type: r.course, nom: r.nomCourse.trim() || r.course, km: r.km, date: r.date!, ...(estTrail(r.course) && r.denivele !== null ? { denivele: r.denivele } : null) } : null,
     enParallele: r.enParallele, poidsCibleKg: poidsVise(r) ?? corps.poidsKg,
     seancesParSemaine: r.seances, lieu: r.lieu, materielMaison: r.lieu === 'Maison' ? r.materiel : [], zonesSensibles: r.zones,
+    niveau: { kmSemaine: r.kmSemaine!, muscu: r.muscu!, squatKg: charge(r.squatKg), coucheKg: charge(r.coucheKg) },
   };
 }

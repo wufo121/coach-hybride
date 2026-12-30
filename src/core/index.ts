@@ -8,6 +8,7 @@ export * from './progression';
 export * from './charges';
 export * from './plan';
 export * from './exercices';
+export * from './niveau';
 export * from './nutrition';
 export * from './carte';
 export * from './repas';

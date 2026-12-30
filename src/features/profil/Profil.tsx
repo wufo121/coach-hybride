@@ -6,7 +6,7 @@ import { Bloc, Bouton, Compteur, Discret, Ecran, Puce, Puces, Section, Texte, Ti
 import { Tuiles } from '@/components/ui/Tuiles';
 import { C } from '@/constants/couleurs';
 import { P } from '@/constants/polices';
-import { borner, denivelesTrail, estCourseTrail, joursAvantCourse, LIEUX, MATERIEL, repereDenivele } from '@/core';
+import { borner, denivelesTrail, estCourseTrail, joursAvantCourse, LIEUX, MATERIEL, MUSCU, type Niveau, repereDenivele } from '@/core';
 import { Connexion } from '@/features/compte/Connexion';
 import { ZONES } from '@/features/demarrage/Demarrage';
 import { useApp } from '@/state/store';
@@ -27,6 +27,11 @@ export function Profil() {
     const denivele = course.denivele === undefined ? repereDenivele(course.km) : Math.min(max, Math.max(0, course.denivele + sens * 100));
     majProfil({ course: { ...course, denivele } });
   };
+
+  const km = p.niveau?.kmSemaine ?? 20;
+  const majNiveau = (n: Partial<Niveau>) => majProfil({
+    niveau: { kmSemaine: km, muscu: 'Un peu', ...p.niveau, ...n, ...(n.kmSemaine === undefined ? null : { depuis: etat.suivi.semaine }) },
+  });
 
   return (
     <Ecran>
@@ -55,6 +60,12 @@ export function Profil() {
         <Compteur libelle="Poids cible" valeur={`${p.poidsCibleKg} kg`} onMoins={() => majProfil({ poidsCibleKg: borner('poidsCibleKg', p.poidsCibleKg - 1) })} onPlus={() => majProfil({ poidsCibleKg: borner('poidsCibleKg', p.poidsCibleKg + 1) })} />
         <Compteur libelle="Séances par semaine" valeur={String(p.seancesParSemaine)} onMoins={() => majProfil({ seancesParSemaine: borner('seancesParSemaine', p.seancesParSemaine - 1) })} onPlus={() => majProfil({ seancesParSemaine: borner('seancesParSemaine', p.seancesParSemaine + 1) })} />
       </View>
+
+      <Section>Niveau</Section>
+      <Discret>Mets-le à jour si ton volume a changé : ton plan repart de là.</Discret>
+      <Compteur libelle="Course par semaine" valeur={p.niveau ? `${p.niveau.kmSemaine} km` : 'à régler'} onMoins={() => majNiveau({ kmSemaine: Math.max(0, km - 5) })} onPlus={() => majNiveau({ kmSemaine: Math.min(150, p.niveau ? km + 5 : km) })} />
+      <Discret>Musculation</Discret>
+      <Puces>{MUSCU.map((x) => <Puce key={x} libelle={x} actif={p.niveau?.muscu === x} onPress={() => majNiveau({ muscu: x })} />)}</Puces>
 
       <Section>Matériel</Section>
       <Tuiles unique choix={LIEUX} choisis={[p.lieu]} onChoix={(lieu) => majProfil({ lieu })} />

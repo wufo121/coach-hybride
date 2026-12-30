@@ -8,7 +8,7 @@ const MIDI = new Date(2026, 10, 12, 12); // jeudi 12 novembre 2026
 const PROFIL: Profil = {
   prenom: 'Antoine', age: 25, poidsKg: 75, tailleCm: 180, sexe: 'Homme', enParallele: ['Plus de muscle'], poidsCibleKg: 73,
   course: { type: 'Trail', nom: 'Trail du lac', km: 40, date: '2027-03-01' },
-  seancesParSemaine: 4, lieu: 'Maison', materielMaison: ['Haltères'], zonesSensibles: ['Genou'],
+  seancesParSemaine: 4, lieu: 'Maison', materielMaison: ['Haltères'], zonesSensibles: ['Genou'], niveau: { kmSemaine: 20, muscu: 'Régulièrement', squatKg: 100 },
 };
 const profilApi: ProfilApi = {
   prenom: 'Antoine', age: 25, sexe: 'Homme', taille_cm: 180, poids_kg: 75, poids_cible_kg: 73, seances_par_semaine: 4, lieu: 'Maison',

@@ -152,6 +152,7 @@ function Course({ seance, onFin, onQuitter }: { seance: Seance; onFin: () => voi
           {seance.zone ? chiffre(`Z${seance.zone}`, 'zone cardio') : null}
         </View>
         {seance.denivele ? <Texte>{seance.denivele} m de dénivelé.</Texte> : null}
+        {etat.profil?.niveau?.kmSemaine === 0 && seance.type === 'course' ? <Texte>Tu débutes : alterne marche et course dès que tu es essoufflé.</Texte> : null}
         <Texte>Fais ta séance avec ou sans montre, puis reviens ici pour faire avancer ton avatar.</Texte>
         <Bouton titre="J'ai fini" onPress={onFin} />
         <Bouton titre="Vers ma montre" variante="contour" onPress={() => setMontre(true)} />
